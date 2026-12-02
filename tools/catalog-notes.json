@@ -1,0 +1,46 @@
+{
+  "xbox": {
+    "Q558962": {
+      "year": 2003, "genre": "Action-adventure",
+      "description": "A gang war draws Batman into the streets of Gotham. When Commissioner Gordon disappears, the trail leads through the city's sewers to Arkham Asylum."
+    },
+    "Q2567348": {
+      "genre": "Adventure",
+      "description": "A murder in Paris and a plane crash in the Congo put Nico Collard and George Stobbart on the trail of an ancient conspiracy."
+    },
+    "Q865237": {
+      "genre": "Tactical shooter",
+      "description": "Lead Sergeant Joe Hartsock's squad through Normandy after D-Day. Position one fire team to cover the other as you advance from hedgerows into contested towns."
+    },
+    "Q3284341": {
+      "aliases": ["DreamWorks Over the Hedge"], "year": 2006, "developer": "Edge of Reality", "genre": "Action-adventure", "players": "1–2",
+      "description": "RJ, Verne, Hammy and Stella sneak into suburban backyards on a series of heists. Switch between the animals or tackle the neighborhood with a second player."
+    },
+    "Q2667534": {
+      "genre": "First-person shooter",
+      "description": "Stranded on a tropical archipelago, Jack Carver turns the jungle against the mercenaries pursuing him. Set traps, move through cover and discover Jack's feral abilities."
+    },
+    "instincts-evolution": {
+      "title": "Far Cry Instincts: Evolution", "year": 2006, "developer": "Ubisoft Montreal", "publisher": "Ubisoft", "genre": "First-person shooter", "players": "Single and multiplayer",
+      "description": "Jack Carver takes a job with Kade in Micronesia. When an arms deal goes wrong, Jack must use his feral abilities to survive another island manhunt."
+    },
+    "Q54843": {
+      "developer": "LucasArts", "publisher": "LucasArts", "genre": "Action-adventure", "players": "1–2",
+      "description": "Follow a young Obi-Wan Kenobi through missions leading into The Phantom Menace. Guide his lightsaber through duels and draw on the Force to get past enemies."
+    },
+    "Q3574828": {
+      "aliases": ["Zapper"], "genre": "Platformer", "players": "1–4",
+      "description": "Zapper follows Maggie the magpie to rescue his younger brother, Zipper. Hop between safe squares and use his electric antennae to clear a path."
+    }
+  },
+  "dreamcast": {
+    "Q1470515": {
+      "aliases": ["Jet Grind Radio", "De La Jet Set Radio"], "developer": "Smilebit", "genre": "Action · Skating",
+      "description": "Skate the streets of Tokyo-to with the GGs. Grind rails, tag rival territory and stay ahead of the police while the city's pirate radio station supplies the soundtrack."
+    },
+    "Q1139272": {
+      "year": 2000, "genre": "Arcade racing",
+      "description": "Pick up fares and find your own route across the city. Shortcuts, near misses and a quick drop-off keep the meter running."
+    }
+  }
+}

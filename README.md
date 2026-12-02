@@ -21,7 +21,19 @@ Arcadia down.
 2. Run `arcadia.exe`, open **Settings**, select a console and press **Install**.
 3. Open **Game folders** and add the folders that hold your games. Select **All games** or a console in the sidebar, choose a title and press **Play**.
 
-The library can be searched by title and sorted by title or console. Arcadia ships a portrait thumbnail and a landscape detail placeholder shared by all games. Select a game and open **Images** beside **Play** to choose or reset either image independently. Files are read in place. A sibling image such as `Game.cover.jpg` beside `Game.iso` can also supply the detail image.
+Search in the library header or filter by console in the sidebar. The toolbar shows the game count and switches between the list and cover grid. **Sort by** and the list headings order games by title, console, release year, or last played. Arcadia remembers the view and sort order. It records the date when a game launches successfully. Older library entries show a dash until a launch date is available.
+
+The bookmark beside **Play** saves the selected game to **Bookmarks** in the sidebar. Open **···** for disc information or to choose and reset the thumbnail and detail image independently. Arcadia reads your images in place. A sibling image such as `Game.cover.jpg` beside `Game.iso` can also supply the detail image. A shared pair of Arcadia placeholders fills empty artwork slots.
+
+The game information panel uses the bundled offline Xbox and Dreamcast catalog. Arcadia matches titles and regional aliases within each console, and preserves disc numbers and local version suffixes. A general release year is labeled **First release** when a console-specific date is unavailable. Missing fields show a dash.
+
+For a homebrew game, an unmatched filename, or a correction, put a UTF-8 file such as `Game.arcadia.json` beside `Game.iso` and rescan the game folder. Each field is optional. For example:
+
+```json
+{"title":"My Game","year":2026,"developer":"My Studio","genre":"Puzzle","players":"1","description":"A tile puzzle for Dreamcast."}
+```
+
+The sidecar also accepts `publisher`. Asset credits and the catalog source are in [SOURCES.md](assets/SOURCES.md).
 
 Arcadia keeps its settings and emulator installs under `%LOCALAPPDATA%\Arcadia`:
 

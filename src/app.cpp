@@ -109,7 +109,8 @@ void App::poll()
 		size_t i = (size_t)running_;
 		running_ = -1;
 		consoles_[i].lastSession = readSession(i, true);
-		setMessage(consoles_[i].console.emulator + ": " + consoles_[i].lastSession.summary);
+		const auto& v = consoles_[i];
+		setMessage(v.console.emulator + (v.lastSession.known ? ": " + v.lastSession.summary : " closed."));
 	}
 }
 
@@ -283,8 +284,10 @@ void App::play(size_t index, const Game *game)
 		return;
 	}
 	running_ = (int)index;
-	if (game)
+	if (game) {
 		library_.setLastGame(v.console.id, paths::toUtf8(game->path));
+		++libraryRevision;
+	}
 	setMessage(v.console.emulator + " is running" + (game ? ": " + game->title : std::string()));
 }
 

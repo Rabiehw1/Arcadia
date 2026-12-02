@@ -76,6 +76,10 @@ jobs:
         test -f artifact/arcadia.exe
         test -f artifact/consoles/xbox.json
         test -f artifact/consoles/dreamcast.json
+        test -s artifact/assets/interface.bmp
+        test -s artifact/assets/game-catalog.json
+        test -s artifact/assets/thumbnail-placeholder.png
+        test -s artifact/assets/detail-placeholder.png
         grep -a -q "Arcadia/${{ needs.tag.outputs.version }}" artifact/arcadia.exe
     - name: Package
       shell: bash

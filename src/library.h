@@ -2,9 +2,11 @@
 // Game folders per console (arcadia.json) and the games found in them.
 #pragma once
 #include "console.h"
+#include "catalog.h"
 #include "paths.h"
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -13,6 +15,7 @@ struct Game
 	std::string title;   // file name without extension
 	fs::path path;
 	uint64_t size = 0;
+	GameInfo info;
 };
 
 class Library
@@ -34,8 +37,20 @@ public:
 
 	std::string lastGame(const std::string& consoleId) const;
 	void setLastGame(const std::string& consoleId, const std::string& path);
+	int64_t lastPlayed(const std::string& path) const;
+	bool bookmarked(const std::string& path) const { return bookmarks_.count(path) != 0; }
+	bool hasBookmarks() const { return !bookmarks_.empty(); }
+	bool setBookmarked(const std::string& path, bool value);
+	int sortOrder() const { return sortOrder_; }
+	bool gridView() const { return grid_; }
+	void setView(int sort, bool grid);
 
 private:
+	GameCatalog catalog_;
+	std::map<std::string, int64_t> played_;
+	std::set<std::string> bookmarks_;
+	int sortOrder_ = 0;
+	bool grid_ = false;
 	std::map<std::string, std::vector<std::string>> folders_;
 	std::map<std::string, std::string> covers_;
 	std::map<std::string, std::string> thumbnails_;

@@ -57,19 +57,26 @@ add_executable(arcadia WIN32
     src/console.cpp
     src/install.cpp
     src/library.cpp
+    src/catalog.cpp
     src/http.cpp
     src/sha256.cpp
     src/process.cpp
     src/paths.cpp
     src/artwork.cpp
+    src/desk.cpp
+    src/browser.cpp
+    src/game_details.cpp
     src/ui.cpp)
 target_compile_definitions(arcadia PRIVATE ARCADIA_VERSION="${ARCADIA_VERSION}")
 target_link_libraries(arcadia PRIVATE imgui SDL2::SDL2main nlohmann_json::nlohmann_json miniz)
 if(WIN32)
+    enable_language(RC)
+    target_sources(arcadia PRIVATE design/arcadia.rc)
+    target_include_directories(arcadia PRIVATE design)
     target_link_libraries(arcadia PRIVATE winhttp opengl32 shell32 windowscodecs ole32 uuid comdlg32)
     target_compile_definitions(arcadia PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
     if(MSVC)
-        target_compile_options(arcadia PRIVATE /utf-8)
+        target_compile_options(arcadia PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
     endif()
 else()
     find_package(CURL REQUIRED)

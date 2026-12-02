@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "library.h"
 #include <algorithm>
+#include <ctime>
 #include <nlohmann/json.hpp>
 
 using nlohmann::json;
@@ -12,6 +13,7 @@ static fs::path libraryPath()
 
 void Library::load()
 {
+	catalog_.load(paths::exeDir() / "assets" / "game-catalog.json");
 	std::string text;
 	if (!paths::readFile(libraryPath(), text))
 		return;
@@ -26,13 +28,19 @@ void Library::load()
 		const json last = j.value("last_game", json::object());
 		for (const auto& [id, path] : last.items())
 			lastGame_[id] = path.get<std::string>();
+		played_ = j.value("played_at", decltype(played_){});
+		bookmarks_ = j.value("bookmarks", decltype(bookmarks_){});
+		sortOrder_ = j.value("sort_order", 0);
+		grid_ = j.value("grid_view", false);
 	} catch (...) {
 	}
 }
 
 bool Library::save() const
 {
-	json j{ { "thumbnails", thumbnails_ }, { "covers", covers_ }, { "folders", folders_ }, { "last_game", lastGame_ } };
+	json j{ { "thumbnails", thumbnails_ }, { "covers", covers_ }, { "folders", folders_ },
+		{ "last_game", lastGame_ }, { "played_at", played_ }, { "bookmarks", bookmarks_ },
+		{ "sort_order", sortOrder_ }, { "grid_view", grid_ } };
 	return paths::writeFileAtomic(libraryPath(), j.dump(2) + "\n");
 }
 
@@ -68,6 +76,7 @@ static std::string lower(std::string s)
 std::vector<Game> Library::scan(const Console& c) const
 {
 	std::vector<Game> games;
+	std::set<fs::path> seen;
 	for (const auto& folder : folders(c.id))
 	{
 		std::error_code ec;
@@ -88,8 +97,10 @@ std::vector<Game> Library::scan(const Console& c) const
 				continue;
 			Game g;
 			g.path = it->path();
+			if (!seen.insert(g.path.lexically_normal()).second) continue;
 			g.title = paths::toUtf8(it->path().stem());
 			g.size = it->file_size(fec);
+			g.info = catalog_.lookup(c.id, g.path);
 			games.push_back(std::move(g));
 		}
 	}
@@ -108,6 +119,32 @@ std::string Library::lastGame(const std::string& consoleId) const
 void Library::setLastGame(const std::string& consoleId, const std::string& path)
 {
 	lastGame_[consoleId] = path;
+	played_[path] = static_cast<int64_t>(std::time(nullptr));
+	save();
+}
+
+int64_t Library::lastPlayed(const std::string& path) const
+{
+	auto it = played_.find(path);
+	return it == played_.end() ? 0 : it->second;
+}
+
+bool Library::setBookmarked(const std::string& path, bool value)
+{
+	bool previous = bookmarked(path);
+	if (previous == value) return true;
+	if (value) bookmarks_.insert(path);
+	else bookmarks_.erase(path);
+	if (save()) return true;
+	if (previous) bookmarks_.insert(path);
+	else bookmarks_.erase(path);
+	return false;
+}
+
+void Library::setView(int sort, bool grid)
+{
+	sortOrder_=sort;
+	grid_=grid;
 	save();
 }
 

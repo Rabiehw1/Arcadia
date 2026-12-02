@@ -3,6 +3,7 @@
 // emulators. SDL2 window, OpenGL 3 context, Dear ImGui interface.
 #include "app.h"
 #include "ui.h"
+#include "desk.h"
 #include <SDL.h>
 #include <SDL_opengl.h>
 #include <imgui.h>
@@ -20,6 +21,10 @@ int main(int argc, char *argv[])
 		if (!strcmp(argv[i], "--screenshot"))
 			shot = argv[i + 1];
 
+#ifdef _WIN32
+	SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "101");
+	SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON_SMALL, "101");
+#endif
 	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) != 0)
 	{
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Arcadia", SDL_GetError(), nullptr);
@@ -59,45 +64,7 @@ int main(int argc, char *argv[])
 	ImGuiIO& io = ImGui::GetIO();
 	io.IniFilename = nullptr;
 	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
-	ImFontConfig font;
-	font.SizePixels = 15.f * scale;
-	ImFont *body = nullptr;
-#ifdef _WIN32
-	char *windows = SDL_getenv("WINDIR");
-	if (windows) {
-		auto file = paths::fromUtf8(windows) / "Fonts" / "segoeui.ttf";
-		std::error_code ec;
-		if (fs::exists(file, ec))
-			body = io.Fonts->AddFontFromFileTTF(paths::toUtf8(file).c_str(), 17.f * scale);
-	}
-#endif
-	if (!body) io.Fonts->AddFontDefault(&font);
-	ImFont* regular = io.Fonts->Fonts[0];
-#ifdef _WIN32
-	if (windows) {
-		auto bold = paths::fromUtf8(windows) / "Fonts" / "segoeuib.ttf";
-		for (float size : {17.f, 30.f, 44.f}) {
-			std::error_code ec;
-			if (fs::exists(bold, ec)) io.Fonts->AddFontFromFileTTF(paths::toUtf8(bold).c_str(), size * scale);
-		}
-	}
-#endif
-	io.FontDefault = regular;
-	ImGui::StyleColorsLight();
-	ImGuiStyle& style = ImGui::GetStyle();
-	style.WindowRounding = 0.f;
-	style.FrameRounding = 4.f;
-	style.ChildRounding = 4.f;
-	style.WindowPadding = ImVec2(16, 14);
-	style.FramePadding = ImVec2(10, 6);
-	style.ItemSpacing = ImVec2(9, 8);
-	style.Colors[ImGuiCol_WindowBg] = ImVec4(.985f,.97f,.945f,1);
-	style.Colors[ImGuiCol_Text] = ImVec4(.10f,.12f,.16f,1);
-	style.Colors[ImGuiCol_TextDisabled] = ImVec4(.32f,.34f,.36f,1);
-	style.Colors[ImGuiCol_Header] = ImVec4(.78f,.84f,.98f,1);
-	style.Colors[ImGuiCol_HeaderHovered] = ImVec4(.84f,.88f,.96f,1);
-	style.Colors[ImGuiCol_Button] = ImVec4(.87f,.88f,.86f,1);
-	style.ScaleAllSizes(scale);
+	desk::initialize(scale);
 	SDL_SetWindowMinimumSize(window, (int)(850 * scale), (int)(540 * scale));
 	ImGui_ImplSDL2_InitForOpenGL(window, gl);
 	ImGui_ImplOpenGL3_Init("#version 150");
@@ -137,6 +104,7 @@ int main(int argc, char *argv[])
 
 		ImGui_ImplOpenGL3_NewFrame();
 		ImGui_ImplSDL2_NewFrame();
+		desk::adaptToWidth(io.DisplaySize.x);
 		ImGui::NewFrame();
 		drawUi(app);
 		ImGui::Render();
@@ -165,6 +133,7 @@ int main(int argc, char *argv[])
 
 	ImGui_ImplOpenGL3_Shutdown();
 	ImGui_ImplSDL2_Shutdown();
+	desk::shutdown();
 	ImGui::DestroyContext();
 	SDL_GL_DeleteContext(gl);
 	SDL_DestroyWindow(window);
