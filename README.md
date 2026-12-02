@@ -18,10 +18,12 @@ Arcadia down.
 
 1. Download `arcadia-<version>-windows-x86_64.zip` from the latest release
    and unzip it anywhere.
-2. Run `arcadia.exe`, pick a console and press **Install**.
-3. Open **Game folders**, add the folders that hold your games and press Play.
+2. Run `arcadia.exe`, open **Settings**, select a console and press **Install**.
+3. Open **Game folders** and add the folders that hold your games. Select **All games** or a console in the sidebar, choose a title and press **Play**.
 
-Arcadia keeps everything under `%LOCALAPPDATA%\Arcadia`:
+The library can be searched by title and sorted by title or console. Arcadia ships a portrait thumbnail and a landscape detail placeholder shared by all games. Select a game and open **Images** beside **Play** to choose or reset either image independently. Files are read in place. A sibling image such as `Game.cover.jpg` beside `Game.iso` can also supply the detail image.
+
+Arcadia keeps its settings and emulator installs under `%LOCALAPPDATA%\Arcadia`:
 
 ```
 Arcadia\

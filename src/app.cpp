@@ -119,6 +119,7 @@ void App::refreshInstall(size_t index)
 
 void App::rescan(size_t index)
 {
+	++libraryRevision;
 	consoles_[index].games = library_.scan(consoles_[index].console);
 }
 

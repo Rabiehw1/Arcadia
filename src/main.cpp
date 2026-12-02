@@ -37,7 +37,7 @@ int main(int argc, char *argv[])
 		dpi = 96.f;
 	float scale = dpi / 96.f;
 	SDL_Window *window = SDL_CreateWindow("Arcadia", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-			(int)(1100 * scale), (int)(680 * scale),
+			(int)(1360 * scale), (int)(780 * scale),
 			SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
 	if (!window)
 	{
@@ -61,13 +61,44 @@ int main(int argc, char *argv[])
 	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
 	ImFontConfig font;
 	font.SizePixels = 15.f * scale;
-	io.Fonts->AddFontDefault(&font);
-	ImGui::StyleColorsDark();
+	ImFont *body = nullptr;
+#ifdef _WIN32
+	char *windows = SDL_getenv("WINDIR");
+	if (windows) {
+		auto file = paths::fromUtf8(windows) / "Fonts" / "segoeui.ttf";
+		std::error_code ec;
+		if (fs::exists(file, ec))
+			body = io.Fonts->AddFontFromFileTTF(paths::toUtf8(file).c_str(), 17.f * scale);
+	}
+#endif
+	if (!body) io.Fonts->AddFontDefault(&font);
+	ImFont* regular = io.Fonts->Fonts[0];
+#ifdef _WIN32
+	if (windows) {
+		auto bold = paths::fromUtf8(windows) / "Fonts" / "segoeuib.ttf";
+		for (float size : {17.f, 30.f, 44.f}) {
+			std::error_code ec;
+			if (fs::exists(bold, ec)) io.Fonts->AddFontFromFileTTF(paths::toUtf8(bold).c_str(), size * scale);
+		}
+	}
+#endif
+	io.FontDefault = regular;
+	ImGui::StyleColorsLight();
 	ImGuiStyle& style = ImGui::GetStyle();
 	style.WindowRounding = 0.f;
 	style.FrameRounding = 4.f;
 	style.ChildRounding = 4.f;
+	style.WindowPadding = ImVec2(16, 14);
+	style.FramePadding = ImVec2(10, 6);
+	style.ItemSpacing = ImVec2(9, 8);
+	style.Colors[ImGuiCol_WindowBg] = ImVec4(.985f,.97f,.945f,1);
+	style.Colors[ImGuiCol_Text] = ImVec4(.10f,.12f,.16f,1);
+	style.Colors[ImGuiCol_TextDisabled] = ImVec4(.32f,.34f,.36f,1);
+	style.Colors[ImGuiCol_Header] = ImVec4(.78f,.84f,.98f,1);
+	style.Colors[ImGuiCol_HeaderHovered] = ImVec4(.84f,.88f,.96f,1);
+	style.Colors[ImGuiCol_Button] = ImVec4(.87f,.88f,.86f,1);
 	style.ScaleAllSizes(scale);
+	SDL_SetWindowMinimumSize(window, (int)(850 * scale), (int)(540 * scale));
 	ImGui_ImplSDL2_InitForOpenGL(window, gl);
 	ImGui_ImplOpenGL3_Init("#version 150");
 

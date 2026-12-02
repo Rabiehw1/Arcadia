@@ -21,6 +21,8 @@ void Library::load()
 		for (const auto& [id, list] : folders.items())
 			for (const auto& f : list)
 				folders_[id].push_back(f.get<std::string>());
+		thumbnails_ = j.value("thumbnails", decltype(thumbnails_){});
+		covers_ = j.value("covers", decltype(covers_){});
 		const json last = j.value("last_game", json::object());
 		for (const auto& [id, path] : last.items())
 			lastGame_[id] = path.get<std::string>();
@@ -30,7 +32,7 @@ void Library::load()
 
 bool Library::save() const
 {
-	json j{ { "folders", folders_ }, { "last_game", lastGame_ } };
+	json j{ { "thumbnails", thumbnails_ }, { "covers", covers_ }, { "folders", folders_ }, { "last_game", lastGame_ } };
 	return paths::writeFileAtomic(libraryPath(), j.dump(2) + "\n");
 }
 
@@ -106,5 +108,31 @@ std::string Library::lastGame(const std::string& consoleId) const
 void Library::setLastGame(const std::string& consoleId, const std::string& path)
 {
 	lastGame_[consoleId] = path;
+	save();
+}
+
+std::string Library::cover(const std::string& game) const
+{
+	auto it = covers_.find(game);
+	return it == covers_.end() ? std::string() : it->second;
+}
+
+void Library::setCover(const std::string& game, const std::string& image)
+{
+	if (image.empty()) covers_.erase(game);
+	else covers_[game] = image;
+	save();
+}
+
+std::string Library::thumbnail(const std::string& game) const
+{
+	auto it = thumbnails_.find(game);
+	return it == thumbnails_.end() ? std::string() : it->second;
+}
+
+void Library::setThumbnail(const std::string& game, const std::string& image)
+{
+	if (image.empty()) thumbnails_.erase(game);
+	else thumbnails_[game] = image;
 	save();
 }

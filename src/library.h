@@ -19,6 +19,10 @@ class Library
 {
 public:
 	void load();
+	std::string cover(const std::string& game) const;
+	void setCover(const std::string& game, const std::string& image);
+	std::string thumbnail(const std::string& game) const;
+	void setThumbnail(const std::string& game, const std::string& image);
 	bool save() const;
 
 	const std::vector<std::string>& folders(const std::string& consoleId) const;
@@ -33,5 +37,7 @@ public:
 
 private:
 	std::map<std::string, std::vector<std::string>> folders_;
+	std::map<std::string, std::string> covers_;
+	std::map<std::string, std::string> thumbnails_;
 	std::map<std::string, std::string> lastGame_;
 };

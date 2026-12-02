@@ -61,11 +61,12 @@ add_executable(arcadia WIN32
     src/sha256.cpp
     src/process.cpp
     src/paths.cpp
+    src/artwork.cpp
     src/ui.cpp)
 target_compile_definitions(arcadia PRIVATE ARCADIA_VERSION="${ARCADIA_VERSION}")
 target_link_libraries(arcadia PRIVATE imgui SDL2::SDL2main nlohmann_json::nlohmann_json miniz)
 if(WIN32)
-    target_link_libraries(arcadia PRIVATE winhttp opengl32 shell32)
+    target_link_libraries(arcadia PRIVATE winhttp opengl32 shell32 windowscodecs ole32 uuid comdlg32)
     target_compile_definitions(arcadia PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
     if(MSVC)
         target_compile_options(arcadia PRIVATE /utf-8)
@@ -78,8 +79,9 @@ endif()
 
 # Console descriptions go next to arcadia.exe.
 add_custom_command(TARGET arcadia POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:arcadia>/assets
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${CMAKE_SOURCE_DIR}/consoles $<TARGET_FILE_DIR:arcadia>/consoles)
 install(TARGETS arcadia RUNTIME DESTINATION .)
-install(DIRECTORY consoles DESTINATION .)
+install(DIRECTORY consoles assets DESTINATION .)
 install(FILES LICENSE DESTINATION . RENAME LICENSE.txt)

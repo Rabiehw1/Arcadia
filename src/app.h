@@ -50,7 +50,7 @@ public:
 	std::vector<ConsoleView>& consoles() { return consoles_; }
 	const std::vector<std::string>& loadErrors() const { return loadErrors_; }
 	Library& library() { return library_; }
-	int selected = 0;
+	unsigned libraryRevision = 0;
 
 	void checkForUpdates(size_t index);
 	void install(size_t index);
