@@ -53,6 +53,9 @@ public:
 	unsigned libraryRevision = 0;
 
 	void checkForUpdates(size_t index);
+	void checkLauncherUpdate();
+	std::string launcherUpdateStatus;
+	std::string launcherDownloadUrl;
 	void install(size_t index);
 	void rollBack(size_t index);
 	void rescan(size_t index);

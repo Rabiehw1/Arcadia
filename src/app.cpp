@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "app.h"
 #include <cstdio>
+#include <array>
 #include <nlohmann/json.hpp>
 #ifdef _WIN32
 #include <windows.h>
@@ -110,6 +111,39 @@ void App::poll()
 		consoles_[i].lastSession = readSession(i, true);
 		setMessage(consoles_[i].console.emulator + ": " + consoles_[i].lastSession.summary);
 	}
+}
+
+void App::checkLauncherUpdate()
+{
+	if (busy()) return;
+	launcherDownloadUrl.clear();
+	launcherUpdateStatus = "Checking Arcadia releases...";
+	runJob([this] {
+		Console launcher;
+		launcher.repo = "Rabiehw1/Arcadia";
+		launcher.package = "windows-x86_64";
+		Release release;
+		std::string error;
+		bool ok = latestRelease(launcher, release, error);
+		post([this, ok, release, error] {
+			if (!ok) {
+				launcherUpdateStatus = "Update check failed: " + error;
+				return;
+			}
+			std::array<unsigned, 3> latest{}, current{};
+			if (std::sscanf(release.tag.c_str(), "v%u.%u.%u", &latest[0], &latest[1], &latest[2]) != 3 ||
+				std::sscanf(ARCADIA_VERSION, "%u.%u.%u", &current[0], &current[1], &current[2]) != 3) {
+				launcherUpdateStatus = "Unable to compare Arcadia versions.";
+				return;
+			}
+			if (latest > current) {
+				launcherUpdateStatus = "Arcadia " + release.tag + " is available.";
+				launcherDownloadUrl = release.assetUrl;
+			} else {
+				launcherUpdateStatus = "Arcadia is up to date.";
+			}
+		});
+	});
 }
 
 void App::refreshInstall(size_t index)

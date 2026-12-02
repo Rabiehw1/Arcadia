@@ -6,7 +6,7 @@
 #include <cctype>
 #include "app.h"
 #include <imgui.h>
-#include <SDL_stdinc.h>
+#include <SDL.h>
 #include <cstdio>
 #include <cstring>
 
@@ -339,6 +339,19 @@ void drawUi(App& app)
 	}
 	ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
 	if(nav("+","Settings",settings,unit)) settings=true;
+	ImGui::Spacing();
+	ImGui::Separator();
+	ImGui::TextDisabled("Arcadia %s", ARCADIA_VERSION);
+	ImGui::BeginDisabled(app.busy());
+	if (ImGui::Button("Check for updates", ImVec2(-1, 0))) app.checkLauncherUpdate();
+	ImGui::EndDisabled();
+	if (!app.launcherUpdateStatus.empty()) ImGui::TextWrapped("%s", app.launcherUpdateStatus.c_str());
+	if (!app.launcherDownloadUrl.empty() && ImGui::Button("Download update", ImVec2(-1, 0))) {
+		if (SDL_OpenURL(app.launcherDownloadUrl.c_str()) != 0)
+			app.launcherUpdateStatus = "Could not open the download: " + std::string(SDL_GetError());
+		else
+			app.launcherUpdateStatus = "Close Arcadia and extract the downloaded ZIP into your Arcadia folder.";
+	}
 	for (const auto& error:app.loadErrors()) ImGui::TextWrapped("%s",error.c_str());
 	ImGui::EndChild();
 	ImGui::SameLine();
