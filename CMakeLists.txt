@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+cmake_minimum_required(VERSION 3.20)
+project(Arcadia LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+set(ARCADIA_VERSION "0.0.0-dev" CACHE STRING "Version shown in Arcadia")
+
+# One static C runtime for Arcadia and everything it pulls in, so the release
+# is a single exe with no Visual C++ redistributable needed.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+include(FetchContent)
+set(FETCHCONTENT_QUIET OFF)
+
+# SDL2 for the window and OpenGL context, built statically so Arcadia is a
+# single executable.
+FetchContent_Declare(SDL2
+    GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+    GIT_TAG release-2.30.9
+    GIT_SHALLOW TRUE)
+set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+set(SDL_STATIC ON CACHE BOOL "" FORCE)
+set(SDL_TEST OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(imgui
+    GIT_REPOSITORY https://github.com/ocornut/imgui.git
+    GIT_TAG v1.91.5
+    GIT_SHALLOW TRUE)
+FetchContent_Declare(json
+    GIT_REPOSITORY https://github.com/nlohmann/json.git
+    GIT_TAG v3.11.3
+    GIT_SHALLOW TRUE)
+set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(miniz
+    GIT_REPOSITORY https://github.com/richgel999/miniz.git
+    GIT_TAG 3.0.2
+    GIT_SHALLOW TRUE)
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(BUILD_FUZZERS OFF CACHE BOOL "" FORCE)
+set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(SDL2 imgui json miniz)
+
+add_library(imgui STATIC
+    ${imgui_SOURCE_DIR}/imgui.cpp
+    ${imgui_SOURCE_DIR}/imgui_draw.cpp
+    ${imgui_SOURCE_DIR}/imgui_tables.cpp
+    ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_sdl2.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp)
+target_include_directories(imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
+target_link_libraries(imgui PUBLIC SDL2::SDL2-static)
+
+add_executable(arcadia WIN32
+    src/main.cpp
+    src/app.cpp
+    src/console.cpp
+    src/install.cpp
+    src/library.cpp
+    src/http.cpp
+    src/sha256.cpp
+    src/process.cpp
+    src/paths.cpp
+    src/ui.cpp)
+target_compile_definitions(arcadia PRIVATE ARCADIA_VERSION="${ARCADIA_VERSION}")
+target_link_libraries(arcadia PRIVATE imgui SDL2::SDL2main nlohmann_json::nlohmann_json miniz)
+if(WIN32)
+    target_link_libraries(arcadia PRIVATE winhttp opengl32 shell32)
+    target_compile_definitions(arcadia PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+    if(MSVC)
+        target_compile_options(arcadia PRIVATE /utf-8)
+    endif()
+else()
+    find_package(CURL REQUIRED)
+    find_package(OpenGL REQUIRED)
+    target_link_libraries(arcadia PRIVATE CURL::libcurl OpenGL::GL)
+endif()
+
+# Console descriptions go next to arcadia.exe.
+add_custom_command(TARGET arcadia POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${CMAKE_SOURCE_DIR}/consoles $<TARGET_FILE_DIR:arcadia>/consoles)
+install(TARGETS arcadia RUNTIME DESTINATION .)
+install(DIRECTORY consoles DESTINATION .)
+install(FILES LICENSE DESTINATION . RENAME LICENSE.txt)

@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "dreamcast",
+  "name": "Dreamcast",
+  "emulator": "Holly",
+  "description": "Sega Dreamcast, with Holly (based on Flycast).",
+  "repo": "Rabiehw1/Holly",
+  "package": "windows-x86_64",
+  "exe": "holly.exe",
+  "extensions": [".gdi", ".chd", ".cdi", ".cue"],
+  "args": ["-config_path", "{data}", "-logs_path", "{logs}"],
+  "game_args": ["{game}"]
+}

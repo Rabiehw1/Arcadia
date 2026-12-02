@@ -1,0 +1,246 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include "install.h"
+#include "http.h"
+#include "sha256.h"
+#include <miniz.h>
+#include <nlohmann/json.hpp>
+#include <random>
+#include <regex>
+
+using nlohmann::json;
+
+static fs::path statePath(const Console& c)
+{
+	return paths::consoleRoot(c.id) / "state.json";
+}
+
+static std::optional<Installed> readInstalled(const json& j, const char *key)
+{
+	if (!j.contains(key) || j.at(key).is_null())
+		return std::nullopt;
+	Installed i;
+	i.tag = j.at(key).value("tag", std::string());
+	i.id = j.at(key).value("id", std::string());
+	static const std::regex idPattern("^[0-9a-f]{32}$");
+	if (i.tag.empty() || !std::regex_match(i.id, idPattern))
+		return std::nullopt;
+	return i;
+}
+
+InstallState loadState(const Console& c)
+{
+	InstallState s;
+	std::string text;
+	if (!paths::readFile(statePath(c), text))
+		return s;
+	try {
+		json j = json::parse(text);
+		s.current = readInstalled(j, "current");
+		s.previous = readInstalled(j, "previous");
+	} catch (...) {
+	}
+	return s;
+}
+
+static json toJson(const std::optional<Installed>& i)
+{
+	if (!i)
+		return nullptr;
+	return json{ { "tag", i->tag }, { "id", i->id } };
+}
+
+static bool saveState(const Console& c, const InstallState& s)
+{
+	json j{ { "current", toJson(s.current) }, { "previous", toJson(s.previous) } };
+	return paths::writeFileAtomic(statePath(c), j.dump(2) + "\n");
+}
+
+fs::path installDir(const Console& c, const Installed& i)
+{
+	return paths::consoleRoot(c.id) / ("install-" + i.id);
+}
+
+bool latestRelease(const Console& c, Release& out, std::string& error)
+{
+	std::string body;
+	if (!http::get("https://api.github.com/repos/" + c.repo + "/releases/latest", body, error))
+		return false;
+	try {
+		json rel = json::parse(body);
+		out.tag = rel.at("tag_name").get<std::string>();
+		static const std::regex tagPattern("^v[0-9]+\\.[0-9]+\\.[0-9]+$");
+		if (!std::regex_match(out.tag, tagPattern))
+		{
+			error = "unexpected release tag " + out.tag;
+			return false;
+		}
+		std::string base = "https://github.com/" + c.repo + "/releases/download/" + out.tag + "/";
+		if (!http::get(base + "manifest.json", body, error))
+			return false;
+		json m = json::parse(body);
+		if (m.value("schema", 0) != 1 || m.value("tag", std::string()) != out.tag)
+		{
+			error = "the release manifest doesn't match the release";
+			return false;
+		}
+		out.version = m.value("version", out.tag);
+		const json& a = m.at("assets").at(c.package);
+		out.assetName = a.at("name").get<std::string>();
+		out.assetUrl = a.at("url").get<std::string>();
+		out.assetSize = a.at("size").get<uint64_t>();
+		out.assetSha256 = a.at("sha256").get<std::string>();
+		static const std::regex namePattern("^[A-Za-z0-9_.-]+\\.zip$");
+		static const std::regex shaPattern("^[0-9a-f]{64}$");
+		if (!std::regex_match(out.assetName, namePattern) || out.assetUrl != base + out.assetName
+				|| !std::regex_match(out.assetSha256, shaPattern) || out.assetSize == 0)
+		{
+			error = "the release manifest has an invalid " + c.package + " entry";
+			return false;
+		}
+		return true;
+	} catch (const std::exception& e) {
+		error = std::string("reading the release: ") + e.what();
+		return false;
+	}
+}
+
+static std::string newId()
+{
+	std::random_device rd;
+	std::string id;
+	static const char digits[] = "0123456789abcdef";
+	for (int i = 0; i < 32; i++)
+		id += digits[rd() & 15];
+	return id;
+}
+
+// Unpacks a zip, refusing entries that would land outside the folder.
+static bool unzip(const fs::path& zip, const fs::path& dir, std::string& error)
+{
+	mz_zip_archive ar{};
+	if (!mz_zip_reader_init_file(&ar, paths::toUtf8(zip).c_str(), 0))
+	{
+		error = "the download isn't a valid zip";
+		return false;
+	}
+	bool ok = true;
+	mz_uint n = mz_zip_reader_get_num_files(&ar);
+	for (mz_uint i = 0; i < n && ok; i++)
+	{
+		mz_zip_archive_file_stat st;
+		if (!mz_zip_reader_file_stat(&ar, i, &st))
+		{
+			ok = false;
+			break;
+		}
+		std::string name = st.m_filename;
+		for (auto& ch : name)
+			if (ch == '\\')
+				ch = '/';
+		if (name.empty() || name[0] == '/' || name.find(':') != std::string::npos
+				|| ("/" + name + "/").find("/../") != std::string::npos)
+		{
+			error = "the zip contains an unsafe path: " + name;
+			ok = false;
+			break;
+		}
+		fs::path target = dir / paths::fromUtf8(name);
+		std::error_code ec;
+		if (mz_zip_reader_is_file_a_directory(&ar, i))
+		{
+			fs::create_directories(target, ec);
+			continue;
+		}
+		fs::create_directories(target.parent_path(), ec);
+		if (!mz_zip_reader_extract_to_file(&ar, i, paths::toUtf8(target).c_str(), 0))
+		{
+			error = "unpacking " + name + " failed";
+			ok = false;
+		}
+	}
+	mz_zip_reader_end(&ar);
+	return ok;
+}
+
+bool installRelease(const Console& c, const Release& r, const InstallProgress& progress,
+		const std::atomic<bool>& cancel, std::string& error)
+{
+	InstallState state = loadState(c);
+	Installed fresh{ r.tag, newId() };
+	fs::path root = paths::consoleRoot(c.id);
+	fs::path stage = root / ("stage-" + fresh.id);
+	fs::path dir = installDir(c, fresh);
+	std::error_code ec;
+	fs::create_directories(stage, ec);
+	fs::path zip = stage / "package.zip";
+	auto cleanup = [&] { fs::remove_all(stage, ec); };
+
+	progress("Downloading " + c.emulator + " " + r.version, 0.f);
+	bool ok = http::download(r.assetUrl, zip, [&](uint64_t done, uint64_t total) {
+		uint64_t t = total ? total : r.assetSize;
+		progress("Downloading " + c.emulator + " " + r.version, t ? (float)done / (float)t : 0.f);
+	}, cancel, error);
+	if (!ok)
+	{
+		cleanup();
+		return false;
+	}
+	progress("Checking the download", 1.f);
+	std::string sha;
+	if (fs::file_size(zip, ec) != r.assetSize || !Sha256::file(zip, sha) || sha != r.assetSha256)
+	{
+		error = "the download doesn't match the release manifest (size or SHA-256)";
+		cleanup();
+		return false;
+	}
+	progress("Unpacking", 1.f);
+	fs::path unpacked = stage / "payload";
+	if (!unzip(zip, unpacked, error))
+	{
+		cleanup();
+		return false;
+	}
+	if (!fs::is_regular_file(unpacked / paths::fromUtf8(c.exe)))
+	{
+		error = "the package doesn't contain " + c.exe;
+		cleanup();
+		return false;
+	}
+	fs::rename(unpacked, dir, ec);
+	cleanup();
+	if (ec)
+	{
+		error = "installing failed: " + ec.message();
+		return false;
+	}
+	std::optional<Installed> discard = state.previous;
+	state.previous = state.current;
+	state.current = fresh;
+	if (!saveState(c, state))
+	{
+		fs::remove_all(dir, ec);
+		error = "saving the install state failed";
+		return false;
+	}
+	if (discard)
+		fs::remove_all(installDir(c, *discard), ec);
+	progress("Installed " + c.emulator + " " + r.version, 1.f);
+	return true;
+}
+
+bool rollBack(const Console& c, std::string& error)
+{
+	InstallState state = loadState(c);
+	if (!state.previous || !fs::is_directory(installDir(c, *state.previous)))
+	{
+		error = "there is no previous version to go back to";
+		return false;
+	}
+	std::swap(state.current, state.previous);
+	if (!saveState(c, state))
+	{
+		error = "saving the install state failed";
+		return false;
+	}
+	return true;
+}

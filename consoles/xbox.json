@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "xbox",
+  "name": "Xbox",
+  "emulator": "Coppermine",
+  "description": "Original Xbox, with Coppermine's clean-room firmware.",
+  "repo": "Rabiehw1/Original-Xbox",
+  "package": "windows-x86_64",
+  "exe": "coppermine.exe",
+  "extensions": [".iso", ".xiso"],
+  "args": ["-config_path", "{data}/coppermine.toml", "-logs_path", "{logs}"],
+  "game_args": ["-dvd_path", "{game}"],
+  "initial_files": {
+    "coppermine.toml": "[general]\nshow_welcome = false\n\n[general.updates]\ncheck = false\n"
+  }
+}

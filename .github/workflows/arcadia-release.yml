@@ -1,0 +1,139 @@
+name: Arcadia release
+
+# Every push to master becomes a release, tagged v<series>.<run number>
+# (series in .github/release-series). Assets and the manifest format are
+# described in README.md, "Releases".
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: arcadia-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    name: Tag version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        sparse-checkout: .github
+    - name: Create tag
+      id: version
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        series=$(tr -d ' \n' < .github/release-series)
+        version="${series}.${{ github.run_number }}"
+        tag="v${version}"
+        # A re-run of the same workflow run finds its tag already in place.
+        if ! existing=$(gh api "repos/${{ github.repository }}/git/ref/tags/${tag}" \
+                          --jq .object.sha 2>/dev/null); then
+          existing=""
+        fi
+        if [ -z "$existing" ]; then
+          gh api "repos/${{ github.repository }}/git/refs" \
+            -f ref="refs/tags/${tag}" -f sha="${{ github.sha }}" > /dev/null
+        elif [ "$existing" != "${{ github.sha }}" ]; then
+          echo "::error::tag ${tag} already points at ${existing}"
+          exit 1
+        fi
+        echo "version=${version}" >> "$GITHUB_OUTPUT"
+        echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+        echo "Arcadia ${version} (${tag})" >> "$GITHUB_STEP_SUMMARY"
+
+  windows:
+    name: Build Windows x86-64
+    needs: tag
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: cmd
+    steps:
+    - uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: x64
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ needs.tag.outputs.tag }}
+    - name: Build
+      run: |
+        cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=artifact -DARCADIA_VERSION=${{ needs.tag.outputs.version }}
+        cmake --build build --config Release --target install
+    - name: Check the build answers to its version
+      shell: bash
+      run: |
+        test -f artifact/arcadia.exe
+        test -f artifact/consoles/xbox.json
+        test -f artifact/consoles/dreamcast.json
+        grep -a -q "Arcadia/${{ needs.tag.outputs.version }}" artifact/arcadia.exe
+    - name: Package
+      shell: bash
+      run: |
+        cd artifact
+        7z a "../arcadia-${{ needs.tag.outputs.version }}-windows-x86_64.zip" .
+    - uses: actions/upload-artifact@v4
+      with:
+        name: arcadia-windows-x86_64
+        path: arcadia-${{ needs.tag.outputs.version }}-windows-x86_64.zip
+
+  publish:
+    name: Publish release
+    needs: [tag, windows]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.tag.outputs.version }}
+      TAG: ${{ needs.tag.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ needs.tag.outputs.tag }}
+        fetch-depth: 0
+    - uses: actions/download-artifact@v4
+      with:
+        name: arcadia-windows-x86_64
+        path: release
+    - name: Assemble release files
+      run: |
+        # Fixed name for .../releases/latest/download/<name> links.
+        cp "release/arcadia-${VERSION}-windows-x86_64.zip" release/arcadia-windows-x86_64.zip
+        python3 .github/scripts/arcadia-manifest.py release \
+          "${{ github.repository }}" "$TAG" "$VERSION" "${{ github.sha }}"
+        ls -l release
+    - name: Write release notes
+      run: |
+        prev=$(git tag --list "v$(tr -d ' \n' < .github/release-series).*" --sort=-v:refname \
+                 --merged "$TAG" | grep -v "^${TAG}$" | head -n1 || true)
+        {
+          echo "Automated build of ${GITHUB_SHA::7} on \`master\`."
+          echo
+          echo "- **Windows:** \`arcadia-${VERSION}-windows-x86_64.zip\`"
+          echo "- **Launchers:** \`manifest.json\` lists the files with hashes; \`SHA256SUMS\` covers everything"
+          echo
+          echo "### Changes"
+          if [ -n "$prev" ]; then
+            git log --no-merges --format='- %s (%h)' "${prev}..${TAG}"
+          else
+            git log --no-merges --format='- %s (%h)' -n 15 "$TAG"
+          fi
+        } > notes.md
+        cat notes.md
+    - name: Create release
+      run: |
+        if gh release view "$TAG" > /dev/null 2>&1; then
+          gh release upload "$TAG" release/* --clobber
+        else
+          gh release create "$TAG" release/* --verify-tag --latest \
+            --title "Arcadia ${VERSION}" --notes-file notes.md
+        fi

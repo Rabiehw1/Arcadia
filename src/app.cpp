@@ -1,0 +1,332 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include "app.h"
+#include <cstdio>
+#include <nlohmann/json.hpp>
+#ifdef _WIN32
+#include <windows.h>
+#include <shobjidl.h>
+#endif
+
+using nlohmann::json;
+
+App::App() = default;
+
+App::~App()
+{
+	cancel_ = true;
+	if (worker_.joinable())
+		worker_.join();
+}
+
+void App::init()
+{
+	library_.load();
+	for (auto& c : loadConsoles(loadErrors_))
+	{
+		ConsoleView v;
+		v.console = std::move(c);
+		consoles_.push_back(std::move(v));
+	}
+	for (size_t i = 0; i < consoles_.size(); i++)
+	{
+		refreshInstall(i);
+		rescan(i);
+		consoles_[i].lastSession = readSession(i, true);
+	}
+	// Check every console for updates in one background job.
+	runJob([this] {
+		for (size_t i = 0; i < consoles_.size() && !cancel_; i++)
+		{
+			post([this, i] { consoles_[i].checking = true; });
+			Release r;
+			std::string error;
+			bool ok = latestRelease(consoles_[i].console, r, error);
+			post([this, i, ok, r, error] {
+				consoles_[i].checking = false;
+				if (ok) {
+					consoles_[i].latest = r;
+					consoles_[i].checkError.clear();
+				}
+				else
+					consoles_[i].checkError = error;
+			});
+		}
+	});
+}
+
+void App::post(std::function<void()> fn)
+{
+	std::lock_guard<std::mutex> _(lock_);
+	posted_.push_back(std::move(fn));
+}
+
+void App::setMessage(const std::string& m)
+{
+	std::lock_guard<std::mutex> _(lock_);
+	message_ = m;
+}
+
+std::string App::message()
+{
+	std::lock_guard<std::mutex> _(lock_);
+	return message_;
+}
+
+std::string App::jobStep()
+{
+	std::lock_guard<std::mutex> _(lock_);
+	return jobStep_;
+}
+
+void App::runJob(std::function<void()> job)
+{
+	if (busy_)
+		return;
+	if (worker_.joinable())
+		worker_.join();
+	busy_ = true;
+	cancel_ = false;
+	jobFraction_ = 0.f;
+	worker_ = std::thread([this, job] {
+		job();
+		busy_ = false;
+	});
+}
+
+void App::poll()
+{
+	std::vector<std::function<void()>> todo;
+	{
+		std::lock_guard<std::mutex> _(lock_);
+		todo.swap(posted_);
+	}
+	for (auto& fn : todo)
+		fn();
+
+	if (running_ >= 0 && !process_.running())
+	{
+		size_t i = (size_t)running_;
+		running_ = -1;
+		consoles_[i].lastSession = readSession(i, true);
+		setMessage(consoles_[i].console.emulator + ": " + consoles_[i].lastSession.summary);
+	}
+}
+
+void App::refreshInstall(size_t index)
+{
+	consoles_[index].installed = loadState(consoles_[index].console);
+}
+
+void App::rescan(size_t index)
+{
+	consoles_[index].games = library_.scan(consoles_[index].console);
+}
+
+void App::addFolder(size_t index, const std::string& folder)
+{
+	if (folder.empty())
+		return;
+	library_.addFolder(consoles_[index].console.id, folder);
+	rescan(index);
+}
+
+void App::checkForUpdates(size_t index)
+{
+	runJob([this, index] {
+		post([this, index] { consoles_[index].checking = true; });
+		Release r;
+		std::string error;
+		bool ok = latestRelease(consoles_[index].console, r, error);
+		post([this, index, ok, r, error] {
+			ConsoleView& v = consoles_[index];
+			v.checking = false;
+			if (ok) {
+				v.latest = r;
+				v.checkError.clear();
+				bool current = v.installed.current && v.installed.current->tag == r.tag;
+				setMessage(v.console.emulator + (current ? " is up to date (" : ": version available, ") + r.version
+						+ (current ? ")" : ""));
+			}
+			else {
+				v.checkError = error;
+				setMessage(v.console.emulator + ": couldn't check for updates: " + error);
+			}
+		});
+	});
+}
+
+void App::install(size_t index)
+{
+	if (!consoles_[index].latest)
+		return;
+	Console c = consoles_[index].console;
+	Release r = *consoles_[index].latest;
+	runJob([this, index, c, r] {
+		std::string error;
+		bool ok = installRelease(c, r, [this](const std::string& step, float f) {
+			{
+				std::lock_guard<std::mutex> _(lock_);
+				jobStep_ = step;
+			}
+			jobFraction_ = f;
+		}, cancel_, error);
+		post([this, index, ok, error, c, r] {
+			refreshInstall(index);
+			setMessage(ok ? "Installed " + c.emulator + " " + r.version
+					: "Installing " + c.emulator + " failed: " + error);
+		});
+		std::lock_guard<std::mutex> _(lock_);
+		jobStep_.clear();
+	});
+}
+
+void App::rollBack(size_t index)
+{
+	std::string error;
+	ConsoleView& v = consoles_[index];
+	if (::rollBack(v.console, error))
+	{
+		refreshInstall(index);
+		setMessage(v.console.emulator + " is back on " + v.installed.current->tag);
+	}
+	else
+		setMessage(v.console.emulator + ": " + error);
+}
+
+void App::openLogs(size_t index)
+{
+	paths::openFolder(paths::consoleRoot(consoles_[index].console.id) / "logs");
+}
+
+std::string App::runningName() const
+{
+	if (running_ < 0)
+		return std::string();
+	return consoles_[(size_t)running_].console.emulator;
+}
+
+void App::play(size_t index, const Game *game)
+{
+	if (running_ >= 0 || busy_)
+		return;
+	ConsoleView& v = consoles_[index];
+	if (!v.installed.current)
+	{
+		setMessage(v.console.emulator + " isn't installed yet");
+		return;
+	}
+	fs::path dir = installDir(v.console, *v.installed.current);
+	fs::path exe = dir / paths::fromUtf8(v.console.exe);
+	fs::path root = paths::consoleRoot(v.console.id);
+	fs::path data = root / "data";
+	fs::path logs = root / "logs";
+	std::error_code ec;
+	fs::create_directories(data, ec);
+	fs::create_directories(logs, ec);
+	for (const auto& [name, body] : v.console.initialFiles)
+	{
+		fs::path f = data / paths::fromUtf8(name);
+		if (!fs::exists(f, ec))
+			paths::writeFileAtomic(f, body);
+	}
+	std::map<std::string, std::string> vars{
+		{ "data", paths::toUtf8(data) },
+		{ "logs", paths::toUtf8(logs) },
+		{ "install", paths::toUtf8(dir) },
+		{ "game", game ? paths::toUtf8(game->path) : std::string() },
+	};
+	std::vector<std::string> args;
+	for (const auto& a : v.console.args)
+		args.push_back(expandArg(a, vars));
+	if (game)
+		for (const auto& a : v.console.gameArgs)
+			args.push_back(expandArg(a, vars));
+	std::string error;
+	if (!process_.start(exe, args, dir, error))
+	{
+		setMessage(error);
+		return;
+	}
+	running_ = (int)index;
+	if (game)
+		library_.setLastGame(v.console.id, paths::toUtf8(game->path));
+	setMessage(v.console.emulator + " is running" + (game ? ": " + game->title : std::string()));
+}
+
+SessionResult App::readSession(size_t index, bool processEnded)
+{
+	SessionResult s;
+	fs::path f = paths::consoleRoot(consoles_[index].console.id) / "logs" / "last-session.json";
+	std::string text;
+	if (!paths::readFile(f, text))
+		return s;
+	try {
+		json j = json::parse(text);
+		s.known = true;
+		s.state = j.value("state", std::string());
+		s.detail = j.value("detail", std::string());
+		s.version = j.value("version", std::string());
+		s.started = j.value("started", std::string());
+		s.ended = j.is_object() && j.contains("ended") && j["ended"].is_string() ? j["ended"].get<std::string>() : "";
+	} catch (...) {
+		return SessionResult();
+	}
+	if (s.state == "running" && processEnded)
+		s.summary = "the last run ended without recording why (it may have crashed)";
+	else if (s.state == "exited")
+		s.summary = "the last run ended normally";
+	else if (s.state == "crashed")
+		s.summary = "the last run crashed" + (s.detail.empty() ? std::string() : ": " + s.detail);
+	else if (s.state == "failed")
+		s.summary = "the last run failed" + (s.detail.empty() ? std::string() : ": " + s.detail);
+	else
+		s.summary = "last run: " + s.state;
+	return s;
+}
+
+std::string App::pickFolder()
+{
+#ifdef _WIN32
+	std::string result;
+	HRESULT init = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+	IFileOpenDialog *dialog = nullptr;
+	if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER,
+			IID_PPV_ARGS(&dialog))))
+	{
+		DWORD opts = 0;
+		dialog->GetOptions(&opts);
+		dialog->SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM);
+		dialog->SetTitle(L"Choose a game folder");
+		if (SUCCEEDED(dialog->Show(nullptr)))
+		{
+			IShellItem *item = nullptr;
+			if (SUCCEEDED(dialog->GetResult(&item)))
+			{
+				PWSTR path = nullptr;
+				if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)))
+				{
+					result = paths::toUtf8(fs::path(path));
+					CoTaskMemFree(path);
+				}
+				item->Release();
+			}
+		}
+		dialog->Release();
+	}
+	if (SUCCEEDED(init))
+		CoUninitialize();
+	return result;
+#else
+	FILE *p = popen("zenity --file-selection --directory 2>/dev/null", "r");
+	if (!p)
+		return std::string();
+	char buf[4096];
+	std::string out;
+	while (fgets(buf, sizeof(buf), p))
+		out += buf;
+	pclose(p);
+	while (!out.empty() && (out.back() == '\n' || out.back() == '\r'))
+		out.pop_back();
+	return out;
+#endif
+}

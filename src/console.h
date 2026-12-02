@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// A console Arcadia can run, read from consoles/<id>.json next to arcadia.exe.
+// The format is described in README.md, "Console descriptions".
+#pragma once
+#include <map>
+#include <string>
+#include <vector>
+
+struct Console
+{
+	std::string id;          // "xbox"
+	std::string name;        // "Xbox"
+	std::string emulator;    // "Coppermine"
+	std::string repo;        // "Rabiehw1/Original-Xbox"
+	std::string package;     // manifest asset key, "windows-x86_64"
+	std::string exe;         // "coppermine.exe"
+	std::vector<std::string> extensions;  // lower case, with dot
+	std::vector<std::string> args;        // always passed
+	std::vector<std::string> gameArgs;    // added when a game is chosen
+	// Files written into the console's data folder if they don't exist yet
+	// (for example default settings).
+	std::map<std::string, std::string> initialFiles;
+	std::string description;
+};
+
+// Loads every consoles/*.json; problems go to errors (one line each).
+std::vector<Console> loadConsoles(std::vector<std::string>& errors);
+
+// Replaces {data}, {logs}, {game} and {install} in a template argument.
+std::string expandArg(const std::string& tmpl, const std::map<std::string, std::string>& vars);
