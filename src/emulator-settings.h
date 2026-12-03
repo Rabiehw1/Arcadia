@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 #include "console.h"
-void emulatorSettings(const Console& console);
+#include <cstddef>
+class App;
+void emulatorSettings(const Console& console, App* app = nullptr, size_t index = 0);

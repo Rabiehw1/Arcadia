@@ -9,3 +9,4 @@ struct Artwork {
 	void clear();
 };
 std::string pickCover();
+std::string pickSettingsFile();

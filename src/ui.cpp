@@ -210,7 +210,7 @@ static void settings(App& app)
 			emulatorPanel(app, i);
 			ImGui::Separator();
 			ImGui::BeginDisabled(app.emulatorRunning());
-			emulatorSettings(v.console);
+			emulatorSettings(v.console, &app, i);
 			ImGui::EndDisabled();
 #ifdef _WIN32
 			ImGui::BeginDisabled(!canPlay(app, v));

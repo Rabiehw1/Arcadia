@@ -57,7 +57,7 @@ void Artwork::load(const fs::path& file, int maxDimension)
 #endif
 }
 
-std::string pickCover()
+static std::string pickFile(bool artwork)
 {
 #ifdef _WIN32
 	wchar_t path[32768]{};
@@ -66,9 +66,12 @@ std::string pickCover()
 	dialog.hwndOwner = GetActiveWindow();
 	dialog.lpstrFile = path;
 	dialog.nMaxFile = 32768;
-	dialog.lpstrFilter = L"Cover or screenshot\0*.png;*.jpg;*.jpeg;*.bmp\0";
+	dialog.lpstrFilter = artwork ? L"Cover or screenshot\0*.png;*.jpg;*.jpeg;*.bmp\0" : L"All files\0*.*\0";
 	dialog.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
 	if (GetOpenFileNameW(&dialog)) return paths::toUtf8(path);
 #endif
 	return {};
 }
+
+std::string pickCover() { return pickFile(true); }
+std::string pickSettingsFile() { return pickFile(false); }

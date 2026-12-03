@@ -2,6 +2,10 @@
 #include "emulator-settings.h"
 #include "desk.h"
 #include "paths.h"
+#include "app.h"
+#include "artwork.h"
+#include <SDL.h>
+#include <fstream>
 #include <algorithm>
 #include <cctype>
 #include <charconv>
@@ -19,6 +23,7 @@ using Json = nlohmann::json;
 struct Field {
   std::string section, key, kind, initial;
   std::vector<std::string> choices;
+  std::string page, group, title, hint;
   std::string name() const { return section + "." + key; }
   std::string label() const {
     static const std::map<std::string, std::string> labels{
@@ -119,6 +124,7 @@ struct Editor {
   toml::table table;
   Entries ini;
   ImGuiTextFilter filter;
+  std::map<std::string,std::string> pending;
 
   std::string current(const Field &f) const {
     if (!xbox) {
@@ -162,7 +168,8 @@ struct Editor {
       fields.clear();
       for (const auto &j : Json::parse(schema))
         fields.push_back({j.at("section"), j.at("key"), j.at("kind"),
-                          jsonText(j.at("default")), j.at("choices")});
+                          jsonText(j.at("default")), j.at("choices"),
+                          j.value("page",""), j.value("group",""), j.value("title",""), j.value("hint","")});
       if (xbox) {
         try {
           table = toml::parse(draft);
@@ -261,7 +268,21 @@ struct Editor {
       if (disk != base)
         throw std::runtime_error(
             "The emulator changed this file. Reload it before saving.");
-      auto result = raw ? draft : change(fields.at(selected));
+      std::string result;
+      if (!raw && !pending.empty()) {
+        Editor edits(*this);
+        edits.table = toml::parse(edits.draft);
+        for (const auto& f : fields) {
+          auto it = pending.find(f.name());
+          if (it == pending.end()) continue;
+          edits.value = it->second;
+          edits.draft = edits.change(f);
+          edits.table = toml::parse(edits.draft);
+        }
+        result = std::move(edits.draft);
+      } else {
+        result = raw ? draft : change(fields.at(selected));
+      }
       if (xbox)
         (void)toml::parse(result);
       else if (raw) {
@@ -282,6 +303,7 @@ struct Editor {
       if (!paths::writeFileAtomic(file, result))
         throw std::runtime_error("Could not save the profile.");
       dirty = false;
+      pending.clear();
       load(c);
       notice = "Saved. Changes apply on the next launch.";
     } catch (const std::exception &e) {
@@ -289,9 +311,151 @@ struct Editor {
     }
   }
 };
+static void xboxAbout(const Console& console, const Editor& editor) {
+  static std::string version, system, session;
+  static int frame = -2;
+  if (frame != ImGui::GetFrameCount()-1) {
+    auto state = loadState(console);
+    version = state.current ? state.current->tag : "Not installed";
+    system.clear(); session.clear();
+    auto logs = paths::consoleRoot(console.id) / "logs";
+    std::ifstream in(logs / "coppermine.log");
+    std::string line;
+    for(int n=0;n<35 && std::getline(in,line);++n)
+      for(auto prefix:{"CPU:","OS_Version:","GL_RENDERER:","GL_VERSION:"})
+        if(line.rfind(prefix,0)==0) system+=line+"\n";
+    std::string contents;
+    if(paths::readFile(logs/"last-session.json", contents)){
+      auto j=Json::parse(contents,nullptr,false);
+      if(j.is_object() && j.contains("commit") && j["commit"].is_string())
+        session=j["commit"].get<std::string>();
+    }
+  }
+  frame = ImGui::GetFrameCount();
+  ImGui::SeparatorText("Build information");
+  ImGui::Text("Coppermine %s",version.c_str());
+  if(!session.empty()) ImGui::TextWrapped("Last run commit: %s",session.c_str());
+  ImGui::SeparatorText("System information");
+  ImGui::TextWrapped("%s",system.empty()?"System information appears after the first run.":system.c_str());
+  ImGui::SeparatorText("Configuration");
+  ImGui::TextWrapped("%s",paths::toUtf8(editor.file).c_str());
+  if(ImGui::Button("Open logs")) paths::openFolder(paths::consoleRoot(console.id)/"logs");
+  ImGui::SameLine();
+  if(ImGui::Button("Project on GitHub")) SDL_OpenURL("https://github.com/Rabiehw1/Original-Xbox");
+}
+
+static bool xboxRow(const Field& f,std::string& value) {
+  const bool folder=f.key=="games_dir" || f.key=="screenshot_dir";
+  const bool file=f.section=="sys.files" || f.key=="gamecontrollerdb_path";
+  ImGui::PushID(f.name().c_str());
+  ImGui::TableNextRow();
+  ImGui::TableSetColumnIndex(0);
+  ImGui::TextWrapped("%s", f.title.c_str());
+  if(!f.hint.empty()) {
+    ImGui::PushStyleColor(ImGuiCol_Text,ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    ImGui::TextWrapped("%s",f.hint.c_str());
+    ImGui::PopStyleColor();
+  }
+  ImGui::TableSetColumnIndex(1);
+  bool changed=false;
+  ImGui::SetNextItemWidth(-1);
+  if(f.kind=="bool") {
+    bool enabled=value=="true";
+    changed=ImGui::Checkbox("##enabled",&enabled);
+    if(changed)value=enabled?"true":"false";
+  } else if(!f.choices.empty()) {
+    if(ImGui::BeginCombo("##choice",value.c_str())){
+      for(const auto& option:f.choices)
+        if(ImGui::Selectable(option.c_str(),option==value)){value=option;changed=true;}
+      ImGui::EndCombo();
+    }
+  } else if(f.key=="volume_limit") {
+    int percent=int(std::clamp(std::strtod(value.c_str(),nullptr),0.,1.)*100+.5);
+    if(ImGui::SliderInt("##volume",&percent,0,100,"%d%%")){
+      value=std::to_string(percent/100.);changed=true;
+    }
+  } else {
+    bool secret=f.key.find("token")!=std::string::npos;
+    changed=ImGui::InputText("##value",&value,secret?ImGuiInputTextFlags_Password:0);
+    if(folder || file) {
+      if(ImGui::SmallButton("Browse...")){
+        auto chosen=folder?App::pickFolder():pickSettingsFile();
+        if(!chosen.empty()){value=chosen;changed=true;}
+      }
+      ImGui::SameLine();
+      if(ImGui::SmallButton("Clear")){value.clear();changed=true;}
+    }
+    if(f.section=="general.log_upload" && f.key=="token")
+      ImGui::TextDisabled("%s",value.empty()?"No GitHub token set":"Token configured");
+  }
+  ImGui::PopID();
+  return changed;
+}
+
+static void xboxPages(const Console& console, Editor& e, App* app, size_t index) {
+  static const char* pages[]={"General","Input","Display","Audio","Network","Snapshots","System","About"};
+  static int page=0;
+  ImGui::BeginDisabled(e.pending.empty());
+  if(ImGui::Button("Save changes")) e.save(console);
+  ImGui::EndDisabled();
+  ImGui::SameLine();
+  if(ImGui::Button(e.dirty?"Discard edits and reload":"Reload settings")){
+    e.pending.clear();e.dirty=false;e.notice.clear();e.load(console);
+  }
+  ImGui::SameLine();
+  ImGui::BeginDisabled(e.dirty);
+  if (ImGui::Button("Edit configuration file")) { e.raw=true; e.load(console); }
+  ImGui::EndDisabled();
+  if(!e.notice.empty()) ImGui::TextWrapped("%s",e.notice.c_str());
+  float height=std::clamp(ImGui::GetContentRegionAvail().y-desk::px(90),desk::px(220),desk::px(620));
+  ImGui::BeginChild("Xbox categories",ImVec2(desk::px(116),height),ImGuiChildFlags_Borders);
+  for(int i=0;i<8;++i)
+    if(ImGui::Selectable(pages[i],page==i,0,ImVec2(0,desk::px(26))))page=i;
+  ImGui::EndChild();ImGui::SameLine();
+  ImGui::PushID(pages[page]);
+  ImGui::BeginChild("Xbox controls",ImVec2(0,height),ImGuiChildFlags_Borders);
+  if(page==7)xboxAbout(console,e);
+  else {
+    e.filter.Draw("Filter this page");
+    auto visible = [&](const Field& f) {
+      return f.page == pages[page] && e.filter.PassFilter((f.title + " " + f.name() + " " + f.group).c_str());
+    };
+    std::vector<std::string> groups;
+    if(page==0)groups={"Updates","Log upload","Performance","Miscellaneous","Startup","Advanced"};
+    if(page==3)groups={"Volume","Quality"};
+    for(const auto& f:e.fields)
+      if(f.page==pages[page] && std::find(groups.begin(),groups.end(),f.group)==groups.end())groups.push_back(f.group);
+    for(const auto& group:groups) {
+      if (std::none_of(e.fields.begin(),e.fields.end(),[&](const Field& f){return visible(f) && f.group==group;})) continue;
+      ImGui::SeparatorText(group.c_str());
+      if(ImGui::BeginTable(group.c_str(),2,ImGuiTableFlags_SizingStretchProp)){
+        ImGui::TableSetupColumn("Setting",ImGuiTableColumnFlags_WidthStretch,.56f);
+        ImGui::TableSetupColumn("Value",ImGuiTableColumnFlags_WidthStretch,.44f);
+        for(const auto& f:e.fields) {
+          if(!visible(f) || f.group!=group)continue;
+          auto it=e.pending.find(f.name());
+          auto current=e.current(f);
+          auto value=it==e.pending.end()?current:it->second;
+          if(xboxRow(f,value)){
+            if(value==current)e.pending.erase(f.name());else e.pending[f.name()]=value;
+            e.dirty=!e.pending.empty();e.notice.clear();
+          }
+        }
+        ImGui::EndTable();
+      }
+    }
+    if(app && (page==1 || page==5)) {
+      ImGui::BeginDisabled(e.dirty || !desk::canPlay(*app,app->consoles()[index]));
+      if(ImGui::Button(page==1?"Launch Coppermine for controller mapping":"Launch Coppermine for live snapshots"))app->play(index,nullptr,true);
+      ImGui::EndDisabled();
+    }
+  }
+  ImGui::EndChild();ImGui::PopID();
+}
+
 } // namespace
 
-void emulatorSettings(const Console &c) {
+void emulatorSettings(const Console &c, App* app, size_t index) {
   if (c.id != "xbox" && c.id != "dreamcast")
     return;
   if (!ImGui::CollapsingHeader("Emulator configuration",
@@ -305,6 +469,10 @@ void emulatorSettings(const Console &c) {
   e.frame = frame;
   if (!e.error.empty())
     ImGui::TextWrapped("%s", e.error.c_str());
+  if (e.loaded && e.xbox && !e.raw) {
+    xboxPages(c,e,app,index);
+    return;
+  }
   if (e.loaded) {
     if (!e.raw && !e.fields.empty()) {
       e.filter.Draw("Filter settings");

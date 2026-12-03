@@ -4,511 +4,803 @@
   "key": "show_welcome",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Advanced",
+  "title": "Show welcome",
+  "hint": ""
  },
  {
   "section": "general.launcher",
   "key": "show_on_start",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Startup",
+  "title": "Show on start",
+  "hint": ""
  },
  {
   "section": "general.updates",
   "key": "check",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Updates",
+  "title": "Check for updates",
+  "hint": "Check for updates whenever coppermine is opened"
  },
  {
   "section": "general.log_upload",
   "key": "enabled",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Log upload",
+  "title": "Upload logs to GitHub",
+  "hint": "After each session, send its logs to the project's logs branch"
  },
  {
   "section": "general.log_upload",
   "key": "token",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Log upload",
+  "title": "GitHub token",
+  "hint": "Fine-grained token with Contents read and write access to the log repository."
  },
  {
   "section": "general.log_upload",
   "key": "repo",
   "kind": "string",
   "default": "Rabiehw1/Original-Xbox",
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Log upload",
+  "title": "GitHub repository",
+  "hint": ""
  },
  {
   "section": "general.log_upload",
   "key": "branch",
   "kind": "string",
   "default": "logs",
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Log upload",
+  "title": "Log branch",
+  "hint": ""
  },
  {
   "section": "general",
   "key": "trace_obi_wan_operands",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Advanced",
+  "title": "Trace obi wan operands",
+  "hint": ""
  },
  {
   "section": "general",
   "key": "detailed_gpu_trace",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Advanced",
+  "title": "Detailed gpu trace",
+  "hint": ""
  },
  {
   "section": "general",
   "key": "screenshot_dir",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Miscellaneous",
+  "title": "Screenshot output directory",
+  "hint": ""
  },
  {
   "section": "general",
   "key": "games_dir",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Miscellaneous",
+  "title": "Games directory",
+  "hint": ""
  },
  {
   "section": "general",
   "key": "skip_boot_anim",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Miscellaneous",
+  "title": "Skip startup animation",
+  "hint": "Skip the full Xbox boot animation sequence"
  },
  {
   "section": "general",
   "key": "last_viewed_menu_index",
   "kind": "integer",
   "default": 0,
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Advanced",
+  "title": "Last viewed menu index",
+  "hint": ""
  },
  {
   "section": "general",
   "key": "user_token",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Advanced",
+  "title": "User token",
+  "hint": ""
  },
  {
   "section": "general.snapshots.shortcuts",
   "key": "f5",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Snapshots",
+  "group": "Snapshot shortcuts",
+  "title": "F5",
+  "hint": ""
  },
  {
   "section": "general.snapshots.shortcuts",
   "key": "f6",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Snapshots",
+  "group": "Snapshot shortcuts",
+  "title": "F6",
+  "hint": ""
  },
  {
   "section": "general.snapshots.shortcuts",
   "key": "f7",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Snapshots",
+  "group": "Snapshot shortcuts",
+  "title": "F7",
+  "hint": ""
  },
  {
   "section": "general.snapshots.shortcuts",
   "key": "f8",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Snapshots",
+  "group": "Snapshot shortcuts",
+  "title": "F8",
+  "hint": ""
  },
  {
   "section": "general.snapshots",
   "key": "filter_current_game",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "Snapshots",
+  "group": "Snapshots",
+  "title": "Filter current game",
+  "hint": ""
  },
  {
   "section": "input.bindings",
   "key": "port1_driver",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Controllers",
+  "title": "Port1 driver",
+  "hint": ""
  },
  {
   "section": "input.bindings",
   "key": "port1",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Controllers",
+  "title": "Port1",
+  "hint": ""
  },
  {
   "section": "input.bindings",
   "key": "port2_driver",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Controllers",
+  "title": "Port2 driver",
+  "hint": ""
  },
  {
   "section": "input.bindings",
   "key": "port2",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Controllers",
+  "title": "Port2",
+  "hint": ""
  },
  {
   "section": "input.bindings",
   "key": "port3_driver",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Controllers",
+  "title": "Port3 driver",
+  "hint": ""
  },
  {
   "section": "input.bindings",
   "key": "port3",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Controllers",
+  "title": "Port3",
+  "hint": ""
  },
  {
   "section": "input.bindings",
   "key": "port4_driver",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Controllers",
+  "title": "Port4 driver",
+  "hint": ""
  },
  {
   "section": "input.bindings",
   "key": "port4",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Controllers",
+  "title": "Port4",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port1",
   "key": "peripheral_type_0",
   "kind": "integer",
   "default": 0,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 1",
+  "title": "Peripheral type 0",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port1",
   "key": "peripheral_param_0",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 1",
+  "title": "Peripheral param 0",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port1",
   "key": "peripheral_type_1",
   "kind": "integer",
   "default": 0,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 1",
+  "title": "Peripheral type 1",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port1",
   "key": "peripheral_param_1",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 1",
+  "title": "Peripheral param 1",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port2",
   "key": "peripheral_type_0",
   "kind": "integer",
   "default": 0,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 2",
+  "title": "Peripheral type 0",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port2",
   "key": "peripheral_param_0",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 2",
+  "title": "Peripheral param 0",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port2",
   "key": "peripheral_type_1",
   "kind": "integer",
   "default": 0,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 2",
+  "title": "Peripheral type 1",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port2",
   "key": "peripheral_param_1",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 2",
+  "title": "Peripheral param 1",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port3",
   "key": "peripheral_type_0",
   "kind": "integer",
   "default": 0,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 3",
+  "title": "Peripheral type 0",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port3",
   "key": "peripheral_param_0",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 3",
+  "title": "Peripheral param 0",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port3",
   "key": "peripheral_type_1",
   "kind": "integer",
   "default": 0,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 3",
+  "title": "Peripheral type 1",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port3",
   "key": "peripheral_param_1",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 3",
+  "title": "Peripheral param 1",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port4",
   "key": "peripheral_type_0",
   "kind": "integer",
   "default": 0,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 4",
+  "title": "Peripheral type 0",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port4",
   "key": "peripheral_param_0",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 4",
+  "title": "Peripheral param 0",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port4",
   "key": "peripheral_type_1",
   "kind": "integer",
   "default": 0,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 4",
+  "title": "Peripheral type 1",
+  "hint": ""
  },
  {
   "section": "input.peripherals.port4",
   "key": "peripheral_param_1",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Expansion slots - Port 4",
+  "title": "Peripheral param 1",
+  "hint": ""
  },
  {
   "section": "input",
   "key": "gamecontrollerdb_path",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Options",
+  "title": "Gamecontrollerdb path",
+  "hint": ""
  },
  {
   "section": "input",
   "key": "auto_bind",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Options",
+  "title": "Auto-bind controllers",
+  "hint": "Bind newly connected controllers to any open port"
  },
  {
   "section": "input",
   "key": "allow_vibration",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Options",
+  "title": "Allow vibration",
+  "hint": ""
  },
  {
   "section": "input",
   "key": "background_input_capture",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Options",
+  "title": "Background controller input capture",
+  "hint": "Capture even if window is unfocused (requires restart)"
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "a",
   "kind": "integer",
   "default": 4,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "A",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "b",
   "kind": "integer",
   "default": 5,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "B",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "x",
   "kind": "integer",
   "default": 27,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "X",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "y",
   "kind": "integer",
   "default": 28,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Y",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "dpad_left",
   "kind": "integer",
   "default": 80,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Dpad left",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "dpad_up",
   "kind": "integer",
   "default": 82,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Dpad up",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "dpad_right",
   "kind": "integer",
   "default": 79,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Dpad right",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "dpad_down",
   "kind": "integer",
   "default": 81,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Dpad down",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "back",
   "kind": "integer",
   "default": 42,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Back",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "start",
   "kind": "integer",
   "default": 40,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Start",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "white",
   "kind": "integer",
   "default": 30,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "White",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "black",
   "kind": "integer",
   "default": 31,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Black",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "lstick_btn",
   "kind": "integer",
   "default": 32,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Lstick btn",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "rstick_btn",
   "kind": "integer",
   "default": 33,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Rstick btn",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "guide",
   "kind": "integer",
   "default": 34,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Guide",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "lstick_up",
   "kind": "integer",
   "default": 8,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Lstick up",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "lstick_left",
   "kind": "integer",
   "default": 22,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Lstick left",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "lstick_right",
   "kind": "integer",
   "default": 9,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Lstick right",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "lstick_down",
   "kind": "integer",
   "default": 7,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Lstick down",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "ltrigger",
   "kind": "integer",
   "default": 26,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Ltrigger",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "rstick_up",
   "kind": "integer",
   "default": 12,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Rstick up",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "rstick_left",
   "kind": "integer",
   "default": 13,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Rstick left",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "rstick_right",
   "kind": "integer",
   "default": 15,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Rstick right",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "rstick_down",
   "kind": "integer",
   "default": 14,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Rstick down",
+  "hint": ""
  },
  {
   "section": "input.keyboard_controller_scancode_map",
   "key": "rtrigger",
   "kind": "integer",
   "default": 18,
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Keyboard bindings",
+  "title": "Rtrigger",
+  "hint": ""
  },
  {
   "section": "input",
   "key": "gamepad_mappings",
   "kind": "array",
   "default": [],
-  "choices": []
+  "choices": [],
+  "page": "Input",
+  "group": "Options",
+  "title": "Controller mappings",
+  "hint": ""
  },
  {
   "section": "display",
@@ -519,42 +811,66 @@
    "NULL",
    "OPENGL",
    "VULKAN"
-  ]
+  ],
+  "page": "Display",
+  "group": "Renderer",
+  "title": "Graphics renderer",
+  "hint": ""
  },
  {
   "section": "display.vulkan",
   "key": "validation_layers",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Vulkan",
+  "title": "Validation layers",
+  "hint": ""
  },
  {
   "section": "display.vulkan",
   "key": "debug_shaders",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Vulkan",
+  "title": "Debug shaders",
+  "hint": ""
  },
  {
   "section": "display.vulkan",
   "key": "assert_on_validation_msg",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Vulkan",
+  "title": "Assert on validation msg",
+  "hint": ""
  },
  {
   "section": "display.vulkan",
   "key": "force_physical_device",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Vulkan",
+  "title": "Force physical device",
+  "hint": ""
  },
  {
   "section": "display.quality",
   "key": "surface_scale",
   "kind": "integer",
   "default": 1,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Renderer",
+  "title": "Internal resolution scale",
+  "hint": ""
  },
  {
   "section": "display",
@@ -564,21 +880,33 @@
   "choices": [
    "linear",
    "nearest"
-  ]
+  ],
+  "page": "Display",
+  "group": "Renderer",
+  "title": "Filtering",
+  "hint": ""
  },
  {
   "section": "display.window",
   "key": "fullscreen_on_startup",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Window",
+  "title": "Fullscreen on startup",
+  "hint": "Start coppermine in fullscreen when opened"
  },
  {
   "section": "display.window",
   "key": "fullscreen_exclusive",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Window",
+  "title": "Exclusive fullscreen",
+  "hint": "May improve responsiveness, but slows window switching"
  },
  {
   "section": "display.window",
@@ -597,56 +925,88 @@
    "2560x1600",
    "2560x1920",
    "3840x2160"
-  ]
+  ],
+  "page": "Display",
+  "group": "Window",
+  "title": "Window size",
+  "hint": ""
  },
  {
   "section": "display.window",
   "key": "last_width",
   "kind": "integer",
   "default": 640,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Window",
+  "title": "Last width",
+  "hint": ""
  },
  {
   "section": "display.window",
   "key": "last_height",
   "kind": "integer",
   "default": 480,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Window",
+  "title": "Last height",
+  "hint": ""
  },
  {
   "section": "display.window",
   "key": "vsync",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Window",
+  "title": "Vertical refresh sync",
+  "hint": "Sync to screen vertical refresh to reduce tearing artifacts"
  },
  {
   "section": "display.ui",
   "key": "show_menubar",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Interface",
+  "title": "Show main menu bar",
+  "hint": "Show main menu bar when mouse is activated"
  },
  {
   "section": "display.ui",
   "key": "show_notifications",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Interface",
+  "title": "Show notifications",
+  "hint": "Display notifications in upper-right corner"
  },
  {
   "section": "display.ui",
   "key": "hide_cursor",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Interface",
+  "title": "Hide mouse cursor",
+  "hint": "Hide the mouse cursor when it is not moving"
  },
  {
   "section": "display.ui",
   "key": "use_animations",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Interface",
+  "title": "Animations",
+  "hint": "Enable coppermine user interface animations"
  },
  {
   "section": "display.ui",
@@ -657,7 +1017,11 @@
    "center",
    "scale",
    "stretch"
-  ]
+  ],
+  "page": "Display",
+  "group": "Interface",
+  "title": "Display mode",
+  "hint": ""
  },
  {
   "section": "display.ui",
@@ -669,112 +1033,176 @@
    "auto",
    "4x3",
    "16x9"
-  ]
+  ],
+  "page": "Display",
+  "group": "Interface",
+  "title": "Aspect ratio",
+  "hint": ""
  },
  {
   "section": "display.ui",
   "key": "scale",
   "kind": "float",
   "default": 1,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Interface",
+  "title": "Scale",
+  "hint": ""
  },
  {
   "section": "display.ui",
   "key": "auto_scale",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Interface",
+  "title": "Auto scale",
+  "hint": ""
  },
  {
   "section": "display.debug.video",
   "key": "transparency",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Video",
+  "title": "Transparency",
+  "hint": ""
  },
  {
   "section": "display.debug.video",
   "key": "x_pos",
   "kind": "number",
   "default": 100.0,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Video",
+  "title": "X pos",
+  "hint": ""
  },
  {
   "section": "display.debug.video",
   "key": "y_pos",
   "kind": "number",
   "default": 100.0,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Video",
+  "title": "Y pos",
+  "hint": ""
  },
  {
   "section": "display.debug.video",
   "key": "x_winsize",
   "kind": "number",
   "default": 600.0,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Video",
+  "title": "X winsize",
+  "hint": ""
  },
  {
   "section": "display.debug.video",
   "key": "y_winsize",
   "kind": "number",
   "default": 150.0,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Video",
+  "title": "Y winsize",
+  "hint": ""
  },
  {
   "section": "display.debug.video",
   "key": "advanced_tree_state",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Video",
+  "title": "Advanced tree state",
+  "hint": ""
  },
  {
   "section": "display",
   "key": "setup_nvidia_profile",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "Display",
+  "group": "Renderer",
+  "title": "Setup nvidia profile",
+  "hint": ""
  },
  {
   "section": "audio.vp",
   "key": "num_workers",
   "kind": "integer",
   "default": 0,
-  "choices": []
+  "choices": [],
+  "page": "Audio",
+  "group": "Vp",
+  "title": "Num workers",
+  "hint": ""
  },
  {
   "section": "audio",
   "key": "use_dsp",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "Audio",
+  "group": "Quality",
+  "title": "Real-time DSP processing",
+  "hint": "Enable improved audio accuracy (experimental)"
  },
  {
   "section": "audio",
   "key": "use_dsp_jit",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "Audio",
+  "group": "Quality",
+  "title": "DSP JIT engine",
+  "hint": "Use DSP JIT engine"
  },
  {
   "section": "audio",
   "key": "hrtf",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "Audio",
+  "group": "Quality",
+  "title": "Hrtf",
+  "hint": ""
  },
  {
   "section": "audio",
   "key": "volume_limit",
   "kind": "number",
   "default": 1,
-  "choices": []
+  "choices": [],
+  "page": "Audio",
+  "group": "Volume",
+  "title": "Output volume limit",
+  "hint": ""
  },
  {
   "section": "net",
   "key": "enable",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "Network",
+  "group": "Adapter",
+  "title": "Enable",
+  "hint": ""
  },
  {
   "section": "net",
@@ -785,35 +1213,55 @@
    "nat",
    "udp",
    "pcap"
-  ]
+  ],
+  "page": "Network",
+  "group": "Adapter",
+  "title": "Attached to",
+  "hint": ""
  },
  {
   "section": "net.pcap",
   "key": "netif",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "Network",
+  "group": "Pcap",
+  "title": "Netif",
+  "hint": ""
  },
  {
   "section": "net.udp",
   "key": "bind_addr",
   "kind": "string",
   "default": "0.0.0.0:9368",
-  "choices": []
+  "choices": [],
+  "page": "Network",
+  "group": "Udp",
+  "title": "Bind addr",
+  "hint": ""
  },
  {
   "section": "net.udp",
   "key": "remote_addr",
   "kind": "string",
   "default": "1.2.3.4:9368",
-  "choices": []
+  "choices": [],
+  "page": "Network",
+  "group": "Udp",
+  "title": "Remote addr",
+  "hint": ""
  },
  {
   "section": "net.nat",
   "key": "forward_ports",
   "kind": "array",
   "default": [],
-  "choices": []
+  "choices": [],
+  "page": "Network",
+  "group": "Nat",
+  "title": "Port forwarding rules",
+  "hint": ""
  },
  {
   "section": "sys",
@@ -823,7 +1271,11 @@
   "choices": [
    "64",
    "128"
-  ]
+  ],
+  "page": "System",
+  "group": "System configuration",
+  "title": "System memory",
+  "hint": "Xbox RAM in MiB."
  },
  {
   "section": "sys",
@@ -838,62 +1290,98 @@
    "svideo",
    "composite",
    "none"
-  ]
+  ],
+  "page": "System",
+  "group": "System configuration",
+  "title": "AV Pack",
+  "hint": ""
  },
  {
   "section": "sys.files",
   "key": "bootrom_path",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "System",
+  "group": "Files",
+  "title": "MCPX Boot ROM",
+  "hint": ""
  },
  {
   "section": "sys.files",
   "key": "flashrom_path",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "System",
+  "group": "Files",
+  "title": "Flash ROM (BIOS)",
+  "hint": ""
  },
  {
   "section": "sys.files",
   "key": "eeprom_path",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "System",
+  "group": "Files",
+  "title": "EEPROM",
+  "hint": ""
  },
  {
   "section": "sys.files",
   "key": "hdd_path",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "System",
+  "group": "Files",
+  "title": "Hard Disk",
+  "hint": ""
  },
  {
   "section": "sys.files",
   "key": "dvd_path",
   "kind": "string",
   "default": "",
-  "choices": []
+  "choices": [],
+  "page": "System",
+  "group": "Files",
+  "title": "DVD image",
+  "hint": ""
  },
  {
   "section": "perf",
   "key": "windows_hypervisor",
   "kind": "bool",
   "default": false,
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Performance",
+  "title": "Use Windows Hypervisor Platform",
+  "hint": "Run the Xbox CPU using Windows hardware virtualization (requires restart)"
  },
  {
   "section": "perf",
   "key": "hard_fpu",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Performance",
+  "title": "Hard FPU emulation",
+  "hint": "Use hardware-accelerated floating point emulation (requires restart)"
  },
  {
   "section": "perf",
   "key": "cache_shaders",
   "kind": "bool",
   "default": true,
-  "choices": []
+  "choices": [],
+  "page": "General",
+  "group": "Performance",
+  "title": "Cache shaders to disk",
+  "hint": "Reduce stutter in games by caching previously generated shaders"
  }
 ]
