@@ -98,6 +98,16 @@ static void foldersPanel(App& app, size_t i)
 		for (const auto& e : v.console.extensions)
 			kinds += (kinds.empty() ? "" : ", ") + e;
 		ImGui::TextDisabled("Looks for %s files, two folder levels deep.", kinds.c_str());
+		if (!v.console.thumbnails.empty()) {
+			bool download = app.library().downloadCovers();
+			if (ImGui::Checkbox("Download box art from libretro-thumbnails", &download)) {
+				app.library().setDownloadCovers(download);
+				if (download)
+					for (size_t c = 0; c < app.consoles().size(); c++)
+						app.rescan(c);
+			}
+			ImGui::TextDisabled("Covers for the games in your folders, fetched after each scan. Games with no match keep their own title image.");
+		}
 		ImGui::Separator();
 	}
 

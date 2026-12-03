@@ -4,6 +4,7 @@
   "name": "Xbox",
   "emulator": "Coppermine",
   "description": "Original Xbox, with Coppermine's clean-room firmware.",
+  "thumbnails": "Microsoft - Xbox",
   "repo": "Rabiehw1/Original-Xbox",
   "package": "windows-x86_64",
   "exe": "coppermine.exe",

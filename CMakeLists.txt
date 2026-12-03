@@ -62,6 +62,7 @@ add_executable(arcadia WIN32
     src/install.cpp
     src/library.cpp
     src/xbe.cpp
+    src/covers.cpp
     src/catalog.cpp
     src/http.cpp
     src/sha256.cpp

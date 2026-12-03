@@ -5,6 +5,7 @@
 #include "console.h"
 #include "install.h"
 #include "library.h"
+#include "covers.h"
 #include "process.h"
 #include <atomic>
 #include <functional>
@@ -59,6 +60,8 @@ public:
 	void install(size_t index);
 	void rollBack(size_t index);
 	void rescan(size_t index);
+	// Fills each game's box art from the cover cache and queues missing downloads.
+	void refreshCovers(size_t index, bool download);
 	void play(size_t index, const Game *game, bool settings = false);
 	bool editingEmulator() const { return settingsSession_; }
 	unsigned long emulatorPid() const { return process_.id(); }
@@ -91,6 +94,7 @@ private:
 	std::vector<ConsoleView> consoles_;
 	std::vector<std::string> loadErrors_;
 	Library library_;
+	Covers covers_;
 
 	std::thread worker_;
 	std::atomic<bool> busy_{ false };

@@ -20,7 +20,10 @@ struct Game
 	// extracted from default.xbe, and other files of the same title that
 	// were folded into this entry.
 	std::string titleId;
+	std::string discTitle;
 	std::string titleImage;
+	// Box art downloaded from libretro-thumbnails, if any.
+	std::string boxart;
 	std::vector<fs::path> otherCopies;
 };
 
@@ -49,6 +52,8 @@ public:
 	bool setBookmarked(const std::string& path, bool value);
 	int sortOrder() const { return sortOrder_; }
 	bool gridView() const { return grid_; }
+	bool downloadCovers() const { return downloadCovers_; }
+	void setDownloadCovers(bool value);
 	void setView(int sort, bool grid);
 
 private:
@@ -67,6 +72,7 @@ private:
 	std::set<std::string> bookmarks_;
 	int sortOrder_ = 0;
 	bool grid_ = false;
+	bool downloadCovers_ = true;
 	std::map<std::string, std::vector<std::string>> folders_;
 	std::map<std::string, std::string> covers_;
 	std::map<std::string, std::string> thumbnails_;

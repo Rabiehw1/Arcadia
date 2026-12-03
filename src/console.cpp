@@ -47,6 +47,7 @@ std::vector<Console> loadConsoles(std::vector<std::string>& errors)
 			c.args = strings(j, "args");
 			c.gameArgs = strings(j, "game_args");
 			c.description = j.value("description", std::string());
+			c.thumbnails = j.value("thumbnails", std::string());
 			if (j.contains("initial_files"))
 				for (const auto& [name, body] : j.at("initial_files").items())
 					c.initialFiles[name] = body.get<std::string>();

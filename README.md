@@ -27,6 +27,8 @@ Search in the library header or filter by console in the sidebar. The toolbar sh
 
 The bookmark beside **Play** saves the selected game to **Bookmarks** in the sidebar. Open **···** for disc information or to choose and reset the thumbnail and detail image independently. Arcadia reads your images in place. A sibling image such as `Game.cover.jpg` beside `Game.iso` can also supply the detail image. A shared pair of Arcadia placeholders fills empty artwork slots.
 
+**Box art.** After each scan, Arcadia downloads covers for the games in your folders from [libretro-thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails), the box-art collection RetroArch uses. It matches each game by its catalog title, the disc's own title and the file name, and prefers the region in the file name. The list of available covers is fetched once a week. Covers are saved in `consoles/<console>/covers`, so updates keep them. Thumbnails come from your chosen image first, then the downloaded cover, then the game's own title image. Turn downloads off under **Game folders**. Art belongs to each game's publisher; Arcadia fetches it on your machine and doesn't redistribute it.
+
 Xbox discs name themselves. Arcadia reads the title and title ID from each disc's `default.xbe`, for both `.xiso` files and full disc images, and uses the game's own title image when you haven't chosen a thumbnail. Copies of the same game appear once. The `.xiso` is preferred, because Coppermine needs it to pass disc checks. Other copies are listed under **··· → Disc information**, where each can be played. Disc details are cached in `consoles/xbox/disc-titles.json` and refresh when a file changes.
 
 The game information panel uses the bundled offline Xbox and Dreamcast catalog. Arcadia matches titles and regional aliases within each console, and preserves disc numbers and local version suffixes. A general release year is labeled **First release** when a console-specific date is unavailable. Missing fields show a dash.
@@ -69,6 +71,7 @@ A console is one JSON file in `consoles/`, shipped next to `arcadia.exe`:
   "name": "Dreamcast",
   "emulator": "Holly",
   "description": "Sega Dreamcast, with Holly (based on Flycast).",
+  "thumbnails": "Sega - Dreamcast",
   "repo": "Rabiehw1/Holly",
   "package": "windows-x86_64",
   "exe": "holly.exe",
@@ -89,6 +92,7 @@ A console is one JSON file in `consoles/`, shipped next to `arcadia.exe`:
 | `args` | Always passed |
 | `game_args` | Added after `args` when a game is chosen |
 | `initial_files` | Files written into `{data}` once, if missing |
+| `thumbnails` | Optional libretro-thumbnails system folder for box art, such as `Sega - Dreamcast` |
 
 Arguments may use `{data}`, `{logs}`, `{game}` and `{install}`. The emulator
 starts with its install folder as the working directory.

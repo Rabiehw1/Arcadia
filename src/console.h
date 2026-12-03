@@ -21,6 +21,8 @@ struct Console
 	// (for example default settings).
 	std::map<std::string, std::string> initialFiles;
 	std::string description;
+	// libretro-thumbnails system folder ("Microsoft - Xbox"); empty for none.
+	std::string thumbnails;
 };
 
 // Loads every consoles/*.json; problems go to errors (one line each).

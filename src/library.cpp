@@ -67,6 +67,7 @@ void Library::load()
 		bookmarks_ = j.value("bookmarks", decltype(bookmarks_){});
 		sortOrder_ = j.value("sort_order", 0);
 		grid_ = j.value("grid_view", false);
+		downloadCovers_ = j.value("download_covers", true);
 	} catch (...) {
 	}
 }
@@ -75,7 +76,7 @@ bool Library::save() const
 {
 	json j{ { "thumbnails", thumbnails_ }, { "covers", covers_ }, { "folders", folders_ },
 		{ "last_game", lastGame_ }, { "played_at", played_ }, { "bookmarks", bookmarks_ },
-		{ "sort_order", sortOrder_ }, { "grid_view", grid_ } };
+		{ "sort_order", sortOrder_ }, { "grid_view", grid_ }, { "download_covers", downloadCovers_ } };
 	return paths::writeFileAtomic(libraryPath(), j.dump(2) + "\n");
 }
 
@@ -140,6 +141,7 @@ std::vector<Game> Library::scan(const Console& c) const
 				const DiscTitle& t = discTitle(g.path, g.size);
 				g.titleId = t.id;
 				g.titleImage = t.image;
+				g.discTitle = t.name;
 				discName = t.name;
 			}
 			g.info = catalog_.lookup(c.id, g.path, discName);
@@ -216,6 +218,12 @@ bool Library::setBookmarked(const std::string& path, bool value)
 	if (previous) bookmarks_.insert(path);
 	else bookmarks_.erase(path);
 	return false;
+}
+
+void Library::setDownloadCovers(bool value)
+{
+	downloadCovers_ = value;
+	save();
 }
 
 void Library::setView(int sort, bool grid)

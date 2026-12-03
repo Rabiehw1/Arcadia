@@ -14,6 +14,7 @@ App::App() = default;
 
 App::~App()
 {
+	covers_.stop();
 	cancel_ = true;
 	if (worker_.joinable())
 		worker_.join();
@@ -171,6 +172,41 @@ void App::rescan(size_t index)
 {
 	++libraryRevision;
 	consoles_[index].games = library_.scan(consoles_[index].console);
+	refreshCovers(index, true);
+}
+
+void App::refreshCovers(size_t index, bool download)
+{
+	ConsoleView& v = consoles_[index];
+	for (auto& g : v.games)
+		g.boxart = covers_.cover(v.console.id, paths::toUtf8(g.path));
+	if (!download || !library_.downloadCovers() || v.console.thumbnails.empty())
+		return;
+	std::vector<covers::Request> requests;
+	for (const auto& g : v.games) {
+		covers::Request r;
+		r.path = paths::toUtf8(g.path);
+		r.fileName = paths::toUtf8(g.path.filename());
+		if (g.info.known)
+			r.names.push_back(g.info.title);
+		if (!g.discTitle.empty())
+			r.names.push_back(g.discTitle);
+		std::string stem = paths::toUtf8(g.path.stem());
+		if (stem.size() > 5 && stem.compare(stem.size() - 5, 5, ".xiso") == 0)
+			stem.resize(stem.size() - 5);
+		r.names.push_back(stem);
+		requests.push_back(std::move(r));
+	}
+	// Covers arrive one by one; show each as it lands.
+	const std::string id = v.console.id;
+	covers_.fetch(v.console, std::move(requests), [this, id] {
+		post([this, id] {
+			for (size_t i = 0; i < consoles_.size(); i++)
+				if (consoles_[i].console.id == id)
+					refreshCovers(i, false);
+			++libraryRevision;
+		});
+	});
 }
 
 void App::addFolder(size_t index, const std::string& folder)

@@ -81,12 +81,14 @@ static void titleCard(const Artwork& art, ImVec2 a, ImVec2 b)
 	d->AddImage(art.texture, p, ImVec2(p.x + side, p.y + side));
 }
 
-void thumbnail(ImVec2 a, ImVec2 b, const std::string& path, const std::string& titleImage)
+void thumbnail(ImVec2 a, ImVec2 b, const std::string& path, const std::string& boxart, const std::string& titleImage)
 {
-	if (!path.empty()) {
-		const Artwork& art = cachedImage(path);
-		if (art.texture) {
-			image(art, a, b, true);
+	for (const auto* art : { &path, &boxart }) {
+		if (art->empty())
+			continue;
+		const Artwork& loaded = cachedImage(*art);
+		if (loaded.texture) {
+			image(loaded, a, b, true);
 			return;
 		}
 	}
@@ -100,7 +102,7 @@ void thumbnail(ImVec2 a, ImVec2 b, const std::string& path, const std::string& t
 	image(placeholder(true), a, b, true);
 }
 
-static void loadDetail(Artwork& art, const fs::path& disc, const std::string& assigned)
+static void loadDetail(Artwork& art, const fs::path& disc, const std::string& assigned, const std::string& boxart)
 {
 	art.load(paths::fromUtf8(assigned));
 	if (art.texture)
@@ -114,6 +116,8 @@ static void loadDetail(Artwork& art, const fs::path& disc, const std::string& as
 		if (art.texture)
 			return;
 	}
+	if (!boxart.empty())
+		art.load(paths::fromUtf8(boxart));
 }
 
 static void field(const char* name, const std::string& value)
@@ -173,13 +177,15 @@ void gameDetails(App& app, size_t index, const Game& game, const std::string& pa
 	const auto& console = app.consoles()[index];
 	auto& library = app.library();
 	static Artwork detailArt;
-	static std::string loadedGame, loadedCover;
+	static std::string loadedGame, loadedCover, loadedBoxart;
 	static unsigned revision;
 	auto assigned = library.cover(path);
-	if (loadedGame != path || loadedCover != assigned || revision != app.libraryRevision) {
-		loadDetail(detailArt, game.path, assigned);
+	if (loadedGame != path || loadedCover != assigned || loadedBoxart != game.boxart ||
+		revision != app.libraryRevision) {
+		loadDetail(detailArt, game.path, assigned, game.boxart);
 		loadedGame = path;
 		loadedCover = assigned;
+		loadedBoxart = game.boxart;
 		revision = app.libraryRevision;
 	}
 	float w = ImGui::GetContentRegionAvail().x;
