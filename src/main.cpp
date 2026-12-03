@@ -95,6 +95,7 @@ int main(int argc, char *argv[])
 			got = SDL_PollEvent(&ev);
 		}
 		app.poll();
+		if (app.restartStarted) break;
 		if (!app.editingEmulator()) {
 			settingsHost.reset();
 			if (quitAfterSettings)

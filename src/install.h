@@ -47,3 +47,6 @@ bool installRelease(const Console& c, const Release& r, const InstallProgress& p
 
 // Swaps current and previous.
 bool rollBack(const Console& c, std::string& error);
+
+bool installLauncher(const Console& launcher, const Release& release, const InstallProgress& progress,
+                     const std::atomic<bool>& cancel, std::string& error);

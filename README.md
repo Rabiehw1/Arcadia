@@ -16,6 +16,8 @@ Arcadia down.
 
 ## Using it
 
+On Windows, Arcadia checks its own release at startup. When an update is available it verifies the package, installs it in place and reopens automatically. The sidebar **Check for updates** button runs the same update immediately. Emulator updates remain available in each console’s Settings tab.
+
 1. Download `arcadia-<version>-windows-x86_64.zip` from the latest release
    and unzip it anywhere.
 2. Run `arcadia.exe`, open **Settings**, select a console and press **Install**.

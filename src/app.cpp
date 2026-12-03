@@ -36,6 +36,10 @@ void App::init()
 	}
 	// Check every console for updates in one background job.
 	runJob([this] {
+#ifdef _WIN32
+		if (std::string(ARCADIA_VERSION).find("-dev") == std::string::npos && updateLauncher())
+			return;
+#endif
 		for (size_t i = 0; i < consoles_.size() && !cancel_; i++)
 		{
 			post([this, i] { consoles_[i].checking = true; });
@@ -117,35 +121,45 @@ void App::poll()
 
 void App::checkLauncherUpdate()
 {
-	if (busy()) return;
-	launcherDownloadUrl.clear();
-	launcherUpdateStatus = "Checking Arcadia releases...";
-	runJob([this] {
-		Console launcher;
-		launcher.repo = "Rabiehw1/Arcadia";
-		launcher.package = "windows-x86_64";
-		Release release;
-		std::string error;
-		bool ok = latestRelease(launcher, release, error);
-		post([this, ok, release, error] {
-			if (!ok) {
-				launcherUpdateStatus = "Update check failed: " + error;
-				return;
-			}
-			std::array<unsigned, 3> latest{}, current{};
-			if (std::sscanf(release.tag.c_str(), "v%u.%u.%u", &latest[0], &latest[1], &latest[2]) != 3 ||
-				std::sscanf(ARCADIA_VERSION, "%u.%u.%u", &current[0], &current[1], &current[2]) != 3) {
-				launcherUpdateStatus = "Unable to compare Arcadia versions.";
-				return;
-			}
-			if (latest > current) {
-				launcherUpdateStatus = "Arcadia " + release.tag + " is available.";
-				launcherDownloadUrl = release.assetUrl;
-			} else {
-				launcherUpdateStatus = "Arcadia is up to date.";
-			}
-		});
-	});
+    if (busy() || emulatorRunning()) return;
+    launcherUpdateStatus = "Checking for Arcadia updates...";
+    runJob([this] { updateLauncher(); });
+}
+
+bool App::updateLauncher()
+{
+    Console launcher;
+    launcher.repo = "Rabiehw1/Arcadia";
+    launcher.package = "windows-x86_64";
+    launcher.exe = "arcadia.exe";
+    launcher.emulator = "Arcadia";
+    Release release;
+    std::string error;
+    std::array<unsigned,3> latest{}, current{};
+    bool updated = false;
+    std::string status;
+    if (!latestRelease(launcher, release, error)) {
+        status = "Update check failed: " + error;
+    } else if (std::sscanf(release.tag.c_str(),"v%u.%u.%u",&latest[0],&latest[1],&latest[2]) != 3 ||
+               std::sscanf(ARCADIA_VERSION,"%u.%u.%u",&current[0],&current[1],&current[2]) != 3) {
+        status = "Unable to compare Arcadia versions.";
+    } else if (latest <= current) {
+        status = "Arcadia is up to date.";
+    } else if (!cancel_) {
+        updated = installLauncher(launcher,release,[this](const std::string& step,float fraction) {
+            std::lock_guard<std::mutex> lock(lock_);
+            jobStep_ = step;
+            jobFraction_ = fraction;
+        },cancel_,error);
+        status = updated ? "Restarting Arcadia..." : "Update incomplete: " + error;
+    }
+    post([this,updated,status] {
+        launcherUpdateStatus = status;
+        restartStarted = updated;
+        std::lock_guard<std::mutex> lock(lock_);
+        jobStep_.clear();
+    });
+    return updated;
 }
 
 void App::refreshInstall(size_t index)

@@ -55,7 +55,7 @@ public:
 	void checkForUpdates(size_t index);
 	void checkLauncherUpdate();
 	std::string launcherUpdateStatus;
-	std::string launcherDownloadUrl;
+	bool restartStarted = false;
 	void install(size_t index);
 	void rollBack(size_t index);
 	void rescan(size_t index);
@@ -81,6 +81,7 @@ public:
 	static std::string pickFolder();
 
 private:
+	bool updateLauncher();
 	void runJob(std::function<void()> job);
 	void post(std::function<void()> fn);
 	void setMessage(const std::string& m);

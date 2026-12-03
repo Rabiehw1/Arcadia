@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "install.h"
 #include "http.h"
+#include "process.h"
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include "sha256.h"
 #include <miniz.h>
 #include <nlohmann/json.hpp>
@@ -162,6 +166,45 @@ static bool unzip(const fs::path& zip, const fs::path& dir, std::string& error)
 	return ok;
 }
 
+static bool downloadPackage(const Console& c, const Release& r, const fs::path& stage,
+        const InstallProgress& progress, const std::atomic<bool>& cancel, std::string& error)
+{
+    std::error_code ec;
+    fs::path zip = stage / "package.zip";
+	progress("Downloading " + c.emulator + " " + r.version, 0.f);
+	bool ok = http::download(r.assetUrl, zip, [&](uint64_t done, uint64_t total) {
+		uint64_t t = total ? total : r.assetSize;
+		progress("Downloading " + c.emulator + " " + r.version, t ? (float)done / (float)t : 0.f);
+	}, cancel, error);
+	if (!ok)
+	{
+		return false;
+	}
+	progress("Checking the download", 1.f);
+	std::string sha;
+	if (fs::file_size(zip, ec) != r.assetSize || !Sha256::file(zip, sha) || sha != r.assetSha256)
+	{
+		error = "the download doesn't match the release manifest (size or SHA-256)";
+		return false;
+	}
+	progress("Unpacking", 1.f);
+	fs::path unpacked = stage / "payload";
+	if (!unzip(zip, unpacked, error))
+	{
+		return false;
+	}
+	if (!fs::is_regular_file(unpacked / paths::fromUtf8(c.exe)))
+	{
+		error = "the package doesn't contain " + c.exe;
+		return false;
+	}
+    if (cancel) {
+        error = "Update cancelled.";
+        return false;
+    }
+    return true;
+}
+
 bool installRelease(const Console& c, const Release& r, const InstallProgress& progress,
 		const std::atomic<bool>& cancel, std::string& error)
 {
@@ -172,40 +215,13 @@ bool installRelease(const Console& c, const Release& r, const InstallProgress& p
 	fs::path dir = installDir(c, fresh);
 	std::error_code ec;
 	fs::create_directories(stage, ec);
-	fs::path zip = stage / "package.zip";
 	auto cleanup = [&] { fs::remove_all(stage, ec); };
 
-	progress("Downloading " + c.emulator + " " + r.version, 0.f);
-	bool ok = http::download(r.assetUrl, zip, [&](uint64_t done, uint64_t total) {
-		uint64_t t = total ? total : r.assetSize;
-		progress("Downloading " + c.emulator + " " + r.version, t ? (float)done / (float)t : 0.f);
-	}, cancel, error);
-	if (!ok)
-	{
-		cleanup();
-		return false;
-	}
-	progress("Checking the download", 1.f);
-	std::string sha;
-	if (fs::file_size(zip, ec) != r.assetSize || !Sha256::file(zip, sha) || sha != r.assetSha256)
-	{
-		error = "the download doesn't match the release manifest (size or SHA-256)";
-		cleanup();
-		return false;
-	}
-	progress("Unpacking", 1.f);
-	fs::path unpacked = stage / "payload";
-	if (!unzip(zip, unpacked, error))
-	{
-		cleanup();
-		return false;
-	}
-	if (!fs::is_regular_file(unpacked / paths::fromUtf8(c.exe)))
-	{
-		error = "the package doesn't contain " + c.exe;
-		cleanup();
-		return false;
-	}
+    if (!downloadPackage(c,r,stage,progress,cancel,error)) {
+        cleanup();
+        return false;
+    }
+    fs::path unpacked = stage / "payload";
 	fs::rename(unpacked, dir, ec);
 	cleanup();
 	if (ec)
@@ -243,4 +259,80 @@ bool rollBack(const Console& c, std::string& error)
 		return false;
 	}
 	return true;
+}
+
+bool installLauncher(const Console& launcher, const Release& release, const InstallProgress& progress,
+                     const std::atomic<bool>& cancel, std::string& error)
+{
+#ifndef _WIN32
+    error = "Automatic launcher updates require Windows.";
+    return false;
+#else
+    const fs::path root = paths::exeDir();
+    HANDLE lock = CreateFileW((root / L".arcadia-update.lock").c_str(), GENERIC_WRITE | DELETE,
+                              0, nullptr, OPEN_ALWAYS, FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+    if (lock == INVALID_HANDLE_VALUE) {
+        error = "Cannot lock the Arcadia installation for updating (Windows error " +
+                std::to_string(GetLastError()) + ").";
+        return false;
+    }
+    const auto stage = root / (".arcadia-update-" + newId());
+    const auto payload = stage / "payload";
+    struct Change { fs::path target, backup; bool moved = false, installed = false; };
+    std::vector<Change> changes;
+    bool success = false, preserveBackup = false;
+    try {
+        fs::create_directory(stage);
+        if (!downloadPackage(launcher, release, stage, progress, cancel, error))
+            throw std::runtime_error(error.empty() ? "Download cancelled." : error);
+        if (!fs::is_regular_file(payload / "consoles/xbox.json") ||
+            !fs::is_regular_file(payload / "consoles/dreamcast.json"))
+            throw std::runtime_error("The launcher package is missing its console descriptions.");
+        std::vector<fs::path> files;
+        for (const auto& entry : fs::recursive_directory_iterator(payload)) {
+            if (!entry.is_regular_file()) continue;
+            auto rel = entry.path().lexically_relative(payload);
+            if (rel == "arcadia.exe") continue;
+            if (*rel.begin() != "assets" && *rel.begin() != "consoles" && rel != "LICENSE.txt")
+                throw std::runtime_error("Unexpected file in the Arcadia package.");
+            files.push_back(rel);
+        }
+        files.emplace_back("arcadia.exe");
+        if (cancel) throw std::runtime_error("Update cancelled.");
+        progress("Installing Arcadia " + release.version, 1.f);
+        for (const auto& rel : files) {
+            const auto target = root / rel;
+            const auto backup = rel == "arcadia.exe" ? root / ".arcadia-previous.exe" : stage / "previous" / rel;
+            if (rel == "arcadia.exe") fs::remove(backup);
+            fs::create_directories(target.parent_path());
+            fs::create_directories(backup.parent_path());
+            changes.push_back({target, backup});
+            auto& change = changes.back();
+            if (fs::exists(target)) {
+                if (!fs::is_regular_file(target)) throw std::runtime_error("A package file conflicts with a directory.");
+                fs::rename(target, backup);
+                change.moved = true;
+            }
+            fs::rename(payload / rel, target);
+            change.installed = true;
+        }
+        Process next;
+        if (!next.start(root / "arcadia.exe", {}, root, error))
+            throw std::runtime_error(error);
+        success = true;
+    } catch (const std::exception& e) {
+        error = e.what();
+        for (auto i = changes.rbegin(); i != changes.rend(); ++i) {
+            std::error_code ec;
+            if (i->installed) fs::remove(i->target, ec);
+            if (!ec && i->moved) fs::rename(i->backup, i->target, ec);
+            if (ec) preserveBackup = true;
+        }
+    }
+    std::error_code ec;
+    if (!preserveBackup) fs::remove_all(stage, ec);
+    else error += " Recovery files were retained in " + paths::toUtf8(stage);
+    CloseHandle(lock);
+    return success;
+#endif
 }

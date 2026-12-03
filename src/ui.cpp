@@ -174,15 +174,13 @@ static void sidebar(App& app, LibraryBrowser& browser, bool compact)
 	float footer = px(compact ? 44 : 77);
 	if (!compact && !app.launcherUpdateStatus.empty())
 		footer += ImGui::CalcTextSize(app.launcherUpdateStatus.c_str(), nullptr, false, w).y + px(8);
-	if (!app.launcherDownloadUrl.empty())
-		footer += px(41);
 	ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY() + px(12), ImGui::GetWindowHeight() - footer - px(12)));
 	if (!compact) {
 		ImGui::PushFont(font(Face::Small));
 		ImGui::TextDisabled("Arcadia %s", ARCADIA_VERSION);
 		ImGui::PopFont();
 	}
-	ImGui::BeginDisabled(app.busy());
+	ImGui::BeginDisabled(app.busy() || app.emulatorRunning());
 	if (button("Check for updates", Icon::Update, compact ? nullptr : "Check for updates", ImVec2(w, px(34)),
 			   Surface::Outline, "Check for Arcadia updates"))
 		app.checkLauncherUpdate();
@@ -194,14 +192,7 @@ static void sidebar(App& app, LibraryBrowser& browser, bool compact)
 		} else
 			text(Face::Small, app.launcherUpdateStatus);
 	}
-	if (!app.launcherDownloadUrl.empty() &&
-		button("Download update", Icon::Down, compact ? nullptr : "Download update", ImVec2(w, px(35)),
-			   Surface::Outline, "Download Arcadia update")) {
-		if (SDL_OpenURL(app.launcherDownloadUrl.c_str()) != 0)
-			app.launcherUpdateStatus = "Could not open the download: " + std::string(SDL_GetError());
-		else
-			app.launcherUpdateStatus = "Close Arcadia and extract the downloaded ZIP into your Arcadia folder.";
-	}
+
 }
 
 static void settings(App& app)
