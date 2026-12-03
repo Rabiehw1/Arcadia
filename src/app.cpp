@@ -178,8 +178,10 @@ void App::rescan(size_t index)
 void App::refreshCovers(size_t index, bool download)
 {
 	ConsoleView& v = consoles_[index];
-	for (auto& g : v.games)
+	for (auto& g : v.games) {
 		g.boxart = covers_.cover(v.console.id, paths::toUtf8(g.path));
+		g.titleScreen = covers_.cover(v.console.id, paths::toUtf8(g.path), Covers::Kind::TitleScreen);
+	}
 	if (!download || !library_.downloadCovers() || v.console.thumbnails.empty())
 		return;
 	std::vector<covers::Request> requests;

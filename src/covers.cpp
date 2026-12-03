@@ -33,20 +33,20 @@ struct Source
 	bool json = false;
 };
 
-std::vector<Source> sources(const std::string& system)
+std::vector<Source> sources(const std::string& system, const std::string& kind)
 {
 	std::string encoded = covers::urlEncode(system);
 	if (const char* test = testUrl())
-		return { { "test", std::string(test) + "/" + encoded + "/Named_Boxarts/",
-			std::string(test) + "/" + encoded + "/Named_Boxarts/" } };
+		return { { "test", std::string(test) + "/" + encoded + "/" + kind + "/",
+			std::string(test) + "/" + encoded + "/" + kind + "/" } };
 	std::string repo = system;
 	std::replace(repo.begin(), repo.end(), ' ', '_');
 	repo = covers::urlEncode(repo);
 	return {
-		{ "GitHub", "https://api.github.com/repos/libretro-thumbnails/" + repo + "/git/trees/master:Named_Boxarts",
-			"https://raw.githubusercontent.com/libretro-thumbnails/" + repo + "/master/Named_Boxarts/", true },
-		{ "thumbnails.libretro.com", "https://thumbnails.libretro.com/" + encoded + "/Named_Boxarts/",
-			"https://thumbnails.libretro.com/" + encoded + "/Named_Boxarts/" },
+		{ "GitHub", "https://api.github.com/repos/libretro-thumbnails/" + repo + "/git/trees/master:" + kind,
+			"https://raw.githubusercontent.com/libretro-thumbnails/" + repo + "/master/" + kind + "/", true },
+		{ "thumbnails.libretro.com", "https://thumbnails.libretro.com/" + encoded + "/" + kind + "/",
+			"https://thumbnails.libretro.com/" + encoded + "/" + kind + "/" },
 	};
 }
 
@@ -277,8 +277,13 @@ void Covers::stop()
 		thread_.join();
 }
 
-static fs::path coverDir(const std::string& consoleId)
+// A store is a console's box art ("xbox") or its title screens ("xbox/titles").
+static fs::path coverDir(const std::string& store)
 {
+	auto slash = store.find('/');
+	if (slash != std::string::npos)
+		return paths::consoleRoot(store.substr(0, slash)) / "covers" / store.substr(slash + 1);
+	const std::string& consoleId = store;
 	return paths::consoleRoot(consoleId) / "covers";
 }
 
@@ -315,10 +320,10 @@ void Covers::save(const std::string& consoleId)
 	paths::writeFileAtomic(coverDir(consoleId) / "covers.json", j.dump(1) + "\n");
 }
 
-std::string Covers::cover(const std::string& consoleId, const std::string& gamePath)
+std::string Covers::cover(const std::string& consoleId, const std::string& gamePath, Kind kind)
 {
 	std::lock_guard<std::mutex> _(lock_);
-	State& s = state(consoleId);
+	State& s = state(kind == Kind::TitleScreen ? consoleId + "/titles" : consoleId);
 	auto it = s.files.find(gamePath);
 	return it == s.files.end() ? std::string() : it->second;
 }
@@ -357,8 +362,15 @@ void Covers::loop()
 
 void Covers::run(Job& job)
 {
-	const fs::path dir = coverDir(job.consoleId);
-	const auto from = sources(job.system);
+	runKind(job, job.consoleId, "Named_Boxarts");
+	if (!stop_)
+		runKind(job, job.consoleId + "/titles", "Named_Titles");
+}
+
+void Covers::runKind(Job& job, const std::string& store, const std::string& kind)
+{
+	const fs::path dir = coverDir(store);
+	const auto from = sources(job.system, kind);
 	const int64_t now = int64_t(std::time(nullptr));
 	std::error_code ec;
 	fs::create_directories(dir, ec);
@@ -416,10 +428,10 @@ void Covers::run(Job& job)
 		bool have = false, failedRecently = false;
 		{
 			std::lock_guard<std::mutex> _(lock_);
-			State& s = state(job.consoleId);
+			State& s = state(store);
 			if (name.empty()) {
 				if (s.files.erase(game.path)) {
-					save(job.consoleId);
+					save(store);
 					if (job.changed) job.changed();
 				}
 				continue;
@@ -456,13 +468,13 @@ void Covers::run(Job& job)
 		if (stop_)
 			return;
 		std::lock_guard<std::mutex> _(lock_);
-		State& s = state(job.consoleId);
+		State& s = state(store);
 		if (ok) {
 			s.files[game.path] = fileText;
 			s.failed.erase(name);
 		} else if (!failedRecently)
 			s.failed[name] = now;
-		save(job.consoleId);
+		save(store);
 		if (ok && job.changed)
 			job.changed();
 	}

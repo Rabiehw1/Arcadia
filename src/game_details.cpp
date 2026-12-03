@@ -47,6 +47,20 @@ static void image(const Artwork& art, ImVec2 a, ImVec2 b, bool portraitSlot)
 					   radius);
 }
 
+// A title screen, whole, centred on black like a TV picture.
+static void screen(const Artwork& art, ImVec2 a, ImVec2 b)
+{
+	auto* d = ImGui::GetWindowDrawList();
+	const float radius = px(5);
+	d->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255), radius);
+	const float w = b.x - a.x, h = b.y - a.y, aspect = float(art.width) / std::max(1, art.height);
+	float iw = w, ih = w / aspect;
+	if (ih > h)
+		ih = h, iw = h * aspect;
+	const ImVec2 p(a.x + (w - iw) / 2, a.y + (h - ih) / 2);
+	d->AddImage(art.texture, p, ImVec2(p.x + iw, p.y + ih));
+}
+
 static const Artwork& placeholder(bool portrait)
 {
 	static Artwork cover, landscape;
@@ -102,11 +116,13 @@ void thumbnail(ImVec2 a, ImVec2 b, const std::string& path, const std::string& b
 	image(placeholder(true), a, b, true);
 }
 
-static void loadDetail(Artwork& art, const fs::path& disc, const std::string& assigned, const std::string& boxart)
+// Returns true when the loaded image is a title screen (shown whole).
+static bool loadDetail(Artwork& art, const fs::path& disc, const std::string& assigned, const std::string& titleScreen,
+	const std::string& boxart)
 {
 	art.load(paths::fromUtf8(assigned));
 	if (art.texture)
-		return;
+		return false;
 	for (auto ext : {".cover.jpg", ".cover.png", ".cover.jpeg", ".cover.bmp"}) {
 		auto sidecar = disc;
 		sidecar.replace_extension(ext);
@@ -114,10 +130,16 @@ static void loadDetail(Artwork& art, const fs::path& disc, const std::string& as
 		if (fs::is_regular_file(sidecar, ec))
 			art.load(sidecar);
 		if (art.texture)
-			return;
+			return false;
+	}
+	if (!titleScreen.empty()) {
+		art.load(paths::fromUtf8(titleScreen));
+		if (art.texture)
+			return true;
 	}
 	if (!boxart.empty())
 		art.load(paths::fromUtf8(boxart));
+	return false;
 }
 
 static void field(const char* name, const std::string& value)
@@ -177,15 +199,17 @@ void gameDetails(App& app, size_t index, const Game& game, const std::string& pa
 	const auto& console = app.consoles()[index];
 	auto& library = app.library();
 	static Artwork detailArt;
-	static std::string loadedGame, loadedCover, loadedBoxart;
+	static std::string loadedGame, loadedCover, loadedBoxart, loadedScreen;
+	static bool detailIsScreen;
 	static unsigned revision;
 	auto assigned = library.cover(path);
 	if (loadedGame != path || loadedCover != assigned || loadedBoxart != game.boxart ||
-		revision != app.libraryRevision) {
-		loadDetail(detailArt, game.path, assigned, game.boxart);
+		loadedScreen != game.titleScreen || revision != app.libraryRevision) {
+		detailIsScreen = loadDetail(detailArt, game.path, assigned, game.titleScreen, game.boxart);
 		loadedGame = path;
 		loadedCover = assigned;
 		loadedBoxart = game.boxart;
+		loadedScreen = game.titleScreen;
 		revision = app.libraryRevision;
 	}
 	float w = ImGui::GetContentRegionAvail().x;
@@ -194,6 +218,8 @@ void gameDetails(App& app, size_t index, const Game& game, const std::string& pa
 	const Artwork* title = detailArt.texture || game.titleImage.empty() ? nullptr : &cachedImage(game.titleImage);
 	if (title && title->texture)
 		titleCard(*title, p, ImVec2(p.x + w, p.y + h));
+	else if (detailIsScreen && detailArt.texture)
+		screen(detailArt, p, ImVec2(p.x + w, p.y + h));
 	else
 		image(detailArt.texture ? detailArt : placeholder(false), p, ImVec2(p.x + w, p.y + h), false);
 	ImGui::Dummy(ImVec2(w, h));

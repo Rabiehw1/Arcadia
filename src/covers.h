@@ -2,10 +2,10 @@
 // Box art from libretro-thumbnails (thumbnails.libretro.com), downloaded on
 // the user's machine for the games in their library only.
 //
-// Per console, Arcadia keeps the server's Named_Boxarts listing (refreshed
-// weekly), matches each game by name, downloads missing covers in the
-// background and remembers which file belongs to which game. Everything
-// lives under <data>/consoles/<id>/covers.
+// Per console, Arcadia keeps the Named_Boxarts and Named_Titles listings
+// (refreshed weekly), matches each game by name, downloads missing images in
+// the background and remembers which file belongs to which game. Box art
+// lives under <data>/consoles/<id>/covers, title screens in covers/titles.
 #pragma once
 #include "console.h"
 #include "paths.h"
@@ -49,8 +49,9 @@ public:
 	// Stops the download thread; call before what `changed` callbacks use goes away.
 	void stop();
 
-	// The downloaded cover for a game, or "" (UI thread).
-	std::string cover(const std::string& consoleId, const std::string& gamePath);
+	enum class Kind { BoxArt, TitleScreen };
+	// The downloaded box art or title screen for a game, or "" (UI thread).
+	std::string cover(const std::string& consoleId, const std::string& gamePath, Kind kind = Kind::BoxArt);
 
 	// Queues a background pass for one console; replaces a pass not yet
 	// started for the same console. `changed` runs on the download thread
@@ -73,6 +74,7 @@ private:
 	State& state(const std::string& consoleId);  // lock held
 	void save(const std::string& consoleId);     // lock held
 	void run(Job& job);
+	void runKind(Job& job, const std::string& store, const std::string& kind);
 	void loop();
 
 	std::mutex lock_;

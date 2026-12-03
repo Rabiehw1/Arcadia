@@ -22,8 +22,9 @@ struct Game
 	std::string titleId;
 	std::string discTitle;
 	std::string titleImage;
-	// Box art downloaded from libretro-thumbnails, if any.
+	// Box art and title screen downloaded from libretro-thumbnails, if any.
 	std::string boxart;
+	std::string titleScreen;
 	std::vector<fs::path> otherCopies;
 };
 
