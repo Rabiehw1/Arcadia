@@ -1,0 +1,899 @@
+[
+ {
+  "section": "general",
+  "key": "show_welcome",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "general.launcher",
+  "key": "show_on_start",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "general.updates",
+  "key": "check",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "general.log_upload",
+  "key": "enabled",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "general.log_upload",
+  "key": "token",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "general.log_upload",
+  "key": "repo",
+  "kind": "string",
+  "default": "Rabiehw1/Original-Xbox",
+  "choices": []
+ },
+ {
+  "section": "general.log_upload",
+  "key": "branch",
+  "kind": "string",
+  "default": "logs",
+  "choices": []
+ },
+ {
+  "section": "general",
+  "key": "trace_obi_wan_operands",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "general",
+  "key": "detailed_gpu_trace",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "general",
+  "key": "screenshot_dir",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "general",
+  "key": "games_dir",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "general",
+  "key": "skip_boot_anim",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "general",
+  "key": "last_viewed_menu_index",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "general",
+  "key": "user_token",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "general.snapshots.shortcuts",
+  "key": "f5",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "general.snapshots.shortcuts",
+  "key": "f6",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "general.snapshots.shortcuts",
+  "key": "f7",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "general.snapshots.shortcuts",
+  "key": "f8",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "general.snapshots",
+  "key": "filter_current_game",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "input.bindings",
+  "key": "port1_driver",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input.bindings",
+  "key": "port1",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input.bindings",
+  "key": "port2_driver",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input.bindings",
+  "key": "port2",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input.bindings",
+  "key": "port3_driver",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input.bindings",
+  "key": "port3",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input.bindings",
+  "key": "port4_driver",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input.bindings",
+  "key": "port4",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port1",
+  "key": "peripheral_type_0",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port1",
+  "key": "peripheral_param_0",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port1",
+  "key": "peripheral_type_1",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port1",
+  "key": "peripheral_param_1",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port2",
+  "key": "peripheral_type_0",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port2",
+  "key": "peripheral_param_0",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port2",
+  "key": "peripheral_type_1",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port2",
+  "key": "peripheral_param_1",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port3",
+  "key": "peripheral_type_0",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port3",
+  "key": "peripheral_param_0",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port3",
+  "key": "peripheral_type_1",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port3",
+  "key": "peripheral_param_1",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port4",
+  "key": "peripheral_type_0",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port4",
+  "key": "peripheral_param_0",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port4",
+  "key": "peripheral_type_1",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "input.peripherals.port4",
+  "key": "peripheral_param_1",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "gamecontrollerdb_path",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "auto_bind",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "allow_vibration",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "background_input_capture",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "a",
+  "kind": "integer",
+  "default": 4,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "b",
+  "kind": "integer",
+  "default": 5,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "x",
+  "kind": "integer",
+  "default": 27,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "y",
+  "kind": "integer",
+  "default": 28,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "dpad_left",
+  "kind": "integer",
+  "default": 80,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "dpad_up",
+  "kind": "integer",
+  "default": 82,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "dpad_right",
+  "kind": "integer",
+  "default": 79,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "dpad_down",
+  "kind": "integer",
+  "default": 81,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "back",
+  "kind": "integer",
+  "default": 42,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "start",
+  "kind": "integer",
+  "default": 40,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "white",
+  "kind": "integer",
+  "default": 30,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "black",
+  "kind": "integer",
+  "default": 31,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "lstick_btn",
+  "kind": "integer",
+  "default": 32,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "rstick_btn",
+  "kind": "integer",
+  "default": 33,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "guide",
+  "kind": "integer",
+  "default": 34,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "lstick_up",
+  "kind": "integer",
+  "default": 8,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "lstick_left",
+  "kind": "integer",
+  "default": 22,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "lstick_right",
+  "kind": "integer",
+  "default": 9,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "lstick_down",
+  "kind": "integer",
+  "default": 7,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "ltrigger",
+  "kind": "integer",
+  "default": 26,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "rstick_up",
+  "kind": "integer",
+  "default": 12,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "rstick_left",
+  "kind": "integer",
+  "default": 13,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "rstick_right",
+  "kind": "integer",
+  "default": 15,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "rstick_down",
+  "kind": "integer",
+  "default": 14,
+  "choices": []
+ },
+ {
+  "section": "input.keyboard_controller_scancode_map",
+  "key": "rtrigger",
+  "kind": "integer",
+  "default": 18,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "gamepad_mappings",
+  "kind": "array",
+  "default": [],
+  "choices": []
+ },
+ {
+  "section": "display",
+  "key": "renderer",
+  "kind": "enum",
+  "default": "OPENGL",
+  "choices": [
+   "NULL",
+   "OPENGL",
+   "VULKAN"
+  ]
+ },
+ {
+  "section": "display.vulkan",
+  "key": "validation_layers",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "display.vulkan",
+  "key": "debug_shaders",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "display.vulkan",
+  "key": "assert_on_validation_msg",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "display.vulkan",
+  "key": "force_physical_device",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "display.quality",
+  "key": "surface_scale",
+  "kind": "integer",
+  "default": 1,
+  "choices": []
+ },
+ {
+  "section": "display",
+  "key": "filtering",
+  "kind": "enum",
+  "default": "linear",
+  "choices": [
+   "linear",
+   "nearest"
+  ]
+ },
+ {
+  "section": "display.window",
+  "key": "fullscreen_on_startup",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "display.window",
+  "key": "fullscreen_exclusive",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "display.window",
+  "key": "startup_size",
+  "kind": "enum",
+  "default": "1280x960",
+  "choices": [
+   "last_used",
+   "640x480",
+   "720x480",
+   "1280x720",
+   "1280x800",
+   "1280x960",
+   "1920x1080",
+   "2560x1440",
+   "2560x1600",
+   "2560x1920",
+   "3840x2160"
+  ]
+ },
+ {
+  "section": "display.window",
+  "key": "last_width",
+  "kind": "integer",
+  "default": 640,
+  "choices": []
+ },
+ {
+  "section": "display.window",
+  "key": "last_height",
+  "kind": "integer",
+  "default": 480,
+  "choices": []
+ },
+ {
+  "section": "display.window",
+  "key": "vsync",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "display.ui",
+  "key": "show_menubar",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "display.ui",
+  "key": "show_notifications",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "display.ui",
+  "key": "hide_cursor",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "display.ui",
+  "key": "use_animations",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "display.ui",
+  "key": "fit",
+  "kind": "enum",
+  "default": "scale",
+  "choices": [
+   "center",
+   "scale",
+   "stretch"
+  ]
+ },
+ {
+  "section": "display.ui",
+  "key": "aspect_ratio",
+  "kind": "enum",
+  "default": "auto",
+  "choices": [
+   "native",
+   "auto",
+   "4x3",
+   "16x9"
+  ]
+ },
+ {
+  "section": "display.ui",
+  "key": "scale",
+  "kind": "float",
+  "default": 1,
+  "choices": []
+ },
+ {
+  "section": "display.ui",
+  "key": "auto_scale",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "display.debug.video",
+  "key": "transparency",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "display.debug.video",
+  "key": "x_pos",
+  "kind": "number",
+  "default": 100.0,
+  "choices": []
+ },
+ {
+  "section": "display.debug.video",
+  "key": "y_pos",
+  "kind": "number",
+  "default": 100.0,
+  "choices": []
+ },
+ {
+  "section": "display.debug.video",
+  "key": "x_winsize",
+  "kind": "number",
+  "default": 600.0,
+  "choices": []
+ },
+ {
+  "section": "display.debug.video",
+  "key": "y_winsize",
+  "kind": "number",
+  "default": 150.0,
+  "choices": []
+ },
+ {
+  "section": "display.debug.video",
+  "key": "advanced_tree_state",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "display",
+  "key": "setup_nvidia_profile",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "audio.vp",
+  "key": "num_workers",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "audio",
+  "key": "use_dsp",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "audio",
+  "key": "use_dsp_jit",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "audio",
+  "key": "hrtf",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "audio",
+  "key": "volume_limit",
+  "kind": "number",
+  "default": 1,
+  "choices": []
+ },
+ {
+  "section": "net",
+  "key": "enable",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "net",
+  "key": "backend",
+  "kind": "enum",
+  "default": "nat",
+  "choices": [
+   "nat",
+   "udp",
+   "pcap"
+  ]
+ },
+ {
+  "section": "net.pcap",
+  "key": "netif",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "net.udp",
+  "key": "bind_addr",
+  "kind": "string",
+  "default": "0.0.0.0:9368",
+  "choices": []
+ },
+ {
+  "section": "net.udp",
+  "key": "remote_addr",
+  "kind": "string",
+  "default": "1.2.3.4:9368",
+  "choices": []
+ },
+ {
+  "section": "net.nat",
+  "key": "forward_ports",
+  "kind": "array",
+  "default": [],
+  "choices": []
+ },
+ {
+  "section": "sys",
+  "key": "mem_limit",
+  "kind": "enum",
+  "default": "64",
+  "choices": [
+   "64",
+   "128"
+  ]
+ },
+ {
+  "section": "sys",
+  "key": "avpack",
+  "kind": "enum",
+  "default": "hdtv",
+  "choices": [
+   "scart",
+   "hdtv",
+   "vga",
+   "rfu",
+   "svideo",
+   "composite",
+   "none"
+  ]
+ },
+ {
+  "section": "sys.files",
+  "key": "bootrom_path",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "sys.files",
+  "key": "flashrom_path",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "sys.files",
+  "key": "eeprom_path",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "sys.files",
+  "key": "hdd_path",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "sys.files",
+  "key": "dvd_path",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "perf",
+  "key": "windows_hypervisor",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "perf",
+  "key": "hard_fpu",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "perf",
+  "key": "cache_shaders",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ }
+]

@@ -13,6 +13,7 @@ public:
 			std::string& error);
 	// True while the process runs.
 	bool running();
+	unsigned long id() const;
 	int exitCode() const { return exitCode_; }
 
 private:

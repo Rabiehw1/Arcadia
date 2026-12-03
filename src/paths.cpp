@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "paths.h"
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -97,20 +98,29 @@ bool writeFileAtomic(const fs::path& p, const std::string& data)
 	std::error_code ec;
 	fs::create_directories(p.parent_path(), ec);
 	fs::path tmp = p;
-	tmp += ".new";
+	static std::atomic<unsigned long> serial{0};
+#ifdef _WIN32
+	const auto pid = GetCurrentProcessId();
+#else
+	const auto pid = getpid();
+#endif
+	tmp += ".new." + std::to_string(pid) + "." + std::to_string(serial++);
 	{
 		std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
 		if (!f)
 			return false;
 		f.write(data.data(), (std::streamsize)data.size());
-		if (!f)
+		f.close();
+		if (!f) {
+			fs::remove(tmp, ec);
 			return false;
+		}
 	}
 	fs::rename(tmp, p, ec);
 	if (ec)
 	{
-		fs::remove(p, ec);
-		fs::rename(tmp, p, ec);
+		fs::remove(tmp, ec);
+		return false;
 	}
 	return !ec;
 }

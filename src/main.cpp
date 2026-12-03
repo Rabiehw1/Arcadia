@@ -4,6 +4,7 @@
 #include "app.h"
 #include "ui.h"
 #include "desk.h"
+#include "settings-host.h"
 #include <SDL.h>
 #include <SDL_opengl.h>
 #include <imgui.h>
@@ -74,23 +75,35 @@ int main(int argc, char *argv[])
 
 	bool quit = false;
 	bool wasRunning = false;
+	bool quitAfterSettings = false;
+	SettingsHost settingsHost;
 	int frames = 0;
 	while (!quit)
 	{
 		// While an emulator runs Arcadia stays minimised and wakes rarely.
 		SDL_Event ev;
-		bool got = app.emulatorRunning() ? SDL_WaitEventTimeout(&ev, 250) : SDL_WaitEventTimeout(&ev, 50);
+		bool got = SDL_WaitEventTimeout(&ev, app.emulatorRunning() && !app.editingEmulator() ? 250 : 50);
 		while (got)
 		{
 			ImGui_ImplSDL2_ProcessEvent(&ev);
 			if (ev.type == SDL_QUIT && !app.emulatorRunning())
 				quit = true;
+			else if (ev.type == SDL_QUIT && app.editingEmulator()) {
+				quitAfterSettings = true;
+				settingsHost.close();
+			}
 			got = SDL_PollEvent(&ev);
 		}
 		app.poll();
-		if (app.emulatorRunning() != wasRunning)
+		if (!app.editingEmulator()) {
+			settingsHost.reset();
+			if (quitAfterSettings)
+				break;
+		}
+		const bool playing = app.emulatorRunning() && !app.editingEmulator();
+		if (playing != wasRunning)
 		{
-			wasRunning = app.emulatorRunning();
+			wasRunning = playing;
 			if (wasRunning)
 				SDL_MinimizeWindow(window);
 			else
@@ -99,14 +112,17 @@ int main(int argc, char *argv[])
 				SDL_RaiseWindow(window);
 			}
 		}
-		if (app.emulatorRunning() && (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED))
+		if (playing && (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED))
 			continue;
 
 		ImGui_ImplOpenGL3_NewFrame();
 		ImGui_ImplSDL2_NewFrame();
 		desk::adaptToWidth(io.DisplaySize.x);
 		ImGui::NewFrame();
-		drawUi(app);
+		if (app.editingEmulator())
+			settingsHost.draw(app, window);
+		else
+			drawUi(app);
 		ImGui::Render();
 		int w, h;
 		SDL_GL_GetDrawableSize(window, &w, &h);

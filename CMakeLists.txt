@@ -39,13 +39,17 @@ FetchContent_Declare(miniz
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(BUILD_FUZZERS OFF CACHE BOOL "" FORCE)
 set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(SDL2 imgui json miniz)
+FetchContent_Declare(tomlplusplus
+    GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
+    GIT_TAG efd80e03356af65c7d4e61c56ffb326b34f8d0f4)
+FetchContent_MakeAvailable(SDL2 imgui json miniz tomlplusplus)
 
 add_library(imgui STATIC
     ${imgui_SOURCE_DIR}/imgui.cpp
     ${imgui_SOURCE_DIR}/imgui_draw.cpp
     ${imgui_SOURCE_DIR}/imgui_tables.cpp
     ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+    ${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_sdl2.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp)
 target_include_directories(imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
@@ -61,6 +65,8 @@ add_executable(arcadia WIN32
     src/http.cpp
     src/sha256.cpp
     src/process.cpp
+    src/settings-host.cpp
+    src/emulator-settings.cpp
     src/paths.cpp
     src/artwork.cpp
     src/desk.cpp
@@ -68,7 +74,7 @@ add_executable(arcadia WIN32
     src/game_details.cpp
     src/ui.cpp)
 target_compile_definitions(arcadia PRIVATE ARCADIA_VERSION="${ARCADIA_VERSION}")
-target_link_libraries(arcadia PRIVATE imgui SDL2::SDL2main nlohmann_json::nlohmann_json miniz)
+target_link_libraries(arcadia PRIVATE imgui SDL2::SDL2main nlohmann_json::nlohmann_json miniz tomlplusplus::tomlplusplus)
 if(WIN32)
     enable_language(RC)
     target_sources(arcadia PRIVATE design/arcadia.rc)

@@ -59,7 +59,9 @@ public:
 	void install(size_t index);
 	void rollBack(size_t index);
 	void rescan(size_t index);
-	void play(size_t index, const Game *game);
+	void play(size_t index, const Game *game, bool settings = false);
+	bool editingEmulator() const { return settingsSession_; }
+	unsigned long emulatorPid() const { return process_.id(); }
 	void openLogs(size_t index);
 	void addFolder(size_t index, const std::string& folder);
 
@@ -100,4 +102,5 @@ private:
 
 	Process process_;
 	int running_ = -1;
+	bool settingsSession_ = false;
 };

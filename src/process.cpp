@@ -91,6 +91,15 @@ bool Process::start(const fs::path& exe, const std::vector<std::string>& args, c
 #endif
 }
 
+unsigned long Process::id() const
+{
+#ifdef _WIN32
+	return handle_ ? GetProcessId((HANDLE)handle_) : 0;
+#else
+	return pid_ > 0 ? static_cast<unsigned long>(pid_) : 0;
+#endif
+}
+
 bool Process::running()
 {
 #ifdef _WIN32

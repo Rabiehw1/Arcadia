@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "ui.h"
 #include "browser.h"
+#include "emulator-settings.h"
 #include <SDL.h>
 #include <algorithm>
 
@@ -217,6 +218,15 @@ static void settings(App& app)
 			ImGui::PushID(v.console.id.c_str());
 			emulatorPanel(app, i);
 			ImGui::Separator();
+			ImGui::BeginDisabled(app.emulatorRunning());
+			emulatorSettings(v.console);
+			ImGui::EndDisabled();
+#ifdef _WIN32
+			ImGui::BeginDisabled(!canPlay(app, v));
+			if (ImGui::Button(("All " + v.console.emulator + " settings and controller bindings").c_str()))
+				app.play(i, nullptr, true);
+			ImGui::EndDisabled();
+#endif
 			foldersPanel(app, i);
 			ImGui::BeginDisabled(!canPlay(app, v));
 			if (ImGui::Button("Start without a game"))

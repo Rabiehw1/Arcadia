@@ -1,0 +1,1025 @@
+[
+ {
+  "section": "config",
+  "key": "Dynarec.Enabled",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Sh4Clock",
+  "kind": "integer",
+  "default": 200,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.Cable",
+  "kind": "integer",
+  "default": 3,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.Region",
+  "kind": "integer",
+  "default": 1,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.Broadcast",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.Language",
+  "kind": "integer",
+  "default": 1,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "UILanguage",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.AutoLoadState",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.AutoSaveState",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.SavestateSlot",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "ForceFreePlay",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "FetchBoxart",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "BoxartDisplayMode",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "UIScaling",
+  "kind": "integer",
+  "default": 100,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "UITheme",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "aica.DSPEnabled",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "aica.BufferSize",
+  "kind": "integer",
+  "default": 2822,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "aica.AutoLatency",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "audio",
+  "key": "backend",
+  "kind": "string",
+  "default": "auto",
+  "choices": []
+ },
+ {
+  "section": "audio",
+  "key": "VmuSound",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.UseMipmaps",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.WideScreen",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.SuperWideScreen",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.ShowFPS",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.RenderToTextureBuffer",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.TranslucentPolygonDepthMask",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.ModifierVolumes",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.TextureUpscale2",
+  "kind": "integer",
+  "default": 1,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.MaxFilteredTextureSize",
+  "kind": "integer",
+  "default": 256,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.ExtraDepthScale",
+  "kind": "number",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.CustomTextures",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.PreloadCustomTextures",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.DumpTextures",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.DumpUniqueTextures",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.DumpReplacedTextures",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.ScreenStretching",
+  "kind": "integer",
+  "default": 100,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.Fog",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.FloatVMUs",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.Rotate90",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.PerStripSorting",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.DelayFrameSwapping",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.WidescreenGameHacks",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.CrossHairColor1",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.CrossHairColor2",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.CrossHairColor3",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.CrossHairColor4",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.CrosshairSize",
+  "kind": "integer",
+  "default": 40,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "ta.skip",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "pvr.MaxThreads",
+  "kind": "integer",
+  "default": 3,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "pvr.AutoSkipFrame",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.Resolution",
+  "kind": "integer",
+  "default": 480,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.IntegerScale",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.LinearInterpolation",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.vsync",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.PixelBufferSize",
+  "kind": "integer",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.AnisotropicFiltering",
+  "kind": "integer",
+  "default": 1,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.TextureFiltering",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.ThreadedRendering",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.DupeFrames",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.PerPixelLayers",
+  "kind": "integer",
+  "default": 32,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.NativeDepthInterpolation",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.EmulateFramebuffer",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.FixUpscaleBleedingEdge",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.CustomGpuDriver",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "rend.FramePacing",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Debug.SerialConsoleEnabled",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Debug.SerialPTY",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Debug.GDBEnabled",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Debug.GDBPort",
+  "kind": "integer",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Debug.GDBWaitForConnection",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "UseReios",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "FastGDRomLoad",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.RamMod32MB",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "validate",
+  "key": "OpenGlChecks",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.ContentPath",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.BiosPath",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.VMUPath",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.SavestatePath",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.SavePath",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.TexturePath",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.TextureDumpPath",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.BoxartPath",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.MappingsPath",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.CheatPath",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Dreamcast.HideLegacyNaomiRoms",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "UploadCrashLogs",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "DiscordPresence",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "log",
+  "key": "LogServer",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Profiler.Enabled",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Profiler.DrawGUI",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Profiler.OutputTTY",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "Profiler.FrameWarningTime",
+  "kind": "number",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "Enable",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "ActAsServer",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "NaomiSatellite",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "DNS",
+  "kind": "string",
+  "default": "dns.flyca.st",
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "server",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "LocalPort",
+  "kind": "integer",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "EmulateBBA",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "EnableUPnP",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "GGPO",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "GGPODelay",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "Stats",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "GGPOAnalogAxes",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "GGPOChat",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "GGPOChatTimeoutToggle",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "GGPOChatTimeout",
+  "kind": "integer",
+  "default": 10,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "NetworkOutput",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "MultiboardSlaves",
+  "kind": "integer",
+  "default": 1,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "BattleCable",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "DCNet",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "network",
+  "key": "ISPUsername",
+  "kind": "string",
+  "default": "holly1",
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "MouseSensitivity",
+  "kind": "integer",
+  "default": 100,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "VirtualGamepadVibration",
+  "kind": "integer",
+  "default": 20,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "VirtualGamepadTransparency",
+  "kind": "integer",
+  "default": 37,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device1",
+  "kind": "integer",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device2",
+  "kind": "integer",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device3",
+  "kind": "integer",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device4",
+  "kind": "integer",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device1.1",
+  "kind": "integer",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device1.2",
+  "kind": "integer",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device2.1",
+  "kind": "integer",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device2.2",
+  "kind": "integer",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device3.1",
+  "kind": "integer",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device3.2",
+  "kind": "integer",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device4.1",
+  "kind": "integer",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device4.2",
+  "kind": "integer",
+  "default": null,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device1.1.net",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device1.2.net",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device2.1.net",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device2.2.net",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device3.1.net",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device3.2.net",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device4.1.net",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "device4.2.net",
+  "kind": "integer",
+  "default": 0,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "PerGameVmu",
+  "kind": "bool",
+  "default": true,
+  "choices": []
+ },
+ {
+  "section": "input",
+  "key": "RawInput",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "UsePhysicalVmuMemory",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "achievements",
+  "key": "Enabled",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "achievements",
+  "key": "HardcoreMode",
+  "kind": "bool",
+  "default": false,
+  "choices": []
+ },
+ {
+  "section": "achievements",
+  "key": "UserName",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "achievements",
+  "key": "Token",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "achievements",
+  "key": "HostUrl",
+  "kind": "string",
+  "default": "",
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "aica.Volume",
+  "kind": "integer",
+  "default": 100,
+  "choices": []
+ },
+ {
+  "section": "config",
+  "key": "pvr.rend",
+  "kind": "enum",
+  "default": "2",
+  "choices": [
+   "0",
+   "3",
+   "4",
+   "5",
+   "1",
+   "2",
+   "6"
+  ]
+ }
+]
