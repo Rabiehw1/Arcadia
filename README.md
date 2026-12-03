@@ -27,6 +27,8 @@ Search in the library header or filter by console in the sidebar. The toolbar sh
 
 The bookmark beside **Play** saves the selected game to **Bookmarks** in the sidebar. Open **···** for disc information or to choose and reset the thumbnail and detail image independently. Arcadia reads your images in place. A sibling image such as `Game.cover.jpg` beside `Game.iso` can also supply the detail image. A shared pair of Arcadia placeholders fills empty artwork slots.
 
+Xbox discs name themselves. Arcadia reads the title and title ID from each disc's `default.xbe`, for both `.xiso` files and full disc images, and uses the game's own title image when you haven't chosen a thumbnail. Copies of the same game appear once. The `.xiso` is preferred, because Coppermine needs it to pass disc checks. Other copies are listed under **··· → Disc information**, where each can be played. Disc details are cached in `consoles/xbox/disc-titles.json` and refresh when a file changes.
+
 The game information panel uses the bundled offline Xbox and Dreamcast catalog. Arcadia matches titles and regional aliases within each console, and preserves disc numbers and local version suffixes. A general release year is labeled **First release** when a console-specific date is unavailable. Missing fields show a dash.
 
 For a homebrew game, an unmatched filename, or a correction, put a UTF-8 file such as `Game.arcadia.json` beside `Game.iso` and rescan the game folder. Each field is optional. For example:
