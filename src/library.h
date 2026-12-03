@@ -16,6 +16,12 @@ struct Game
 	fs::path path;
 	uint64_t size = 0;
 	GameInfo info;
+	// Xbox discs: the certificate's title ID ("4D530004"), the title image
+	// extracted from default.xbe, and other files of the same title that
+	// were folded into this entry.
+	std::string titleId;
+	std::string titleImage;
+	std::vector<fs::path> otherCopies;
 };
 
 class Library
@@ -46,7 +52,17 @@ public:
 	void setView(int sort, bool grid);
 
 private:
+	struct DiscTitle {
+		uint64_t size = 0;
+		int64_t modified = 0;
+		std::string id, name, image;
+	};
+	const DiscTitle& discTitle(const fs::path& disc, uint64_t size) const;
+	void saveDiscTitles() const;
+
 	GameCatalog catalog_;
+	mutable std::map<std::string, DiscTitle> discTitles_;
+	mutable bool discTitlesDirty_ = false;
 	std::map<std::string, int64_t> played_;
 	std::set<std::string> bookmarks_;
 	int sortOrder_ = 0;

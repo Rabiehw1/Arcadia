@@ -55,7 +55,9 @@ bool button(const char* id, Icon glyph, const char* label, ImVec2 size, Surface 
 void focusRing(ImVec2 a, ImVec2 b, float radius);
 
 void pruneThumbnails();
-void thumbnail(ImVec2 a, ImVec2 b, const std::string& image);
+// Draws the chosen thumbnail, else the game's own title image (shown whole
+// on a dark card), else the placeholder.
+void thumbnail(ImVec2 a, ImVec2 b, const std::string& image, const std::string& titleImage = {});
 void gameDetails(App& app, size_t consoleIndex, const Game& game, const std::string& path);
 std::string playedDate(int64_t timestamp);
 

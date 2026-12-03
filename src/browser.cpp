@@ -271,7 +271,7 @@ void LibraryBrowser::list(App& app)
 				d->AddLine(ImVec2(a.x + px(4), b.y - 1), ImVec2(b.x - px(3), b.y - 1), rule);
 			float h = row - px(18), artW = h * .82f, x = a.x + px(10);
 			thumbnail(ImVec2(x, a.y + px(9)), ImVec2(x + artW, a.y + px(9) + h),
-					  app.library().thumbnail(e.path));
+					  app.library().thumbnail(e.path), game.titleImage);
 			auto fg = active ? IM_COL32_WHITE : ink;
 			wrappedLabel(ImVec2(x + artW + px(11), a.y + px(4)),
 						 ImVec2(a.x + cols.console - px(7), b.y - px(4)), font(Face::Strong), fg,
@@ -333,7 +333,7 @@ void LibraryBrowser::grid(App& app)
 				if (!active)
 					d->AddRect(a, b, rule, px(8));
 				thumbnail(ImVec2(a.x + pad, a.y + pad), ImVec2(b.x - pad, a.y + pad + coverH),
-						  app.library().thumbnail(e.path));
+						  app.library().thumbnail(e.path), v.games[e.game].titleImage);
 				wrappedLabel(ImVec2(a.x + pad, a.y + coverH + 2 * pad), ImVec2(b.x - pad, b.y - pad),
 							 font(Face::Strong), active ? IM_COL32_WHITE : ink, v.games[e.game].info.title);
 				focusRing(a, b, px(7));

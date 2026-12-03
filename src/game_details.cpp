@@ -60,15 +60,40 @@ static const Artwork& placeholder(bool portrait)
 	return portrait ? cover : landscape;
 }
 
-void thumbnail(ImVec2 a, ImVec2 b, const std::string& path)
+static const Artwork& cachedImage(const std::string& path)
+{
+	auto& cached = thumbnails[path];
+	if (cached.lastFrame < 0)
+		cached.image.load(paths::fromUtf8(path), 384);
+	cached.lastFrame = ImGui::GetFrameCount();
+	return cached.image;
+}
+
+// Title images are small and square: show them whole on a dark card.
+static void titleCard(const Artwork& art, ImVec2 a, ImVec2 b)
+{
+	auto* d = ImGui::GetWindowDrawList();
+	const float radius = px(5);
+	d->AddRectFilled(a, b, IM_COL32(18, 20, 24, 255), radius);
+	const float w = b.x - a.x, h = b.y - a.y;
+	const float side = std::min(w, h) * .9f;
+	ImVec2 p(a.x + (w - side) / 2, a.y + (h - side) / 2);
+	d->AddImage(art.texture, p, ImVec2(p.x + side, p.y + side));
+}
+
+void thumbnail(ImVec2 a, ImVec2 b, const std::string& path, const std::string& titleImage)
 {
 	if (!path.empty()) {
-		auto& cached = thumbnails[path];
-		if (cached.lastFrame < 0)
-			cached.image.load(paths::fromUtf8(path), 384);
-		cached.lastFrame = ImGui::GetFrameCount();
-		if (cached.image.texture) {
-			image(cached.image, a, b, true);
+		const Artwork& art = cachedImage(path);
+		if (art.texture) {
+			image(art, a, b, true);
+			return;
+		}
+	}
+	if (!titleImage.empty()) {
+		const Artwork& art = cachedImage(titleImage);
+		if (art.texture) {
+			titleCard(art, a, b);
 			return;
 		}
 	}
@@ -100,7 +125,7 @@ static void field(const char* name, const std::string& value)
 	ImGui::TextWrapped("%s", value.empty() ? "—" : value.c_str());
 }
 
-static void discInfo(const Game& game, const std::string& path, int64_t played)
+static void discInfo(App& app, size_t index, const Game& game, const std::string& path, int64_t played)
 {
 	if (!ImGui::BeginPopup("Disc information"))
 		return;
@@ -115,6 +140,30 @@ static void discInfo(const Game& game, const std::string& path, int64_t played)
 	ImGui::SameLine();
 	if (ImGui::Button("Open folder"))
 		paths::openFolder(game.path.parent_path());
+	if (!game.titleId.empty()) {
+		ImGui::Spacing();
+		ImGui::Text("Title ID  %s", game.titleId.c_str());
+	}
+	if (!game.otherCopies.empty()) {
+		ImGui::Spacing();
+		text(Face::Strong, "Other copies");
+		ImGui::TextDisabled("Files of the same game, shown here once.");
+		for (size_t i = 0; i < game.otherCopies.size(); i++) {
+			const auto& other = game.otherCopies[i];
+			ImGui::PushID(int(i));
+			ImGui::TextWrapped("%s", paths::toUtf8(other.filename()).c_str());
+			ImGui::BeginDisabled(!canPlay(app, app.consoles()[index]));
+			if (ImGui::SmallButton("Play this copy")) {
+				Game copy = game;
+				copy.path = other;
+				copy.otherCopies.clear();
+				app.play(index, &copy);
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::EndDisabled();
+			ImGui::PopID();
+		}
+	}
 	ImGui::PopTextWrapPos();
 	ImGui::EndPopup();
 }
@@ -136,7 +185,11 @@ void gameDetails(App& app, size_t index, const Game& game, const std::string& pa
 	float w = ImGui::GetContentRegionAvail().x;
 	float h = w * .60f;
 	auto p = ImGui::GetCursorScreenPos();
-	image(detailArt.texture ? detailArt : placeholder(false), p, ImVec2(p.x + w, p.y + h), false);
+	const Artwork* title = detailArt.texture || game.titleImage.empty() ? nullptr : &cachedImage(game.titleImage);
+	if (title && title->texture)
+		titleCard(*title, p, ImVec2(p.x + w, p.y + h));
+	else
+		image(detailArt.texture ? detailArt : placeholder(false), p, ImVec2(p.x + w, p.y + h), false);
 	ImGui::Dummy(ImVec2(w, h));
 	gap(3);
 	const auto& info = game.info;
@@ -197,7 +250,7 @@ void gameDetails(App& app, size_t index, const Game& game, const std::string& pa
 	}
 	if (showFile)
 		ImGui::OpenPopup("Disc information");
-	discInfo(game, path, library.lastPlayed(path));
+	discInfo(app, index, game, path, library.lastPlayed(path));
 	if (ImGui::BeginPopup("Could not save bookmark")) {
 		ImGui::TextUnformatted("Could not write Arcadia's library settings.");
 		ImGui::EndPopup();

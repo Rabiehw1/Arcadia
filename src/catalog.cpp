@@ -117,11 +117,39 @@ void GameCatalog::load(const fs::path& file)
 	}
 }
 
-GameInfo GameCatalog::lookup(const std::string& console, const fs::path& disc) const
+static void applySidecar(const fs::path& disc, GameInfo& result)
+{
+	auto sidecar = disc;
+	sidecar.replace_extension(".arcadia.json");
+	std::string custom;
+	if (paths::readFile(sidecar, custom)) {
+		const auto fields = json::parse(custom, nullptr, false);
+		if (fields.is_object())
+			readInfo(fields, result);
+	}
+}
+
+GameInfo GameCatalog::lookup(const std::string& console, const fs::path& disc, const std::string& discTitle) const
 {
 	std::string stem = paths::toUtf8(disc.stem());
 	if (stem.size() > 5 && stem.compare(stem.size() - 5, 5, ".xiso") == 0)
 		stem.resize(stem.size() - 5);
+	GameInfo result = match(console, stem);
+	if (!discTitle.empty()) {
+		// The disc's own title wins; the file name only helps find the
+		// catalog record when the disc title doesn't.
+		GameInfo byTitle = match(console, discTitle);
+		if (byTitle.known || !result.known)
+			result = byTitle;
+	}
+	applySidecar(disc, result);
+	if (result.title.empty())
+		result.title = stem;
+	return result;
+}
+
+GameInfo GameCatalog::match(const std::string& console, const std::string& stem) const
+{
 	std::string base = stem, suffix;
 	for (auto pos = stem.find(" ("); pos != std::string::npos; pos = stem.find(" (", pos + 2)) {
 		auto end = stem.find(')', pos + 2);
@@ -147,20 +175,13 @@ GameInfo GameCatalog::lookup(const std::string& console, const fs::path& disc) c
 	auto key = std::make_pair(console, titleKey(base));
 	auto canonical = names_.find(key);
 	auto alias = aliases_.find(key);
-	if (canonical != names_.end() && canonical->second >= 0)
+	if (canonical != names_.end() && canonical->second >= 0) {
 		result = records_[canonical->second];
-	else if (canonical == names_.end() && alias != aliases_.end() && alias->second >= 0)
+		result.known = true;
+	} else if (canonical == names_.end() && alias != aliases_.end() && alias->second >= 0) {
 		result = records_[alias->second];
-	result.title = (result.title.empty() ? base : result.title) + suffix;
-	auto sidecar = disc;
-	sidecar.replace_extension(".arcadia.json");
-	std::string custom;
-	if (paths::readFile(sidecar, custom)) {
-		const auto fields = json::parse(custom, nullptr, false);
-		if (fields.is_object())
-			readInfo(fields, result);
+		result.known = true;
 	}
-	if (result.title.empty())
-		result.title = stem;
+	result.title = (result.title.empty() ? base : result.title) + suffix;
 	return result;
 }

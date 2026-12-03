@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "library.h"
+#include "xbe.h"
 #include <algorithm>
+#include <cstdio>
 #include <ctime>
 #include <nlohmann/json.hpp>
 
@@ -11,10 +13,43 @@ static fs::path libraryPath()
 	return paths::dataRoot() / "arcadia.json";
 }
 
+// What each Xbox disc says about itself, so a rescan doesn't read every
+// image again. Keyed by path; an entry is reused while size and time match.
+static fs::path discTitlesPath()
+{
+	return paths::consoleRoot("xbox") / "disc-titles.json";
+}
+
+// Named by title ID and a hash of the name, as homebrew shares IDs.
+static fs::path titleImagePath(const std::string& id, const std::string& name)
+{
+	uint32_t h = 2166136261u;  // FNV-1a
+	for (unsigned char c : name)
+		h = (h ^ c) * 16777619u;
+	char suffix[16];
+	std::snprintf(suffix, sizeof suffix, "-%08x.bmp", h);
+	return paths::consoleRoot("xbox") / "title-images" / (id + suffix);
+}
+
 void Library::load()
 {
 	catalog_.load(paths::exeDir() / "assets" / "game-catalog.json");
 	std::string text;
+	if (paths::readFile(discTitlesPath(), text)) {
+		const json titles = json::parse(text, nullptr, false);
+		if (titles.is_object())
+			for (const auto& [path, t] : titles.items()) {
+				if (!t.is_object())
+					continue;
+				DiscTitle d;
+				d.size = t.value("size", uint64_t(0));
+				d.modified = t.value("modified", int64_t(0));
+				d.id = t.value("id", std::string());
+				d.name = t.value("name", std::string());
+				d.image = t.value("image", std::string());
+				discTitles_[path] = d;
+			}
+	}
 	if (!paths::readFile(libraryPath(), text))
 		return;
 	try {
@@ -100,10 +135,52 @@ std::vector<Game> Library::scan(const Console& c) const
 			if (!seen.insert(g.path.lexically_normal()).second) continue;
 			g.title = paths::toUtf8(it->path().stem());
 			g.size = it->file_size(fec);
-			g.info = catalog_.lookup(c.id, g.path);
+			std::string discName;
+			if (c.id == "xbox") {
+				const DiscTitle& t = discTitle(g.path, g.size);
+				g.titleId = t.id;
+				g.titleImage = t.image;
+				discName = t.name;
+			}
+			g.info = catalog_.lookup(c.id, g.path, discName);
 			games.push_back(std::move(g));
 		}
 	}
+	if (discTitlesDirty_)
+		saveDiscTitles();
+
+	// One entry per Xbox title: an .xiso (what Coppermine plays with disc
+	// checks intact) wins over a plain .iso of the same title. Homebrew often
+	// keeps its toolchain's default title ID, so the disc's name must match too.
+	auto preferred = [](const Game& g) {
+		auto name = lower(paths::toUtf8(g.path.filename()));
+		bool xiso = name.find(".xiso") != std::string::npos;  // "x.xiso" or "x.xiso.iso"
+		return xiso ? 0 : 1;
+	};
+	std::map<std::string, size_t> byTitle;
+	std::vector<std::string> discNames;
+	for (const auto& g : games)
+		discNames.push_back(g.titleId.empty() ? std::string() : discTitle(g.path, g.size).name);
+	std::vector<Game> grouped;
+	for (auto& g : games) {
+		if (g.titleId.empty() || g.titleId == "00000000") {
+			grouped.push_back(std::move(g));
+			continue;
+		}
+		auto [at, added] = byTitle.emplace(g.titleId + "\n" + discNames[&g - games.data()], grouped.size());
+		if (added) {
+			grouped.push_back(std::move(g));
+			continue;
+		}
+		Game& kept = grouped[at->second];
+		if (preferred(g) < preferred(kept)) {
+			g.otherCopies = std::move(kept.otherCopies);
+			g.otherCopies.push_back(kept.path);
+			kept = std::move(g);
+		} else
+			kept.otherCopies.push_back(g.path);
+	}
+	games = std::move(grouped);
 	std::sort(games.begin(), games.end(), [](const Game& a, const Game& b) {
 		return lower(a.title) < lower(b.title);
 	});
@@ -172,4 +249,43 @@ void Library::setThumbnail(const std::string& game, const std::string& image)
 	if (image.empty()) thumbnails_.erase(game);
 	else thumbnails_[game] = image;
 	save();
+}
+
+const Library::DiscTitle& Library::discTitle(const fs::path& disc, uint64_t size) const
+{
+	std::error_code ec;
+	auto time = fs::last_write_time(disc, ec);
+	const int64_t modified = ec ? 0 : int64_t(time.time_since_epoch().count());
+	const std::string key = paths::toUtf8(disc.lexically_normal());
+	auto it = discTitles_.find(key);
+	if (it != discTitles_.end() && it->second.size == size && it->second.modified == modified)
+		return it->second;
+
+	DiscTitle d;
+	d.size = size;
+	d.modified = modified;
+	XboxTitle t;
+	if (xbe::readDisc(disc, t)) {
+		d.id = xbe::titleIdText(t.titleId);
+		d.name = t.name;
+		if (!t.rgba.empty()) {
+			auto file = titleImagePath(d.id, d.name);
+			if (fs::exists(file, ec) || xbe::writeBmp(file, t.width, t.height, t.rgba))
+				d.image = paths::toUtf8(file);
+		}
+	}
+	discTitlesDirty_ = true;
+	return discTitles_[key] = d;
+}
+
+void Library::saveDiscTitles() const
+{
+	json j = json::object();
+	for (const auto& [path, d] : discTitles_)
+		j[path] = { { "size", d.size }, { "modified", d.modified }, { "id", d.id }, { "name", d.name },
+			{ "image", d.image } };
+	std::error_code ec;
+	fs::create_directories(discTitlesPath().parent_path(), ec);
+	if (paths::writeFileAtomic(discTitlesPath(), j.dump(1) + "\n"))
+		discTitlesDirty_ = false;
 }
