@@ -36,6 +36,8 @@ std::string key(const std::string& name);
 std::string match(const std::vector<std::string>& listing, const Request& game);
 // Names of the .png files in an Apache directory listing, decoded.
 std::vector<std::string> parseListing(const std::string& html);
+// Names of the .png files in a GitHub tree listing (git/trees API).
+std::vector<std::string> parseTree(const std::string& json);
 std::string urlEncode(const std::string& s);
 }
 

@@ -17,11 +17,37 @@ namespace
 {
 constexpr int64_t kWeek = 7 * 24 * 3600;
 
-std::string baseUrl()
+// Tests point this at a local server, which also skips GitHub.
+const char* testUrl()
 {
-	// Tests point this at a local server.
 	const char* url = std::getenv("ARCADIA_THUMBNAILS_URL");
-	return url && *url ? url : "https://thumbnails.libretro.com";
+	return url && *url ? url : nullptr;
+}
+
+// Where covers come from, tried in order: libretro's GitHub mirror (one
+// repository per system, e.g. libretro-thumbnails/Microsoft_-_Xbox), then
+// libretro's own thumbnail server.
+struct Source
+{
+	std::string name, listing, folder;  // folder + encoded name + ".png"
+	bool json = false;
+};
+
+std::vector<Source> sources(const std::string& system)
+{
+	std::string encoded = covers::urlEncode(system);
+	if (const char* test = testUrl())
+		return { { "test", std::string(test) + "/" + encoded + "/Named_Boxarts/",
+			std::string(test) + "/" + encoded + "/Named_Boxarts/" } };
+	std::string repo = system;
+	std::replace(repo.begin(), repo.end(), ' ', '_');
+	repo = covers::urlEncode(repo);
+	return {
+		{ "GitHub", "https://api.github.com/repos/libretro-thumbnails/" + repo + "/git/trees/master:Named_Boxarts",
+			"https://raw.githubusercontent.com/libretro-thumbnails/" + repo + "/master/Named_Boxarts/", true },
+		{ "thumbnails.libretro.com", "https://thumbnails.libretro.com/" + encoded + "/Named_Boxarts/",
+			"https://thumbnails.libretro.com/" + encoded + "/Named_Boxarts/" },
+	};
 }
 
 std::string lower(std::string s)
@@ -155,11 +181,34 @@ std::vector<std::string> parseListing(const std::string& html)
 			break;
 		std::string name = decodeHtml(html.substr(at, end - at));
 		at = end;
-		if (name.size() < 5 || name.find('/') != std::string::npos || lower(name.substr(name.size() - 4)) != ".png")
+		auto query = name.find_first_of("?#");
+		if (query != std::string::npos)
+			name.resize(query);
+		auto slash = name.rfind('/');
+		if (slash != std::string::npos)
+			name = name.substr(slash + 1);
+		if (name.size() < 5 || lower(name.substr(name.size() - 4)) != ".png")
 			continue;
 		name.resize(name.size() - 4);
 		if (seen.insert(name).second)
 			out.push_back(name);
+	}
+	return out;
+}
+
+std::vector<std::string> parseTree(const std::string& text)
+{
+	std::vector<std::string> out;
+	const json j = json::parse(text, nullptr, false);
+	if (!j.is_object())
+		return out;
+	const json tree = j.value("tree", json::array());
+	for (const auto& e : tree) {
+		if (!e.is_object() || e.value("type", std::string()) != "blob")
+			continue;
+		std::string name = e.value("path", std::string());
+		if (name.size() > 4 && lower(name.substr(name.size() - 4)) == ".png")
+			out.push_back(name.substr(0, name.size() - 4));
 	}
 	return out;
 }
@@ -309,10 +358,16 @@ void Covers::loop()
 void Covers::run(Job& job)
 {
 	const fs::path dir = coverDir(job.consoleId);
-	const std::string folder = baseUrl() + "/" + covers::urlEncode(job.system) + "/Named_Boxarts/";
+	const auto from = sources(job.system);
 	const int64_t now = int64_t(std::time(nullptr));
 	std::error_code ec;
 	fs::create_directories(dir, ec);
+	// One line per step, so a failure can be read from the covers folder.
+	std::string status;
+	auto note = [&](const std::string& line) {
+		status += line + "\n";
+		paths::writeFileAtomic(dir / "status.txt", status);
+	};
 
 	// The listing: first line is when it was fetched, then one name per line.
 	std::vector<std::string> listing;
@@ -327,21 +382,31 @@ void Covers::run(Job& job)
 				listing.push_back(line);
 	}
 	if (listing.empty() || now - fetched > kWeek) {
-		std::string html, error;
-		std::vector<std::string> fresh;
-		if (http::get(folder, html, error))
-			fresh = covers::parseListing(html);
-		if (!fresh.empty()) {
+		for (const auto& source : from) {
+			std::string body, error;
+			if (!http::get(source.listing, body, error)) {
+				note("Cover list from " + source.name + " failed: " + error);
+				continue;
+			}
+			auto fresh = source.json ? covers::parseTree(body) : covers::parseListing(body);
+			if (fresh.empty()) {
+				note("Cover list from " + source.name + " had no covers (" + std::to_string(body.size()) + " bytes)");
+				continue;
+			}
+			note("Cover list from " + source.name + ": " + std::to_string(fresh.size()) + " covers");
 			listing = std::move(fresh);
 			std::string text = std::to_string(now) + "\n";
 			for (const auto& n : listing)
 				text += n + "\n";
 			paths::writeFileAtomic(dir / "index.txt", text);
+			break;
 		}
-	}
+	} else
+		note("Cover list cached: " + std::to_string(listing.size()) + " covers");
 	if (listing.empty())
 		return;
-
+	int matched = 0, downloaded = 0, failed = 0;
+	std::string firstError;
 	for (const auto& game : job.games) {
 		if (stop_)
 			return;
@@ -359,6 +424,7 @@ void Covers::run(Job& job)
 				}
 				continue;
 			}
+			matched++;
 			auto it = s.files.find(game.path);
 			have = it != s.files.end() && it->second == fileText && fs::is_regular_file(file, ec);
 			auto f = s.failed.find(name);
@@ -370,11 +436,22 @@ void Covers::run(Job& job)
 		if (!ok && !failedRecently) {
 			fs::path part = file;
 			part += ".part";
-			std::string error;
-			ok = http::download(folder + covers::urlEncode(name) + ".png", part, {}, stop_, error) && isPng(part);
+			for (const auto& source : from) {
+				std::string error;
+				ok = http::download(source.folder + covers::urlEncode(name) + ".png", part, {}, stop_, error);
+				if (ok && !isPng(part))
+					ok = false, error = "not a PNG";
+				if (ok)
+					break;
+				if (firstError.empty())
+					firstError = name + " from " + source.name + ": " + error;
+				if (stop_)
+					break;
+			}
 			if (ok)
 				fs::rename(part, file, ec), ok = !ec;
 			fs::remove(part, ec);
+			ok ? downloaded++ : failed++;
 		}
 		if (stop_)
 			return;
@@ -389,4 +466,8 @@ void Covers::run(Job& job)
 		if (ok && job.changed)
 			job.changed();
 	}
+	note(std::to_string(job.games.size()) + " games, " + std::to_string(matched) + " matched, " +
+		 std::to_string(downloaded) + " downloaded, " + std::to_string(failed) + " failed");
+	if (!firstError.empty())
+		note("First failure: " + firstError);
 }
