@@ -25,6 +25,10 @@ void pruneThumbnails()
 
 // Preserve the artwork's proportions. Portraits chosen for the landscape
 // inspector fit in full; landscape artwork and thumbnails fill their frame.
+// Images are always shown whole: nothing is cropped. Portrait slots (list
+// and grid) centre the image. The landscape details box is filled when the
+// image nearly matches it; otherwise the image sits over a dimmed, enlarged
+// copy of itself, so there are no plain bars.
 static void image(const Artwork& art, ImVec2 a, ImVec2 b, bool portraitSlot)
 {
 	const float radius = px(5);
@@ -33,32 +37,33 @@ static void image(const Artwork& art, ImVec2 a, ImVec2 b, bool portraitSlot)
 		d->AddRectFilled(a, b, IM_COL32(23, 44, 115, 255), radius);
 		return;
 	}
-	const float w = b.x - a.x, h = b.y - a.y, aspect = float(art.width) / art.height;
-	float u = .5f, v = .5f;
-	if (!portraitSlot && aspect < 1) {
-		d->AddRectFilled(a, b, IM_COL32(233, 230, 224, 255), radius);
-		a.x += (w - h * aspect) * .5f;
-		b.x = a.x + h * aspect;
-	} else {
-		u *= std::min(1.f, w / h / aspect);
-		v *= std::min(1.f, aspect * h / w);
+	const float w = b.x - a.x, h = b.y - a.y, aspect = float(art.width) / art.height, slot = w / h;
+	auto contain = [&] {
+		float iw = w, ih = w / aspect;
+		if (ih > h)
+			ih = h, iw = h * aspect;
+		const ImVec2 p(a.x + (w - iw) / 2, a.y + (h - ih) / 2);
+		d->AddImageRounded(art.texture, p, ImVec2(p.x + iw, p.y + ih), ImVec2(0, 0), ImVec2(1, 1),
+			IM_COL32_WHITE, radius);
+	};
+	// Fraction of the image a cover-fill would cut away.
+	const float cut = 1 - std::min(aspect, slot) / std::max(aspect, slot);
+	if (portraitSlot) {
+		contain();
+		return;
 	}
-	d->AddImageRounded(art.texture, a, b, ImVec2(.5f - u, .5f - v), ImVec2(.5f + u, .5f + v), IM_COL32_WHITE,
-					   radius);
-}
-
-// A title screen, whole, centred on black like a TV picture.
-static void screen(const Artwork& art, ImVec2 a, ImVec2 b)
-{
-	auto* d = ImGui::GetWindowDrawList();
-	const float radius = px(5);
-	d->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255), radius);
-	const float w = b.x - a.x, h = b.y - a.y, aspect = float(art.width) / std::max(1, art.height);
-	float iw = w, ih = w / aspect;
-	if (ih > h)
-		ih = h, iw = h * aspect;
-	const ImVec2 p(a.x + (w - iw) / 2, a.y + (h - ih) / 2);
-	d->AddImage(art.texture, p, ImVec2(p.x + iw, p.y + ih));
+	float u = .5f, v = .5f;
+	if (aspect > slot) u *= slot / aspect;
+	else v *= aspect / slot;
+	if (cut <= .04f) {
+		d->AddImageRounded(art.texture, a, b, ImVec2(.5f - u, .5f - v), ImVec2(.5f + u, .5f + v), IM_COL32_WHITE,
+			radius);
+		return;
+	}
+	// Backdrop: the middle of the image, enlarged and dimmed
+	d->AddImageRounded(art.texture, a, b, ImVec2(.5f - u * .6f, .5f - v * .6f), ImVec2(.5f + u * .6f, .5f + v * .6f),
+		IM_COL32(70, 70, 70, 255), radius);
+	contain();
 }
 
 static const Artwork& placeholder(bool portrait)
@@ -200,12 +205,11 @@ void gameDetails(App& app, size_t index, const Game& game, const std::string& pa
 	auto& library = app.library();
 	static Artwork detailArt;
 	static std::string loadedGame, loadedCover, loadedBoxart, loadedScreen;
-	static bool detailIsScreen;
 	static unsigned revision;
 	auto assigned = library.cover(path);
 	if (loadedGame != path || loadedCover != assigned || loadedBoxart != game.boxart ||
 		loadedScreen != game.titleScreen || revision != app.libraryRevision) {
-		detailIsScreen = loadDetail(detailArt, game.path, assigned, game.titleScreen, game.boxart);
+		loadDetail(detailArt, game.path, assigned, game.titleScreen, game.boxart);
 		loadedGame = path;
 		loadedCover = assigned;
 		loadedBoxart = game.boxart;
@@ -218,8 +222,6 @@ void gameDetails(App& app, size_t index, const Game& game, const std::string& pa
 	const Artwork* title = detailArt.texture || game.titleImage.empty() ? nullptr : &cachedImage(game.titleImage);
 	if (title && title->texture)
 		titleCard(*title, p, ImVec2(p.x + w, p.y + h));
-	else if (detailIsScreen && detailArt.texture)
-		screen(detailArt, p, ImVec2(p.x + w, p.y + h));
 	else
 		image(detailArt.texture ? detailArt : placeholder(false), p, ImVec2(p.x + w, p.y + h), false);
 	ImGui::Dummy(ImVec2(w, h));
