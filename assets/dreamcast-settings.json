@@ -99,13 +99,6 @@
  },
  {
   "section": "config",
-  "key": "UITheme",
-  "kind": "integer",
-  "default": 0,
-  "choices": []
- },
- {
-  "section": "config",
   "key": "aica.DSPEnabled",
   "kind": "bool",
   "default": false,
