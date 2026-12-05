@@ -13,6 +13,9 @@ struct Console
 	std::string emulator;    // "Coppermine"
 	std::string repo;        // "Rabiehw1/Original-Xbox"
 	std::string package;     // manifest asset key, "windows-x86_64"
+	// Manifest asset key of a faster build for processors with AVX2
+	// ("windows-x86_64-avx2"); empty for none.
+	std::string packageAvx2;
 	std::string exe;         // "coppermine.exe"
 	std::vector<std::string> extensions;  // lower case, with dot
 	std::vector<std::string> args;        // always passed

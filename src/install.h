@@ -15,6 +15,7 @@ struct Installed
 {
 	std::string tag;
 	std::string id;     // install-<id> folder
+	std::string package; // manifest asset key it came from; empty if unknown
 };
 
 struct InstallState
@@ -27,11 +28,19 @@ struct Release
 {
 	std::string tag;
 	std::string version;
+	std::string package;  // manifest asset key chosen for this processor
 	std::string assetName;
 	std::string assetUrl;
 	uint64_t assetSize = 0;
 	std::string assetSha256;
 };
+
+// Whether the installed build is the release's build for this processor:
+// the same tag and, when known, the same package (standard or AVX2).
+bool sameBuild(const Installed& i, const Release& r);
+// Whether the installed build is the AVX2 one and this processor can't run it
+// (Arcadia's folder moved to another PC, for example).
+bool needsMissingAvx2(const Console& c, const Installed& i);
 
 InstallState loadState(const Console& c);
 fs::path installDir(const Console& c, const Installed& i);

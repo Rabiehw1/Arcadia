@@ -40,6 +40,7 @@ std::vector<Console> loadConsoles(std::vector<std::string>& errors)
 			c.emulator = j.at("emulator").get<std::string>();
 			c.repo = j.at("repo").get<std::string>();
 			c.package = j.value("package", std::string("windows-x86_64"));
+			c.packageAvx2 = j.value("package_avx2", std::string());
 			c.exe = j.at("exe").get<std::string>();
 			c.extensions = strings(j, "extensions");
 			for (auto& e : c.extensions)

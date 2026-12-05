@@ -60,6 +60,7 @@ add_executable(arcadia WIN32
     src/app.cpp
     src/console.cpp
     src/install.cpp
+    src/cpu.cpp
     src/library.cpp
     src/xbe.cpp
     src/covers.cpp

@@ -7,6 +7,7 @@
   "thumbnails": "Sega - Saturn",
   "repo": "Rabiehw1/Titan",
   "package": "windows-x86_64",
+  "package_avx2": "windows-x86_64-avx2",
   "exe": "titan.exe",
   "extensions": [".chd", ".cue", ".ccd", ".mds", ".iso"],
   "args": ["-config_path", "{data}", "-logs_path", "{logs}"],

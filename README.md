@@ -96,6 +96,7 @@ A console is one JSON file in `consoles/`, shipped next to `arcadia.exe`:
 | `id` | Folder name under `consoles\`; no slashes, dots or colons |
 | `repo` | GitHub repository whose releases carry a `manifest.json` |
 | `package` | Key in the manifest's `assets` to install |
+| `package_avx2` | Optional key of a faster build for processors with AVX2, such as `windows-x86_64-avx2`. Arcadia installs it when the release has it and the processor supports AVX2, and the standard `package` otherwise |
 | `exe` | Path of the emulator inside the unpacked package |
 | `extensions` | Files the library lists as games |
 | `args` | Always passed |

@@ -6,6 +6,7 @@
 #include <windows.h>
 #endif
 #include "sha256.h"
+#include "cpu.h"
 #include <miniz.h>
 #include <nlohmann/json.hpp>
 #include <random>
@@ -25,6 +26,7 @@ static std::optional<Installed> readInstalled(const json& j, const char *key)
 	Installed i;
 	i.tag = j.at(key).value("tag", std::string());
 	i.id = j.at(key).value("id", std::string());
+	i.package = j.at(key).value("package", std::string());
 	static const std::regex idPattern("^[0-9a-f]{32}$");
 	if (i.tag.empty() || !std::regex_match(i.id, idPattern))
 		return std::nullopt;
@@ -50,13 +52,26 @@ static json toJson(const std::optional<Installed>& i)
 {
 	if (!i)
 		return nullptr;
-	return json{ { "tag", i->tag }, { "id", i->id } };
+	json j{ { "tag", i->tag }, { "id", i->id } };
+	if (!i->package.empty())
+		j["package"] = i->package;
+	return j;
 }
 
 static bool saveState(const Console& c, const InstallState& s)
 {
 	json j{ { "current", toJson(s.current) }, { "previous", toJson(s.previous) } };
 	return paths::writeFileAtomic(statePath(c), j.dump(2) + "\n");
+}
+
+bool sameBuild(const Installed& i, const Release& r)
+{
+	return i.tag == r.tag && (i.package.empty() || i.package == r.package);
+}
+
+bool needsMissingAvx2(const Console& c, const Installed& i)
+{
+	return !c.packageAvx2.empty() && i.package == c.packageAvx2 && !cpu::hasAvx2();
 }
 
 fs::path installDir(const Console& c, const Installed& i)
@@ -88,7 +103,13 @@ bool latestRelease(const Console& c, Release& out, std::string& error)
 			return false;
 		}
 		out.version = m.value("version", out.tag);
-		const json& a = m.at("assets").at(c.package);
+		// The AVX2 build when the console has one, the release carries it and
+		// this processor can run it; otherwise the standard build.
+		const json& assets = m.at("assets");
+		out.package = c.package;
+		if (!c.packageAvx2.empty() && assets.contains(c.packageAvx2) && cpu::hasAvx2())
+			out.package = c.packageAvx2;
+		const json& a = assets.at(out.package);
 		out.assetName = a.at("name").get<std::string>();
 		out.assetUrl = a.at("url").get<std::string>();
 		out.assetSize = a.at("size").get<uint64_t>();
@@ -98,7 +119,7 @@ bool latestRelease(const Console& c, Release& out, std::string& error)
 		if (!std::regex_match(out.assetName, namePattern) || out.assetUrl != base + out.assetName
 				|| !std::regex_match(out.assetSha256, shaPattern) || out.assetSize == 0)
 		{
-			error = "the release manifest has an invalid " + c.package + " entry";
+			error = "the release manifest has an invalid " + out.package + " entry";
 			return false;
 		}
 		return true;
@@ -209,7 +230,7 @@ bool installRelease(const Console& c, const Release& r, const InstallProgress& p
 		const std::atomic<bool>& cancel, std::string& error)
 {
 	InstallState state = loadState(c);
-	Installed fresh{ r.tag, newId() };
+	Installed fresh{ r.tag, newId(), r.package };
 	fs::path root = paths::consoleRoot(c.id);
 	fs::path stage = root / ("stage-" + fresh.id);
 	fs::path dir = installDir(c, fresh);

@@ -232,7 +232,7 @@ void App::checkForUpdates(size_t index)
 			if (ok) {
 				v.latest = r;
 				v.checkError.clear();
-				bool current = v.installed.current && v.installed.current->tag == r.tag;
+				bool current = v.installed.current && sameBuild(*v.installed.current, r);
 				setMessage(v.console.emulator + (current ? " is up to date (" : ": version available, ") + r.version
 						+ (current ? ")" : ""));
 			}
@@ -302,6 +302,12 @@ void App::play(size_t index, const Game *game, bool settings)
 	if (!v.installed.current)
 	{
 		setMessage(v.console.emulator + " isn't installed yet");
+		return;
+	}
+	if (needsMissingAvx2(v.console, *v.installed.current))
+	{
+		setMessage(v.console.emulator + " " + v.installed.current->tag +
+				" is the AVX2 build, which this processor can't run. Install the standard build from Settings.");
 		return;
 	}
 	fs::path dir = installDir(v.console, *v.installed.current);

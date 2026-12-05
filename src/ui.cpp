@@ -14,9 +14,12 @@ static void emulatorPanel(App& app, size_t i)
 	ImGui::Spacing();
 
 	const bool installed = v.installed.current.has_value();
-	const bool upToDate = installed && v.latest && v.latest->tag == v.installed.current->tag;
-	if (installed)
-		ImGui::Text("%s %s installed", v.console.emulator.c_str(), v.installed.current->tag.c_str());
+	const bool upToDate = installed && v.latest && sameBuild(*v.installed.current, *v.latest);
+	if (installed) {
+		const bool avx2 = !v.console.packageAvx2.empty() && v.installed.current->package == v.console.packageAvx2;
+		ImGui::Text("%s %s%s installed", v.console.emulator.c_str(), v.installed.current->tag.c_str(),
+				avx2 ? " (AVX2 build)" : "");
+	}
 	else
 		ImGui::Text("%s isn't installed", v.console.emulator.c_str());
 	ImGui::SameLine();
@@ -35,6 +38,8 @@ static void emulatorPanel(App& app, size_t i)
 	if (v.latest && !upToDate)
 	{
 		std::string label = (installed ? "Update to " : "Install ") + v.latest->tag;
+		if (!v.console.packageAvx2.empty() && v.latest->package == v.console.packageAvx2)
+			label += " (AVX2 build)";
 		if (ImGui::Button(label.c_str()))
 			app.install(i);
 		ImGui::SameLine();
