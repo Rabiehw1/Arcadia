@@ -10,10 +10,13 @@ namespace paths
 {
 // Folder holding arcadia.exe.
 fs::path exeDir();
-// Arcadia's own data: %LOCALAPPDATA%\Arcadia on Windows,
-// $XDG_DATA_HOME/Arcadia (or ~/.local/share/Arcadia) elsewhere.
+// Arcadia's own data. On Windows this is the folder holding arcadia.exe;
+// the first run moves an older %LOCALAPPDATA%\Arcadia there. If that folder
+// can't be written, %LOCALAPPDATA%\Arcadia is used. Elsewhere it is
+// $XDG_DATA_HOME/Arcadia (or ~/.local/share/Arcadia).
 fs::path dataRoot();
-// Per-console folders under dataRoot()/consoles/<id>.
+// Per-console folders under dataRoot()/consoles/<id>, beside the
+// console descriptions (consoles/<id>.json) on Windows.
 fs::path consoleRoot(const std::string& id);
 
 // UTF-8 strings to and from paths.

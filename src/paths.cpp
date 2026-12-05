@@ -5,6 +5,8 @@
 #include <cstdlib>
 #include <fstream>
 #include <system_error>
+#include <utility>
+#include <vector>
 #ifdef _WIN32
 #include <windows.h>
 #include <shellapi.h>
@@ -47,20 +49,137 @@ fs::path exeDir()
 #endif
 }
 
+#ifdef _WIN32
+// Where Arcadia 0.1.14 and earlier kept everything: %LOCALAPPDATA%\Arcadia.
+static fs::path legacyRoot()
+{
+	fs::path root;
+	PWSTR local = nullptr;
+	if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local)))
+		root = fs::path(local) / L"Arcadia";
+	CoTaskMemFree(local);
+	return root;
+}
+
+// Arcadia in a folder it can't write to (Program Files, say) keeps using
+// %LOCALAPPDATA%\Arcadia.
+static bool canWrite(const fs::path& dir)
+{
+	std::error_code ec;
+	fs::create_directories(dir, ec);
+	fs::path probe = dir / (".arcadia-write-test." + std::to_string(GetCurrentProcessId()));
+	{
+		std::ofstream f(probe, std::ios::binary | std::ios::trunc);
+		if (!f)
+			return false;
+		f << "ok";
+		if (!f)
+		{
+			f.close();
+			fs::remove(probe, ec);
+			return false;
+		}
+	}
+	fs::remove(probe, ec);
+	return true;
+}
+
+static bool isEmptyDir(const fs::path& p)
+{
+	std::error_code ec;
+	return fs::is_directory(p, ec) && fs::is_empty(p, ec) && !ec;
+}
+
+// Moves a folder or file into place unless something is already there.
+// An empty folder in the way (made by an earlier run) is replaced.
+static bool place(const fs::path& from, const fs::path& to)
+{
+	std::error_code ec;
+	if (isEmptyDir(to))
+		fs::remove(to, ec);
+	if (fs::exists(to, ec))
+		return false;
+	fs::create_directories(to.parent_path(), ec);
+	fs::rename(from, to, ec);
+	return !ec;
+}
+
+// Moves the old %LOCALAPPDATA%\Arcadia into Arcadia's own folder: arcadia.json
+// beside arcadia.exe and each console's installs, settings, logs and covers
+// under consoles\<id>. Everything is copied to a staging folder first, which
+// may be on another drive, and the old folder is only deleted once every
+// part is in place. Returns false if the copy failed, in which case the old
+// folder is left untouched and still used.
+static bool migrate(const fs::path& from, const fs::path& to)
+{
+	std::error_code ec;
+	if (from.empty() || !fs::is_directory(from, ec))
+		return true;
+	// Arcadia unpacked into %LOCALAPPDATA%\Arcadia itself: already in place.
+	if (fs::equivalent(from, to, ec))
+		return true;
+	// Arcadia unpacked somewhere inside it: copying would include the copy.
+	const fs::path a = fs::weakly_canonical(from, ec), b = fs::weakly_canonical(to, ec);
+	if (ec)
+		return false;
+	auto rel = b.lexically_relative(a);
+	if (!rel.empty() && *rel.begin() != "..")
+		return false;
+	const fs::path stage = to / ".arcadia-move";
+	fs::remove_all(stage, ec);
+	ec.clear();
+	fs::copy(from, stage, fs::copy_options::recursive, ec);
+	if (ec)
+	{
+		fs::remove_all(stage, ec);
+		return false;
+	}
+	// Collect first: entries are renamed out of the folders being listed.
+	std::vector<std::pair<fs::path, fs::path>> moves;
+	for (const auto& e : fs::directory_iterator(stage, ec))
+	{
+		const fs::path name = e.path().filename();
+		if (name == "consoles" && e.is_directory())
+		{
+			std::error_code cec;
+			for (const auto& c : fs::directory_iterator(e.path(), cec))
+				moves.emplace_back(c.path(), to / "consoles" / c.path().filename());
+			if (cec)
+				ec = cec;
+		}
+		else
+			moves.emplace_back(e.path(), to / name);
+	}
+	bool complete = !ec;
+	for (const auto& [src, dst] : moves)
+		if (!place(src, dst))
+			complete = false;
+	fs::remove_all(stage, ec);
+	if (complete)
+		fs::remove_all(from, ec);
+	else
+		// Something was already in Arcadia's folder. Keep the old copy, renamed
+		// so it isn't moved again on every start.
+		fs::rename(from, from.parent_path() / L"Arcadia (not moved)", ec);
+	return true;
+}
+#endif
+
 fs::path dataRoot()
 {
 	static fs::path root;
 	if (!root.empty())
 		return root;
 #ifdef _WIN32
-	PWSTR local = nullptr;
-	if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local)))
-	{
-		root = fs::path(local) / L"Arcadia";
-		CoTaskMemFree(local);
-	}
+	// Arcadia keeps its data in its own folder, beside arcadia.exe.
+	const fs::path own = exeDir();
+	const fs::path legacy = legacyRoot();
+	if (canWrite(own) && migrate(legacy, own))
+		root = own;
+	else if (!legacy.empty())
+		root = legacy;
 	else
-		root = exeDir() / L"ArcadiaData";
+		root = own;
 #else
 	const char *xdg = getenv("XDG_DATA_HOME");
 	const char *home = getenv("HOME");

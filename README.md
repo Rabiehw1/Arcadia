@@ -45,17 +45,23 @@ Under **Settings → Original Xbox** or **Settings → Dreamcast**, open the emu
 
 On Windows, **All emulator settings and controller bindings** opens the installed emulator inside Arcadia. Choose **Settings** in the embedded emulator for device detection, controller mapping and version-specific options. Apply the settings and select **Return to Arcadia**. Game launches still use their own window.
 
-Arcadia keeps its settings and emulator installs under `%LOCALAPPDATA%\Arcadia`.
+Arcadia keeps its settings and emulator installs in its own folder, beside `arcadia.exe`. Each console's files go in a subfolder of `consoles`, next to that console's description.
 
 ```
 Arcadia\
+  arcadia.exe
   arcadia.json            game folders and last game, per console
+  consoles\<id>.json      the console description, shipped with Arcadia
   consoles\<id>\
     state.json            installed version and the one before it
     install-<random id>\  unpacked emulator release
     data\                 the emulator's config and saves
     logs\                 <emulator>.log, last-session.json
 ```
+
+Arcadia 0.1.14 and earlier kept these files in `%LOCALAPPDATA%\Arcadia`. The first start of a newer Arcadia moves them into its own folder. It copies everything first, even to another drive, and deletes the old folder only once every file is in place. If a file was already in Arcadia's folder, the old folder is kept and renamed `Arcadia (not moved)`. If Arcadia's folder can't be written, as in Program Files, Arcadia keeps using `%LOCALAPPDATA%\Arcadia`.
+
+Coppermine keeps its save disk and EEPROM in its own folder, `%APPDATA%\coppermine\coppermine`, not in `consoles\xbox\data`.
 
 **Go back to previous version** swaps to the release installed before the
 current one, which Arcadia always keeps.
