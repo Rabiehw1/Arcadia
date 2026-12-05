@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "saturn",
+  "name": "Saturn",
+  "emulator": "Titan",
+  "description": "Sega Saturn, with Titan (based on Ymir).",
+  "thumbnails": "Sega - Saturn",
+  "repo": "Rabiehw1/Titan",
+  "package": "windows-x86_64",
+  "exe": "titan.exe",
+  "extensions": [".chd", ".cue", ".ccd", ".mds", ".iso"],
+  "args": ["-config_path", "{data}", "-logs_path", "{logs}"],
+  "game_args": ["--disc", "{game}"]
+}

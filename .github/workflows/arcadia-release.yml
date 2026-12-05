@@ -76,6 +76,7 @@ jobs:
         test -f artifact/arcadia.exe
         test -f artifact/consoles/xbox.json
         test -f artifact/consoles/dreamcast.json
+        test -f artifact/consoles/saturn.json
         test -s artifact/assets/interface.bmp
         test -s artifact/assets/game-catalog.json
         test -s artifact/assets/xbox-settings.json

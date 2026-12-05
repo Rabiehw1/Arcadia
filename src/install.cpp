@@ -286,7 +286,8 @@ bool installLauncher(const Console& launcher, const Release& release, const Inst
         if (!downloadPackage(launcher, release, stage, progress, cancel, error))
             throw std::runtime_error(error.empty() ? "Download cancelled." : error);
         if (!fs::is_regular_file(payload / "consoles/xbox.json") ||
-            !fs::is_regular_file(payload / "consoles/dreamcast.json"))
+            !fs::is_regular_file(payload / "consoles/dreamcast.json") ||
+            !fs::is_regular_file(payload / "consoles/saturn.json"))
             throw std::runtime_error("The launcher package is missing its console descriptions.");
         std::vector<fs::path> files;
         for (const auto& entry : fs::recursive_directory_iterator(payload)) {

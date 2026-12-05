@@ -8,6 +8,9 @@ Arcadia at your games and press Play.
 |-----------|------------|------------|
 | Xbox      | Coppermine | [Rabiehw1/Original-Xbox](https://github.com/Rabiehw1/Original-Xbox) |
 | Dreamcast | Holly      | [Rabiehw1/Holly](https://github.com/Rabiehw1/Holly) |
+| Saturn    | Titan      | [Rabiehw1/Titan](https://github.com/Rabiehw1/Titan) |
+
+Titan's clean-room Saturn firmware is still being written. Until it is ready, Titan installs and starts, but it needs a Saturn IPL (BIOS) ROM to boot games.
 
 Each emulator stays its own project, with its own repository, releases and
 history. Arcadia only downloads them, starts them and reads what they report
@@ -105,7 +108,7 @@ starts with its install folder as the working directory.
 
 ## What an emulator must do
 
-These are the conventions Coppermine and Holly share. A new emulator needs
+These are the conventions Coppermine, Holly and Titan share. A new emulator needs
 all of them before it gets a console file.
 
 **Releases.** Every push to `master` is a release tagged `v<series>.<n>`
