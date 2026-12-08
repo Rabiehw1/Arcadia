@@ -6,6 +6,10 @@
 #include "artwork.h"
 #include <SDL.h>
 #include <fstream>
+#include <iomanip>
+#include <locale>
+#include <memory>
+#include <string_view>
 #include <algorithm>
 #include <cctype>
 #include <charconv>
@@ -54,6 +58,79 @@ struct Field {
     return option;
   }
 };
+struct CommonChoice {
+  Field field;
+  std::vector<std::string> labels;
+};
+
+struct CommonProfile {
+  Field fullscreen;
+  Field volume;
+  int volumeScale = 1;
+  std::vector<Field> video;
+  std::vector<Field> audio;
+  std::vector<CommonChoice> audioChoices;
+  std::vector<CommonChoice> ports;
+};
+
+const CommonProfile &commonProfile(const std::string &id) {
+  static const CommonProfile xbox = [] {
+    CommonProfile profile{
+        {"display.window", "fullscreen_on_startup", "bool", "false", {}},
+        {"audio", "volume_limit", "number", "1", {}}, 1,
+        {{"display.window", "vsync", "bool", "true", {}, "", "", "Vertical sync"}},
+        {{"audio", "use_dsp", "bool", "false", {}, "", "", "Real-time DSP processing"}}};
+    for (int port = 1; port <= 4; ++port) {
+      const auto number = std::to_string(port);
+      profile.ports.push_back({
+          {"input.bindings", "port" + number + "_driver", "enum", "",
+           {"", "usb-xbox-gamepad", "usb-xbox-gamepad-s"}, "", "", "Port " + number},
+          {"Xbox Duke (default)", "Xbox Duke", "Xbox Controller S"}});
+    }
+    return profile;
+  }();
+  static const CommonProfile saturn = [] {
+    CommonProfile profile{
+        {"Video", "FullScreen", "bool", "false", {}},
+        {"Audio", "Volume", "number", "0.8", {}}, 1,
+        {{"Video", "SyncInWindowedMode", "bool", "false", {}, "", "", "Vertical sync in a window"},
+         {"Video", "SyncInFullscreenMode", "bool", "true", {}, "", "", "Vertical sync in fullscreen"}},
+        {{"Audio", "Mute", "bool", "false", {}, "", "", "Mute"}},
+        {{{"Audio", "InterpolationMode", "enum", "Linear", {"Linear", "Nearest"},
+           "", "", "Sample interpolation"}, {"Linear", "Nearest neighbor"}}}};
+    for (int port = 1; port <= 2; ++port) {
+      const auto number = std::to_string(port);
+      profile.ports.push_back({
+          {"Input.Port" + number, "PeripheralType", "enum", port == 1 ? "ControlPad" : "None",
+           {"None", "ControlPad", "AnalogPad", "ArcadeRacer", "MissionStick", "VirtuaGun", "ShuttleMouse"},
+           "", "", "Port " + number},
+          {"Disconnected", "Control Pad", "3D Control Pad", "Arcade Racer",
+           "Mission Stick", "Virtua Gun", "Shuttle Mouse"}});
+    }
+    return profile;
+  }();
+  static const CommonProfile dreamcast = [] {
+    CommonProfile profile{
+        {"window", "fullscreen", "bool", "no", {}},
+        {"config", "aica.Volume", "integer", "100", {}}, 100,
+        {{"config", "rend.vsync", "bool", "yes", {}, "", "", "Vertical sync"}},
+        {{"config", "aica.DSPEnabled", "bool", "no", {}, "", "", "Real-time DSP processing"},
+         {"audio", "VmuSound", "bool", "no", {}, "", "", "VMU sounds"}}};
+    for (int port = 1; port <= 4; ++port) {
+      const auto number = std::to_string(port);
+      profile.ports.push_back({
+          {"input", "device" + number, "enum", port == 1 ? "0" : "10",
+           {"10", "0", "18", "4", "5", "6", "7", "8", "12", "13", "15"},
+           "", "", std::string("Port ") + char('A' + port - 1)},
+          {"Disconnected", "Dreamcast Controller", "Dreamcast Controller XL", "Arcade Stick",
+           "Keyboard", "Mouse", "Light Gun", "Twin Stick", "Maracas", "Fishing Controller",
+           "Racing Controller"}});
+    }
+    return profile;
+  }();
+  return id == "xbox" ? xbox : id == "saturn" ? saturn : dreamcast;
+}
+
 struct Entry {
   std::string value;
   size_t start, end;
@@ -116,7 +193,8 @@ std::string jsonText(const Json &j) {
 }
 
 struct Editor {
-  bool xbox = false, loaded = false, raw = false, dirty = false;
+  bool xbox = false, tomlFormat = false, loaded = false, raw = false, dirty = false;
+  bool baseExists = false;
   int frame = -2, selected = -1;
   fs::path file;
   std::string base, draft, value, notice, error;
@@ -127,7 +205,7 @@ struct Editor {
   std::map<std::string,std::string> pending;
 
   std::string current(const Field &f) const {
-    if (!xbox) {
+    if (!tomlFormat) {
       auto it = ini.find({f.section, f.key});
       return it == ini.end() ? f.initial : it->second.value;
     }
@@ -147,30 +225,51 @@ struct Editor {
   }
   void load(const Console &c) {
     xbox = c.id == "xbox";
+    const bool saturn = c.id == "saturn";
+    tomlFormat = xbox || saturn;
     file = paths::consoleRoot(c.id) / "data" /
-           (xbox ? "coppermine.toml" : "emu.cfg");
+           (xbox ? "coppermine.toml" : saturn ? "Titan.toml" : "emu.cfg");
     loaded = false;
     error.clear();
     try {
       base.clear();
-      if (fs::exists(file) && !paths::readFile(file, base))
+      baseExists = fs::exists(file);
+      if (baseExists && !paths::readFile(file, base))
         throw std::runtime_error("Could not read the profile.");
       draft = base;
-      if (!fs::exists(file)) {
+      if (!baseExists) {
         auto it = c.initialFiles.find(paths::toUtf8(file.filename()));
         if (it != c.initialFiles.end())
           draft = it->second;
       }
-      std::string schema;
-      if (!paths::readFile(
-              paths::exeDir() / "assets" / (c.id + "-settings.json"), schema))
-        throw std::runtime_error("The settings catalog is missing.");
       fields.clear();
-      for (const auto &j : Json::parse(schema))
-        fields.push_back({j.at("section"), j.at("key"), j.at("kind"),
-                          jsonText(j.at("default")), j.at("choices"),
-                          j.value("page",""), j.value("group",""), j.value("title",""), j.value("hint","")});
-      if (xbox) {
+      if (!saturn) {
+        std::string schema;
+        if (!paths::readFile(paths::exeDir() / "assets" / (c.id + "-settings.json"), schema))
+          throw std::runtime_error("The settings catalog is missing.");
+        for (const auto &j : Json::parse(schema))
+          fields.push_back({j.at("section"), j.at("key"), j.at("kind"),
+                            jsonText(j.at("default")), j.at("choices"),
+                            j.value("page",""), j.value("group",""), j.value("title",""), j.value("hint","")});
+      }
+      const auto &profile = commonProfile(c.id);
+      auto addField = [&](const Field &field) {
+        if (std::none_of(fields.begin(), fields.end(), [&](const Field &f) {
+              return f.name() == field.name();
+            }))
+          fields.push_back(field);
+      };
+      addField(profile.fullscreen);
+      addField(profile.volume);
+      for (const auto &field : profile.video)
+        addField(field);
+      for (const auto &field : profile.audio)
+        addField(field);
+      for (const auto &choice : profile.audioChoices)
+        addField(choice.field);
+      for (const auto &choice : profile.ports)
+        addField(choice.field);
+      if (tomlFormat) {
         try {
           table = toml::parse(draft);
         } catch (const toml::parse_error &e) {
@@ -180,11 +279,13 @@ struct Editor {
         }
       } else {
         ini = iniEntries(draft);
-        for (const auto &[key, entry] : ini)
+        for (const auto &item : ini) {
+          const auto &key = item.first;
           if (std::none_of(fields.begin(), fields.end(), [&](const Field &f) {
                 return f.section == key.first && f.key == key.second;
               }))
             fields.push_back({key.first, key.second, "string", "", {}});
+        }
       }
       loaded = true;
       if (selected < 0) {
@@ -217,10 +318,10 @@ struct Editor {
       if (!(in >> n) || !in.eof() || !std::isfinite(n))
         throw std::runtime_error("Enter a finite number.");
     }
-    if (xbox && (f.kind == "enum" || f.kind == "string"))
+    if (tomlFormat && (f.kind == "enum" || f.kind == "string"))
       literal = Json(value).dump();
     std::string result = draft;
-    if (xbox) {
+    if (tomlFormat) {
       auto test = toml::parse("value = " + literal);
       if (test.size() != 1 || (f.kind == "array" && !test["value"].is_array()))
         throw std::runtime_error("Enter a TOML array.");
@@ -251,7 +352,9 @@ struct Editor {
       if (b == result.npos)
         b = result.size();
       auto line = trim(result.substr(a, b - a));
-      if (line == heading) {
+      if (line == heading ||
+          (tomlFormat && line.compare(0, heading.size(), heading) == 0 &&
+           trim(line.substr(heading.size())).compare(0, 1, "#") == 0)) {
         result.insert(std::min(b + 1, result.size()),
                       (b == result.size() ? std::string(nl) : "") + assignment);
         return result;
@@ -263,27 +366,32 @@ struct Editor {
   void save(const Console &c) {
     try {
       std::string disk;
-      if (fs::exists(file) && !paths::readFile(file, disk))
+      const bool diskExists = fs::exists(file);
+      if (diskExists && !paths::readFile(file, disk))
         throw std::runtime_error("Could not read the profile.");
-      if (disk != base)
+      if (diskExists != baseExists || disk != base)
         throw std::runtime_error(
             "The emulator changed this file. Reload it before saving.");
       std::string result;
       if (!raw && !pending.empty()) {
         Editor edits(*this);
-        edits.table = toml::parse(edits.draft);
+        if (tomlFormat)
+          edits.table = toml::parse(edits.draft);
         for (const auto& f : fields) {
           auto it = pending.find(f.name());
           if (it == pending.end()) continue;
           edits.value = it->second;
           edits.draft = edits.change(f);
-          edits.table = toml::parse(edits.draft);
+          if (tomlFormat)
+            edits.table = toml::parse(edits.draft);
+          else
+            edits.ini = iniEntries(edits.draft);
         }
         result = std::move(edits.draft);
       } else {
         result = raw ? draft : change(fields.at(selected));
       }
-      if (xbox)
+      if (tomlFormat)
         (void)toml::parse(result);
       else if (raw) {
         std::istringstream input(result);
@@ -311,6 +419,583 @@ struct Editor {
     }
   }
 };
+struct RemapAction {
+  const char *label;
+  const char *key;
+  int defaultButton = -1;
+};
+
+const std::vector<RemapAction> &remapActions(const std::string &id) {
+  static const std::vector<RemapAction> xbox{
+      {"A", "a", 0}, {"B", "b", 1}, {"X", "x", 2}, {"Y", "y", 3},
+      {"Start", "start", 6}, {"Left stick click", "lstick_btn", 7},
+      {"Right stick click", "rstick_btn", 8}, {"White", "lshoulder", 9},
+      {"Black", "rshoulder", 10}, {"Up", "dpad_up", 11},
+      {"Down", "dpad_down", 12}, {"Left", "dpad_left", 13}, {"Right", "dpad_right", 14}};
+  static const std::vector<RemapAction> saturn{
+      {"A", "A"}, {"B", "B"}, {"C", "C"}, {"X", "X"},
+      {"Y", "Y"}, {"Z", "Z"}, {"L", "L"}, {"R", "R"}, {"Start", "Start"},
+      {"Up", "Up"}, {"Down", "Down"}, {"Left", "Left"}, {"Right", "Right"}};
+  static const std::vector<RemapAction> dreamcast{
+      {"A", "btn_a"}, {"B", "btn_b"}, {"C", "btn_c"}, {"X", "btn_x"},
+      {"Y", "btn_y"}, {"Z", "btn_z"}, {"Start", "btn_start"},
+      {"Up", "btn_dpad1_up"}, {"Down", "btn_dpad1_down"},
+      {"Left", "btn_dpad1_left"}, {"Right", "btn_dpad1_right"}};
+  return id == "xbox" ? xbox : id == "saturn" ? saturn : dreamcast;
+}
+
+// SDL's standardized button numbers 0–14 agree with Coppermine's SDL3 mapping.
+constexpr const char *buttonNames[] = {
+    "A", "B", "X", "Y", "View", "Guide", "Start", "Left stick click",
+    "Right stick click", "LB", "RB", "D-pad Up", "D-pad Down", "D-pad Left", "D-pad Right"};
+constexpr const char *titanButtons[] = {
+    "A", "B", "X", "Y", "Back", "Guide", "Start", "LeftThumb", "RightThumb",
+    "LeftBumper", "RightBumper", "DpadUp", "DpadDown", "DpadLeft", "DpadRight"};
+constexpr int buttonCount = int(std::size(buttonNames));
+
+std::string titanButton(int button, int port) {
+  return "Gamepad" + std::string(titanButtons[button]) + "@" + std::to_string(port);
+}
+
+int hollyButton(SDL_GameController *pad, int button) {
+  const auto bind = SDL_GameControllerGetBindForButton(pad, SDL_GameControllerButton(button));
+  if (bind.bindType == SDL_CONTROLLER_BINDTYPE_BUTTON)
+    return bind.value.button;
+  if (bind.bindType == SDL_CONTROLLER_BINDTYPE_HAT) {
+    const int mask = bind.value.hat.hat_mask;
+    const int dir = mask == SDL_HAT_UP ? 0 : mask == SDL_HAT_DOWN ? 1 :
+                    mask == SDL_HAT_LEFT ? 2 : mask == SDL_HAT_RIGHT ? 3 : -1;
+    if (dir >= 0)
+      return ((bind.value.hat.hat + 1) << 8) | dir;
+  }
+  return -1;
+}
+
+std::string hollyDefaultBindings(SDL_GameController *pad) {
+  std::string digital, analog;
+  int buttons = 0, axes = 0;
+  auto addButton = [&](int button, const char *key) {
+    const int raw = hollyButton(pad, button);
+    if (raw >= 0)
+      digital += "bind" + std::to_string(buttons++) + " = " + std::to_string(raw) + ":" + key + "\n";
+  };
+  char *rawMapping = SDL_GameControllerMapping(pad);
+  const std::string mapping = rawMapping ? rawMapping : "";
+  SDL_free(rawMapping);
+  auto addAxis = [&](const char *name, const char *negative, const char *positive) {
+    // Read the raw axis and direction from the SDL mapping rather than assuming
+    // that its standardized axis index is also the joystick axis index.
+    const std::string prefix = "," + std::string(name) + ":";
+    const auto start = mapping.find(prefix);
+    if (start == std::string::npos)
+      throw std::runtime_error("Create this controller's native Holly profile first.");
+    const auto begin = start + prefix.size();
+    const auto end = mapping.find(',', begin);
+    const std::string value = mapping.substr(begin, end - begin);
+    if (value.empty() || value[0] != 'a')
+      throw std::runtime_error("Create this controller's native Holly profile first.");
+    const bool inverted = value.back() == '~';
+    const auto number = value.substr(1, value.size() - 1 - inverted);
+    if (number.empty() || number.find_first_not_of("0123456789") != number.npos)
+      throw std::runtime_error("Create this controller's native Holly profile first.");
+    if (negative)
+      analog += "bind" + std::to_string(axes++) + " = " + number + (inverted ? "+" : "-") + ":" + negative + "\n";
+    analog += "bind" + std::to_string(axes++) + " = " + number + (inverted ? "-" : "+") + ":" + positive + "\n";
+  };
+  addButton(SDL_CONTROLLER_BUTTON_A, "btn_a");
+  addButton(SDL_CONTROLLER_BUTTON_B, "btn_b");
+  addButton(SDL_CONTROLLER_BUTTON_X, "btn_x");
+  addButton(SDL_CONTROLLER_BUTTON_Y, "btn_y");
+  addButton(SDL_CONTROLLER_BUTTON_LEFTSHOULDER, "btn_z");
+  addButton(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, "btn_c");
+  addButton(SDL_CONTROLLER_BUTTON_START, "btn_start");
+  addButton(SDL_CONTROLLER_BUTTON_BACK, "btn_menu");
+  addButton(SDL_CONTROLLER_BUTTON_GUIDE, "btn_dpad2_up");
+  addButton(SDL_CONTROLLER_BUTTON_DPAD_UP, "btn_dpad1_up");
+  addButton(SDL_CONTROLLER_BUTTON_DPAD_DOWN, "btn_dpad1_down");
+  addButton(SDL_CONTROLLER_BUTTON_DPAD_LEFT, "btn_dpad1_left");
+  addButton(SDL_CONTROLLER_BUTTON_DPAD_RIGHT, "btn_dpad1_right");
+  addAxis("leftx", "axis_left", "axis_right");
+  addAxis("lefty", "axis_up", "axis_down");
+  addAxis("rightx", "axis2_left", "axis2_right");
+  addAxis("righty", "axis2_up", "axis2_down");
+  addAxis("lefttrigger", nullptr, "axis_trigger_left");
+  addAxis("righttrigger", nullptr, "axis_trigger_right");
+  return "[emulator]\nmapping_name = Arcadia controller\nversion = 4\n\n[digital]\n" +
+      digital + "\n[analog]\n" + analog;
+}
+
+struct ButtonMapping {
+  const Console &console;
+  Editor &editor;
+  SDL_GameController *pad;
+  int port;
+  toml::array xboxDevices;
+  toml::table *xboxMap = nullptr;
+  std::string titanTable;
+  fs::path hollyFile;
+  std::string hollyBase, hollySource;
+  bool hollyExists = false;
+  Entries hollyEntries;
+
+  ButtonMapping(const Console &c, Editor &e, SDL_GameController *controller, int player)
+      : console(c), editor(e), pad(controller), port(player) {
+    auto *joystick = SDL_GameControllerGetJoystick(pad);
+    if (console.id == "xbox") {
+      if (const auto *devices = editor.table.at_path("input.gamepad_mappings").as_array())
+        xboxDevices = *devices;
+      const auto guid = editor.table.at_path("input.bindings.port" + std::to_string(port + 1))
+                            .value_or(std::string{});
+      // SDL2 and SDL3 can assign different GUIDs to the same physical controller.
+      // Use Coppermine's native port assignment and confirm the hardware identity.
+      Uint16 vendor = 0, product = 0;
+      SDL_GetJoystickGUIDInfo(SDL_JoystickGetGUIDFromString(guid.c_str()),
+                              &vendor, &product, nullptr, nullptr);
+      if (guid.size() != 32 || !vendor || !product || vendor != SDL_JoystickGetVendor(joystick) ||
+          product != SDL_JoystickGetProduct(joystick))
+        throw std::runtime_error("Connect this controller to the selected port in Coppermine first.");
+      toml::table *device = nullptr;
+      for (auto &node : xboxDevices) {
+        auto *existing = node.as_table();
+        if (existing && (*existing)["gamepad_id"].value_or(std::string{}) == guid) {
+          device = existing;
+          break;
+        }
+      }
+      if (!device) {
+        xboxDevices.push_back(toml::table{{"gamepad_id", std::string(guid)}});
+        device = xboxDevices.back().as_table();
+        device->is_inline(true);
+      }
+      if (!device->contains("controller_mapping")) {
+        toml::table table;
+        table.is_inline(true);
+        device->insert("controller_mapping", std::move(table));
+      }
+      xboxMap = (*device)["controller_mapping"].as_table();
+      if (!xboxMap)
+        throw std::runtime_error("The Coppermine controller mapping is invalid.");
+    } else if (console.id == "saturn") {
+      const std::string root = "Input.Port" + std::to_string(port + 1);
+      const auto peripheral = editor.table.at_path(root + ".PeripheralType").value_or(std::string{});
+      if (peripheral != "ControlPad" && peripheral != "AnalogPad")
+        throw std::runtime_error("Select a Control Pad or 3D Control Pad and save it first.");
+      titanTable = root + "." + peripheral + ".Binds";
+      if (!editor.table.at_path(titanTable).is_table())
+        throw std::runtime_error("Start Titan once to create its default controller bindings.");
+    } else {
+      const auto custom = editor.ini.find({"config", "Dreamcast.MappingsPath"});
+      if (custom != editor.ini.end() && !custom->second.value.empty())
+        throw std::runtime_error("Open Holly settings to edit a controller map in a custom folder.");
+      const char *rawName = SDL_JoystickName(joystick);
+      std::string name = "SDL_" + std::string(rawName ? rawName : "");
+      for (char &ch : name)
+        if (std::string_view("/\\:?*|\"<>").find(ch) != std::string_view::npos ||
+            static_cast<unsigned char>(ch) < 32)
+          ch = '-';
+      const auto directory = editor.file.parent_path() / "mappings";
+      const auto instance = directory / paths::fromUtf8(
+          name + "-sdl_joystick_" + std::to_string(SDL_JoystickInstanceID(joystick)) + ".cfg");
+      hollyFile = fs::exists(instance) ? instance : directory / paths::fromUtf8(name + ".cfg");
+      hollyExists = fs::exists(hollyFile);
+      if (hollyExists && !paths::readFile(hollyFile, hollyBase))
+        throw std::runtime_error("Could not read the Holly controller profile.");
+      hollySource = hollyExists ? hollyBase : hollyDefaultBindings(pad);
+      hollyEntries = iniEntries(hollySource);
+      const auto version = hollyEntries.find({"emulator", "version"});
+      if (version == hollyEntries.end() || (version->second.value != "3" && version->second.value != "4"))
+        throw std::runtime_error("Open and save this legacy controller map in Holly first.");
+    }
+  }
+
+  const Entry *hollyEntry(const char *action) const {
+    for (int i = 0;; ++i) {
+      const auto it = hollyEntries.find({"digital", "bind" + std::to_string(i)});
+      if (it == hollyEntries.end())
+        return nullptr;
+      const auto delimiter = it->second.value.find(':');
+      if (delimiter != std::string::npos && it->second.value.substr(delimiter + 1) == action)
+        return &it->second;
+    }
+  }
+
+  int current(const RemapAction &action) const {
+    if (xboxMap)
+      return (*xboxMap)[action.key].value_or(action.defaultButton);
+    if (console.id == "saturn") {
+      const auto *inputs = editor.table.at_path(titanTable + "." + action.key).as_array();
+      if (inputs)
+        for (const auto &entry : *inputs)
+          for (int i = 0; i < buttonCount; ++i)
+            if (entry.value_or(std::string{}) == titanButton(i, port))
+              return i;
+    } else if (const auto *entry = hollyEntry(action.key)) {
+      const auto raw = entry->value.substr(0, entry->value.find(':'));
+      for (int i = 0; i < buttonCount; ++i)
+        if (raw == std::to_string(hollyButton(pad, i)))
+          return i;
+    }
+    return -1;
+  }
+
+  void save(const RemapAction &action, int button) {
+    const int previous = current(action);
+    if (previous == button)
+      return;
+    const RemapAction *swap = nullptr;
+    for (const auto &other : remapActions(console.id)) {
+      if (&other == &action || current(other) != button)
+        continue;
+      if (swap || previous < 0 || previous >= buttonCount || previous == SDL_CONTROLLER_BUTTON_BACK ||
+          previous == SDL_CONTROLLER_BUTTON_GUIDE)
+        throw std::runtime_error("That button is already in use. Choose an unused button.");
+      swap = &other;
+    }
+    if (xboxMap) {
+      xboxMap->insert_or_assign(action.key, button);
+      if (swap)
+        xboxMap->insert_or_assign(swap->key, previous);
+      const Field field{"input", "gamepad_mappings", "array", "", {}};
+      std::ostringstream literal;
+      literal << toml::toml_formatter(xboxDevices);
+      editor.value = literal.str();
+      writeConfig(editor.change(field));
+    } else if (console.id == "saturn") {
+      Editor updated(editor);
+      updated.table = toml::parse(updated.draft); // Restore source ranges after copying the tree.
+      auto replace = [&](const RemapAction &item, int from, int to) {
+        const auto path = titanTable + "." + item.key;
+        const auto *existing = updated.table.at_path(path).as_array();
+        if (!existing)
+          throw std::runtime_error("Start Titan once to create its default controller bindings.");
+        toml::array inputs = *existing;
+        bool replaced = false;
+        for (auto &entry : inputs) {
+          const auto value = entry.value_or(std::string{});
+          if (from >= 0 && value == titanButton(from, port)) {
+            *entry.as_string() = titanButton(to, port);
+            replaced = true;
+            break;
+          }
+        }
+        if (!replaced)
+          inputs.push_back(titanButton(to, port));
+        std::ostringstream literal;
+        literal << toml::toml_formatter(inputs);
+        updated.value = literal.str();
+        updated.draft = updated.change({titanTable, item.key, "array", "", {}});
+        updated.table = toml::parse(updated.draft);
+      };
+      replace(action, previous, button);
+      if (swap)
+        replace(*swap, button, previous);
+      writeConfig(updated.draft);
+    } else {
+      const int raw = hollyButton(pad, button);
+      if (raw < 0)
+        throw std::runtime_error("Holly does not expose this control as a digital button.");
+      const auto *source = hollyEntry(action.key);
+      const auto *other = swap ? hollyEntry(swap->key) : nullptr;
+      // A raw button already mapped to a non-editable action must not overwrite
+      // emulator hotkeys or any other device's mapping.
+      for (int i = 0;; ++i) {
+        const auto it = hollyEntries.find({"digital", "bind" + std::to_string(i)});
+        if (it == hollyEntries.end())
+          break;
+        if (&it->second != source && &it->second != other &&
+            it->second.value.compare(0, std::to_string(raw).size() + 1, std::to_string(raw) + ":") == 0)
+          throw std::runtime_error("This button is assigned to another Holly action.");
+      }
+      std::vector<std::pair<Entry, std::string>> changes;
+      if (source)
+        changes.emplace_back(*source, std::to_string(raw) + ":" + action.key);
+      else {
+        const auto heading = hollySource.find("[digital]");
+        if (heading == std::string::npos)
+          throw std::runtime_error("Create this controller's native Holly profile first.");
+        size_t index = 0;
+        while (hollyEntries.count({"digital", "bind" + std::to_string(index)}))
+          ++index;
+        const auto end = hollySource.find('\n', heading);
+        if (end == std::string::npos)
+          throw std::runtime_error("The Holly controller map is incomplete.");
+        changes.emplace_back(Entry{"", end + 1, end + 1},
+                             "bind" + std::to_string(index) + " = " + std::to_string(raw) + ":" + action.key + "\n");
+      }
+      if (other)
+        changes.emplace_back(*other, std::to_string(hollyButton(pad, previous)) + ":" + swap->key);
+      std::sort(changes.begin(), changes.end(), [](const auto &a, const auto &b) {
+        return a.first.start > b.first.start;
+      });
+      for (const auto &change : changes)
+        hollySource.replace(change.first.start, change.first.end - change.first.start, change.second);
+      writeMapping(hollyFile, hollyExists, hollyBase, hollySource);
+      editor.notice = "Binding saved. It applies on the next launch.";
+    }
+  }
+
+  static void writeMapping(const fs::path &file, bool existed, const std::string &base,
+                           const std::string &result) {
+    std::string disk;
+    const bool exists = fs::exists(file);
+    if (exists != existed || (exists && (!paths::readFile(file, disk) || disk != base)))
+      throw std::runtime_error("The controller profile changed on disk. Reopen the binding editor and try again.");
+    if (!paths::writeFileAtomic(file, result))
+      throw std::runtime_error("Could not save the controller profile.");
+  }
+
+  void writeConfig(const std::string &result) {
+    (void)toml::parse(result);
+    writeMapping(editor.file, editor.baseExists, editor.base, result);
+    editor.load(console);
+    editor.notice = "Binding saved. It applies on the next launch.";
+  }
+};
+
+static void buttonRemapping(const Console &console, Editor &editor) {
+  struct Capture {
+    std::unique_ptr<SDL_GameController, decltype(&SDL_GameControllerClose)> pad{nullptr, SDL_GameControllerClose};
+    int port = 0;
+    int action = 0;
+    int pressed = -1;
+    int captured = -1;
+    bool armed = false;
+    std::string error;
+  };
+  static std::map<std::string, Capture> captures;
+  auto &capture = captures[console.id];
+  ImGui::BeginDisabled(editor.dirty);
+  if (ImGui::Button("Remap buttons")) {
+    capture.pad.reset();
+    capture.error.clear();
+    capture.action = 0;
+    capture.pressed = capture.captured = -1;
+    capture.armed = false;
+    editor.load(console);
+    if (!SDL_WasInit(SDL_INIT_GAMECONTROLLER) && SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0)
+      capture.error = SDL_GetError();
+    ImGui::OpenPopup("Controller button remapping");
+  }
+  ImGui::EndDisabled();
+
+  if (!ImGui::BeginPopupModal("Controller button remapping", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    return;
+  ImGui::SetNextItemWidth(desk::px(280));
+  if (capture.pad && !SDL_GameControllerGetAttached(capture.pad.get())) {
+    capture.pad.reset();
+    capture.captured = capture.pressed = -1;
+  }
+  if (!capture.pad) {
+    int only = -1;
+    for (int i = 0; i < SDL_NumJoysticks(); ++i) {
+      if (!SDL_IsGameController(i))
+        continue;
+      if (only >= 0) {
+        only = -1;
+        break;
+      }
+      only = i;
+    }
+    if (only >= 0)
+      capture.pad.reset(SDL_GameControllerOpen(only));
+  }
+  const char *controllerName = capture.pad ? SDL_GameControllerName(capture.pad.get()) : nullptr;
+  if (ImGui::BeginCombo("Controller", controllerName ? controllerName : "Select a connected controller")) {
+    for (int i = 0; i < SDL_NumJoysticks(); ++i) {
+      if (!SDL_IsGameController(i))
+        continue;
+      ImGui::PushID(i);
+      if (ImGui::Selectable(SDL_GameControllerNameForIndex(i))) {
+        capture.pad.reset(SDL_GameControllerOpen(i));
+        capture.armed = false;
+        capture.captured = capture.pressed = -1;
+        capture.error = capture.pad ? "" : SDL_GetError();
+      }
+      ImGui::PopID();
+    }
+    ImGui::EndCombo();
+  }
+
+  if (capture.pad) {
+    if (console.id == "saturn" || console.id == "xbox") {
+      const int ports = console.id == "xbox" ? 4 : 2;
+      for (int port = 0; port < ports; ++port) {
+        if (port != 0)
+          ImGui::SameLine();
+        if (ImGui::RadioButton(("Port " + std::to_string(port + 1)).c_str(), capture.port == port)) {
+          capture.port = port;
+          capture.armed = false;
+          capture.captured = capture.pressed = -1;
+        }
+      }
+    }
+    const auto &actions = remapActions(console.id);
+    ImGui::SetNextItemWidth(desk::px(280));
+    if (ImGui::BeginCombo("Game button", actions[capture.action].label)) {
+      for (int i = 0; i < int(actions.size()); ++i)
+        if (ImGui::Selectable(actions[i].label, capture.action == i)) {
+          capture.action = i;
+          capture.armed = false;
+          capture.captured = capture.pressed = -1;
+        }
+      ImGui::EndCombo();
+    }
+    try {
+      // Use the native file as the source of truth, including what the
+      // emulator wrote during its last session.
+      ButtonMapping mapping(console, editor, capture.pad.get(), capture.port);
+      const auto &action = actions[capture.action];
+      const int current = mapping.current(action);
+      ImGui::Text("Current binding: %s", current >= 0 && current < buttonCount
+                  ? buttonNames[current] : "No standard button");
+      if (console.id == "dreamcast")
+        ImGui::TextDisabled("Per-game Holly mappings take precedence.");
+      constexpr int waitingForNeutral = -2;
+      if (ImGui::Button("Capture button")) {
+        capture.armed = true;
+        capture.captured = -1;
+        capture.pressed = waitingForNeutral;
+        capture.error.clear();
+      }
+      if (capture.armed) {
+        // Ignore the button used to activate Capture until all buttons are up.
+        int down = -1;
+        for (int i = 0; i < buttonCount; ++i)
+          if (SDL_GameControllerGetButton(capture.pad.get(), SDL_GameControllerButton(i))) {
+            down = i;
+            break;
+          }
+        if (capture.pressed == waitingForNeutral) {
+          if (down < 0)
+            capture.pressed = -1;
+        } else if (capture.pressed < 0 && down >= 0) {
+          if (down != SDL_CONTROLLER_BUTTON_BACK && down != SDL_CONTROLLER_BUTTON_GUIDE)
+            capture.pressed = down;
+        } else if (capture.pressed >= 0 &&
+                   !SDL_GameControllerGetButton(capture.pad.get(), SDL_GameControllerButton(capture.pressed))) {
+          capture.captured = capture.pressed;
+          capture.armed = false;
+        }
+        ImGui::TextUnformatted("Press and release a controller button.");
+      }
+      if (capture.captured >= 0) {
+        ImGui::Text("New binding: %s", buttonNames[capture.captured]);
+        if (ImGui::Button("Apply binding")) {
+          mapping.save(action, capture.captured);
+          capture.captured = -1;
+          capture.error.clear();
+        }
+      }
+    } catch (const std::exception &e) {
+      capture.error = e.what();
+    }
+  }
+  if (!capture.error.empty())
+    ImGui::TextWrapped("%s", capture.error.c_str());
+  else if (!editor.notice.empty())
+    ImGui::TextWrapped("%s", editor.notice.c_str());
+  if (ImGui::Button("Done") || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+    capture.armed = false;
+    capture.pad.reset();
+    ImGui::CloseCurrentPopup();
+  }
+  ImGui::EndPopup();
+}
+
+static void commonSettings(const Console &c, Editor &editor) {
+  const auto &profile = commonProfile(c.id);
+  auto value = [&](const Field &field) {
+    auto it = editor.pending.find(field.name());
+    return it == editor.pending.end() ? editor.current(field) : it->second;
+  };
+  auto edit = [&](const Field &field, std::string next) {
+    if (next == editor.current(field))
+      editor.pending.erase(field.name());
+    else
+      editor.pending[field.name()] = std::move(next);
+    editor.dirty = !editor.pending.empty();
+    editor.notice.clear();
+  };
+
+  ImGui::PushID("Common settings");
+  ImGui::BeginDisabled(editor.dirty && editor.pending.empty());
+  ImGui::SeparatorText("Video");
+  auto checkbox = [&](const Field &field, const char *label) {
+    const auto current = value(field);
+    bool enabled = current == "true" || current == "yes" || current == "on" || current == "1";
+    if (ImGui::Checkbox(label, &enabled))
+      edit(field, editor.tomlFormat ? (enabled ? "true" : "false")
+                                    : (enabled ? "yes" : "no"));
+  };
+  auto combo = [&](const CommonChoice &choice) {
+    const auto &field = choice.field;
+    const auto current = value(field);
+    const auto selected = std::find(field.choices.begin(), field.choices.end(), current);
+    const auto label = selected == field.choices.end() ? "Custom (" + current + ")"
+        : choice.labels[selected - field.choices.begin()];
+    ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x * .58f, desk::px(330)));
+    if (ImGui::BeginCombo(field.title.c_str(), label.c_str())) {
+      for (size_t i = 0; i < field.choices.size(); ++i) {
+        const bool active = field.choices[i] == current;
+        if (ImGui::Selectable(choice.labels[i].c_str(), active))
+          edit(field, field.choices[i]);
+        if (active)
+          ImGui::SetItemDefaultFocus();
+      }
+      ImGui::EndCombo();
+    }
+  };
+  checkbox(profile.fullscreen, "Start in fullscreen");
+  for (const auto &field : profile.video)
+    checkbox(field, field.title.c_str());
+
+  ImGui::SeparatorText("Audio");
+  const auto volumeText = value(profile.volume);
+  double volume = 0;
+  std::istringstream volumeInput(volumeText);
+  volumeInput.imbue(std::locale::classic());
+  if (!(volumeInput >> volume) || !std::isfinite(volume))
+    volume = 0;
+  int percent = int(std::lround(std::clamp(volume * 100 / profile.volumeScale, 0.0, 100.0)));
+  ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x * .58f, desk::px(330)));
+  if (ImGui::SliderInt(c.id == "xbox" ? "Volume limit" : "Volume", &percent, 0, 100, "%d%%")) {
+    if (profile.volumeScale == 100)
+      edit(profile.volume, std::to_string(percent));
+    else {
+      std::ostringstream out;
+      out.imbue(std::locale::classic());
+      out << std::fixed << std::setprecision(2) << percent / 100.0;
+      edit(profile.volume, out.str());
+    }
+  }
+
+  for (const auto &field : profile.audio)
+    checkbox(field, field.title.c_str());
+  for (const auto &choice : profile.audioChoices)
+    combo(choice);
+
+  ImGui::SeparatorText(c.id == "xbox" ? "Controller models" : "Controller ports");
+  for (const auto &port : profile.ports)
+    combo(port);
+  buttonRemapping(c, editor);
+
+  ImGui::BeginDisabled(editor.pending.empty());
+  if (ImGui::Button("Save changes"))
+    editor.save(c);
+  ImGui::SameLine();
+  if (ImGui::Button("Discard changes")) {
+    editor.pending.clear();
+    editor.dirty = false;
+    editor.notice.clear();
+    editor.load(c);
+  }
+  ImGui::EndDisabled();
+  ImGui::EndDisabled();
+  if (!editor.notice.empty())
+    ImGui::TextWrapped("%s", editor.notice.c_str());
+  ImGui::PopID();
+}
+
 static void xboxAbout(const Console& console, const Editor& editor) {
   static std::string version, system, session;
   static int frame = -2;
@@ -456,7 +1141,7 @@ static void xboxPages(const Console& console, Editor& e, App* app, size_t index)
 } // namespace
 
 void emulatorSettings(const Console &c, App* app, size_t index) {
-  if (c.id != "xbox" && c.id != "dreamcast")
+  if (c.id != "xbox" && c.id != "dreamcast" && c.id != "saturn")
     return;
   if (!ImGui::CollapsingHeader("Emulator configuration",
                                ImGuiTreeNodeFlags_DefaultOpen))
@@ -469,6 +1154,11 @@ void emulatorSettings(const Console &c, App* app, size_t index) {
   e.frame = frame;
   if (!e.error.empty())
     ImGui::TextWrapped("%s", e.error.c_str());
+  if (e.loaded && !e.raw) {
+    commonSettings(c, e);
+    if (!ImGui::CollapsingHeader("Advanced configuration"))
+      return;
+  }
   if (e.loaded && e.xbox && !e.raw) {
     xboxPages(c,e,app,index);
     return;
@@ -493,7 +1183,7 @@ void emulatorSettings(const Console &c, App* app, size_t index) {
                        e.value == "1" || e.value == "on";
         if (ImGui::Checkbox("Enabled", &enabled)) {
           e.value =
-              e.xbox ? (enabled ? "true" : "false") : (enabled ? "yes" : "no");
+              e.tomlFormat ? (enabled ? "true" : "false") : (enabled ? "yes" : "no");
           e.dirty = true;
         }
       } else if (!f.choices.empty()) {
@@ -533,6 +1223,7 @@ void emulatorSettings(const Console &c, App* app, size_t index) {
   }
   if (ImGui::Button(e.dirty ? "Discard edits and reload" : "Reload settings")) {
     e.dirty = false;
+    e.pending.clear();
     e.notice.clear();
     e.load(c);
   }

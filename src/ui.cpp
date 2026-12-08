@@ -228,8 +228,9 @@ static void settings(App& app)
 			emulatorSettings(v.console, &app, i);
 			ImGui::EndDisabled();
 #ifdef _WIN32
+			ImGui::SeparatorText("Controllers and emulator-specific settings");
 			ImGui::BeginDisabled(!canPlay(app, v));
-			if (ImGui::Button(("All " + v.console.emulator + " settings and controller bindings").c_str()))
+			if (ImGui::Button(("Open " + v.console.emulator + " settings").c_str()))
 				app.play(i, nullptr, true);
 			ImGui::EndDisabled();
 #endif
