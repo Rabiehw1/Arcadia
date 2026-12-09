@@ -1,0 +1,24 @@
+name: Arcadia Phase 6 Windows validation
+on:
+  push:
+    branches:
+      - codex/arcadia-phase6-windows-validation
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Build Arcadia on Windows
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=artifact -DARCADIA_VERSION=0.1.0-phase6-dev
+          cmake --build build --target install
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arcadia-phase6-windows
+          path: artifact/
+          if-no-files-found: error
