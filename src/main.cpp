@@ -31,6 +31,8 @@ int main(int argc, char *argv[])
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Arcadia", SDL_GetError(), nullptr);
 		return 1;
 	}
+	if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0)
+		SDL_LogWarn(SDL_LOG_CATEGORY_INPUT, "Unable to initialize controllers: %s", SDL_GetError());
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
