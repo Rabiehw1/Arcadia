@@ -253,10 +253,12 @@ static void beginPane(const char* id, ImVec2 size, float side, float top)
 	ImGui::PopStyleVar();
 }
 
-void drawUi(App& app)
+void drawUi(App& app, bool returnedToLibrary)
 {
 	pruneThumbnails();
 	static LibraryBrowser browser;
+	if (returnedToLibrary && browser.page() != Page::Settings)
+		browser.restoreGameFocus();
 	auto* vp = ImGui::GetMainViewport();
 	ImGui::SetNextWindowPos(vp->WorkPos);
 	ImGui::SetNextWindowSize(vp->WorkSize);

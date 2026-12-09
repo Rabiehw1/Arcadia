@@ -11,6 +11,7 @@ class LibraryBrowser
 	Page page() const { return page_; }
 	size_t console() const { return console_; }
 	void catalog(App& app);
+	void restoreGameFocus() { focusGame_ = true; }
 	void inspector(App& app);
 
   private:
@@ -31,7 +32,7 @@ class LibraryBrowser
 	Page page_ = Page::Library;
 	size_t console_ = 0;
 	char query_[192]{};
-	bool dirty_ = true, scroll_ = false, initialized_ = false;
+	bool dirty_ = true, scroll_ = false, initialized_ = false, focusGame_ = false;
 	int sort_ = 0;
 	unsigned revision_ = ~0u;
 	size_t total_ = 0, index_ = 0;

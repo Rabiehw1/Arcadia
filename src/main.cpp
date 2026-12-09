@@ -102,6 +102,7 @@ int main(int argc, char *argv[])
 				break;
 		}
 		const bool playing = app.emulatorRunning() && !app.editingEmulator();
+		const bool returnedToLibrary = wasRunning && !playing;
 		if (playing != wasRunning)
 		{
 			wasRunning = playing;
@@ -123,7 +124,7 @@ int main(int argc, char *argv[])
 		if (app.editingEmulator())
 			settingsHost.draw(app, window);
 		else
-			drawUi(app);
+			drawUi(app, returnedToLibrary);
 		ImGui::Render();
 		int w, h;
 		SDL_GL_GetDrawableSize(window, &w, &h);

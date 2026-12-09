@@ -89,7 +89,7 @@ private:
 	void post(std::function<void()> fn);
 	void setMessage(const std::string& m);
 	void refreshInstall(size_t index);
-	SessionResult readSession(size_t index, bool processEnded);
+	SessionResult readSession(size_t index, unsigned long expectedPid = 0);
 
 	std::vector<ConsoleView> consoles_;
 	std::vector<std::string> loadErrors_;
@@ -106,6 +106,7 @@ private:
 	std::vector<std::function<void()>> posted_;
 
 	Process process_;
+	std::string previousSessionRecord_;
 	int running_ = -1;
 	bool settingsSession_ = false;
 };

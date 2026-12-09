@@ -33,7 +33,7 @@ void App::init()
 	{
 		refreshInstall(i);
 		rescan(i);
-		consoles_[i].lastSession = readSession(i, true);
+		consoles_[i].lastSession = readSession(i);
 	}
 	// Check every console for updates in one background job.
 	runJob([this] {
@@ -99,6 +99,39 @@ void App::runJob(std::function<void()> job)
 	});
 }
 
+static SessionResult finishSession(SessionResult report, int exitCode)
+{
+	// The emulator may record a startup failure and still exit with code zero.
+	if (report.state == "failed" || report.state == "crashed")
+		return report;
+	if (exitCode == 0 && report.state == "exited")
+		return report;
+
+	const bool incomplete = report.state == "running";
+	report.known = true;
+	if (exitCode == 0)
+	{
+		report.state = "exited";
+		report.summary = incomplete ? "closed without a final session report" : "closed normally";
+		return report;
+	}
+
+	std::string code = std::to_string(exitCode);
+	bool crashed = false;
+#ifdef _WIN32
+	if (exitCode < 0)
+	{
+		char hex[11];
+		std::snprintf(hex, sizeof(hex), "0x%08X", static_cast<unsigned int>(exitCode));
+		code = hex;
+		crashed = true;
+	}
+#endif
+	report.state = crashed ? "crashed" : "failed";
+	report.summary = crashed ? "crashed (Windows status " + code + ")" : "exited with code " + code;
+	return report;
+}
+
 void App::poll()
 {
 	std::vector<std::function<void()>> todo;
@@ -109,14 +142,19 @@ void App::poll()
 	for (auto& fn : todo)
 		fn();
 
-	if (running_ >= 0 && !process_.running())
+	if (running_ >= 0)
 	{
-		size_t i = (size_t)running_;
+		const unsigned long pid = process_.id();
+		if (process_.running())
+			return;
+		const auto index = static_cast<size_t>(running_);
+		ConsoleView& v = consoles_[index];
 		running_ = -1;
 		settingsSession_ = false;
-		consoles_[i].lastSession = readSession(i, true);
-		const auto& v = consoles_[i];
-		setMessage(v.console.emulator + (v.lastSession.known ? ": " + v.lastSession.summary : " closed."));
+		v.lastSession = finishSession(readSession(index, pid),
+		                             process_.exitCode());
+		previousSessionRecord_.clear();
+		setMessage(v.console.emulator + ": " + v.lastSession.summary);
 	}
 }
 
@@ -336,6 +374,8 @@ void App::play(size_t index, const Game *game, bool settings)
 	if (game)
 		for (const auto& a : v.console.gameArgs)
 			args.push_back(expandArg(a, vars));
+	previousSessionRecord_.clear();
+	paths::readFile(logs / "last-session.json", previousSessionRecord_);
 	std::string error;
 	if (!process_.start(exe, args, dir, error))
 	{
@@ -351,15 +391,21 @@ void App::play(size_t index, const Game *game, bool settings)
 	setMessage(v.console.emulator + " is running" + (game ? ": " + game->title : std::string()));
 }
 
-SessionResult App::readSession(size_t index, bool processEnded)
+SessionResult App::readSession(size_t index, unsigned long expectedPid)
 {
 	SessionResult s;
 	fs::path f = paths::consoleRoot(consoles_[index].console.id) / "logs" / "last-session.json";
 	std::string text;
 	if (!paths::readFile(f, text))
 		return s;
+	if (expectedPid && text == previousSessionRecord_)
+		return s;
 	try {
 		json j = json::parse(text);
+		if (expectedPid &&
+			(!j.contains("pid") || !j["pid"].is_number_integer() ||
+			 j["pid"].get<int64_t>() != static_cast<int64_t>(expectedPid)))
+			return s;
 		s.known = true;
 		s.state = j.value("state", std::string());
 		s.detail = j.value("detail", std::string());
@@ -369,7 +415,7 @@ SessionResult App::readSession(size_t index, bool processEnded)
 	} catch (...) {
 		return SessionResult();
 	}
-	if (s.state == "running" && processEnded)
+	if (s.state == "running")
 		s.summary = "the last run ended without recording why (it may have crashed)";
 	else if (s.state == "exited")
 		s.summary = "the last run ended normally";

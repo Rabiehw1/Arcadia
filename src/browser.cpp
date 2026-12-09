@@ -248,6 +248,8 @@ void LibraryBrowser::list(App& app)
 	}
 	ImGuiListClipper clip;
 	clip.Begin(static_cast<int>(entries_.size()), row);
+	if (focusGame_)
+		clip.IncludeItemByIndex(static_cast<int>(index_));
 	while (clip.Step())
 		for (int n = clip.DisplayStart; n < clip.DisplayEnd; ++n) {
 			auto& e = entries_[n];
@@ -255,6 +257,11 @@ void LibraryBrowser::list(App& app)
 			auto& game = system.games[e.game];
 			auto a = ImGui::GetCursorScreenPos();
 			ImGui::PushID(n);
+			if (focusGame_ && static_cast<size_t>(n) == index_)
+			{
+				ImGui::SetKeyboardFocusHere();
+				focusGame_ = false;
+			}
 			bool pressed =
 				ImGui::InvisibleButton("Select game", ImVec2(width, row), ImGuiButtonFlags_EnableNav);
 			bool hover = ImGui::IsItemHovered();
@@ -310,6 +317,8 @@ void LibraryBrowser::grid(App& app)
 	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(gutter, gutter));
 	ImGuiListClipper clip;
 	clip.Begin((static_cast<int>(entries_.size()) + cols - 1) / cols, h + gutter);
+	if (focusGame_)
+		clip.IncludeItemByIndex(static_cast<int>(index_ / cols));
 	while (clip.Step())
 		for (int r = clip.DisplayStart; r < clip.DisplayEnd; ++r) {
 			for (int col = 0; col < cols; ++col) {
@@ -322,6 +331,11 @@ void LibraryBrowser::grid(App& app)
 				const auto& v = app.consoles()[e.console];
 				auto a = ImGui::GetCursorScreenPos();
 				ImGui::PushID(static_cast<int>(i));
+				if (focusGame_ && i == index_)
+				{
+					ImGui::SetKeyboardFocusHere();
+					focusGame_ = false;
+				}
 				bool pressed = ImGui::InvisibleButton("Select cover", ImVec2(w, h), ImGuiButtonFlags_EnableNav);
 				bool hover = ImGui::IsItemHovered(), launch = hover && ImGui::IsMouseDoubleClicked(0);
 				if (pressed || launch)
@@ -378,6 +392,7 @@ void LibraryBrowser::catalog(App& app)
 	if (dirty_)
 		rebuild(app);
 	if (entries_.empty()) {
+		focusGame_ = false;
 		if (*query_)
 			ImGui::TextWrapped("No games match your search.");
 		else if (page_ == Page::Bookmarks)

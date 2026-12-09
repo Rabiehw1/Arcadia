@@ -236,7 +236,15 @@ bool installRelease(const Console& c, const Release& r, const InstallProgress& p
 	fs::path dir = installDir(c, fresh);
 	std::error_code ec;
 	fs::create_directories(stage, ec);
-	auto cleanup = [&] { fs::remove_all(stage, ec); };
+	if (ec)
+	{
+		error = "creating the staging directory failed: " + ec.message();
+		return false;
+	}
+	auto cleanup = [&] {
+		std::error_code cleanupError;
+		fs::remove_all(stage, cleanupError);
+	};
 
     if (!downloadPackage(c,r,stage,progress,cancel,error)) {
         cleanup();
@@ -268,9 +276,15 @@ bool installRelease(const Console& c, const Release& r, const InstallProgress& p
 bool rollBack(const Console& c, std::string& error)
 {
 	InstallState state = loadState(c);
-	if (!state.previous || !fs::is_directory(installDir(c, *state.previous)))
+	std::error_code ec;
+	if (!state.previous || !fs::is_regular_file(installDir(c, *state.previous) / paths::fromUtf8(c.exe), ec))
 	{
-		error = "there is no previous version to go back to";
+		error = "the previous version does not have a usable " + c.exe;
+		return false;
+	}
+	if (needsMissingAvx2(c, *state.previous))
+	{
+		error = "the previous version requires AVX2";
 		return false;
 	}
 	std::swap(state.current, state.previous);
