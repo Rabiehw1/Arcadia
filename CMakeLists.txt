@@ -101,3 +101,10 @@ add_custom_command(TARGET arcadia POST_BUILD
 install(TARGETS arcadia RUNTIME DESTINATION .)
 install(DIRECTORY consoles assets DESTINATION .)
 install(FILES LICENSE DESTINATION . RENAME LICENSE.txt)
+
+add_executable(phase6-install-check
+    validation/phase6-install-check.cpp
+    src/install.cpp src/paths.cpp src/process.cpp src/sha256.cpp src/cpu.cpp)
+target_include_directories(phase6-install-check PRIVATE src)
+target_compile_definitions(phase6-install-check PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(phase6-install-check PRIVATE nlohmann_json::nlohmann_json miniz shell32 ole32)

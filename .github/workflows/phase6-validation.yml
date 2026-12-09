@@ -17,6 +17,8 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=artifact -DARCADIA_VERSION=0.1.0-phase6-dev
           cmake --build build --target install
+      - name: Verify managed update and rollback
+        run: .\build\phase6-install-check.exe
       - uses: actions/upload-artifact@v4
         with:
           name: arcadia-phase6-windows
