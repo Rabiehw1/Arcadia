@@ -1,0 +1,715 @@
+[
+ {
+  "section": "Video-Reality",
+  "key": "Fullscreen",
+  "kind": "bool",
+  "default": false,
+  "choices": [],
+  "title": "Start in fullscreen",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "VSync",
+  "kind": "bool",
+  "default": true,
+  "choices": [],
+  "title": "Vertical sync",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "Upscale",
+  "kind": "enum",
+  "default": "1",
+  "choices": [
+   "1",
+   "2",
+   "4",
+   "8"
+  ],
+  "title": "Internal resolution (times the console's)",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "VIFilters",
+  "kind": "bool",
+  "default": true,
+  "choices": [],
+  "title": "Console video filters (anti-aliasing, dither filter)",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "CropOverscan",
+  "kind": "bool",
+  "default": false,
+  "choices": [],
+  "title": "Crop the black overscan border",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "WindowWidth",
+  "kind": "integer",
+  "default": 960,
+  "choices": [],
+  "title": "Window width",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "WindowHeight",
+  "kind": "integer",
+  "default": 720,
+  "choices": [],
+  "title": "Window height",
+  "group": ""
+ },
+ {
+  "section": "Audio-Reality",
+  "key": "Volume",
+  "kind": "integer",
+  "default": 80,
+  "choices": [],
+  "title": "Volume (0-100)",
+  "group": ""
+ },
+ {
+  "section": "Audio-Reality",
+  "key": "Mute",
+  "kind": "bool",
+  "default": false,
+  "choices": [],
+  "title": "Start muted",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality",
+  "key": "Deadzone",
+  "kind": "float",
+  "default": 0.15,
+  "choices": [],
+  "title": "Analog stick deadzone (0-0.5)",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality",
+  "key": "Port1",
+  "kind": "enum",
+  "default": "auto",
+  "choices": [
+   "auto",
+   "controller-pak",
+   "rumble-pak",
+   "no-pak",
+   "disconnected"
+  ],
+  "title": "Port 1",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality",
+  "key": "Port2",
+  "kind": "enum",
+  "default": "auto",
+  "choices": [
+   "auto",
+   "controller-pak",
+   "rumble-pak",
+   "no-pak",
+   "disconnected"
+  ],
+  "title": "Port 2",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality",
+  "key": "Port3",
+  "kind": "enum",
+  "default": "auto",
+  "choices": [
+   "auto",
+   "controller-pak",
+   "rumble-pak",
+   "no-pak",
+   "disconnected"
+  ],
+  "title": "Port 3",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality",
+  "key": "Port4",
+  "kind": "enum",
+  "default": "auto",
+  "choices": [
+   "auto",
+   "controller-pak",
+   "rumble-pak",
+   "no-pak",
+   "disconnected"
+  ],
+  "title": "Port 4",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port1",
+  "key": "A",
+  "kind": "string",
+  "default": "a",
+  "choices": [],
+  "title": "Port 1 N64 A",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port1",
+  "key": "B",
+  "kind": "string",
+  "default": "x",
+  "choices": [],
+  "title": "Port 1 N64 B",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port1",
+  "key": "Z",
+  "kind": "string",
+  "default": "lefttrigger",
+  "choices": [],
+  "title": "Port 1 N64 Z",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port1",
+  "key": "Start",
+  "kind": "string",
+  "default": "start",
+  "choices": [],
+  "title": "Port 1 N64 Start",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port1",
+  "key": "L",
+  "kind": "string",
+  "default": "leftshoulder",
+  "choices": [],
+  "title": "Port 1 N64 L",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port1",
+  "key": "R",
+  "kind": "string",
+  "default": "rightshoulder",
+  "choices": [],
+  "title": "Port 1 N64 R",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port1",
+  "key": "DUp",
+  "kind": "string",
+  "default": "dpup",
+  "choices": [],
+  "title": "Port 1 N64 DUp",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port1",
+  "key": "DDown",
+  "kind": "string",
+  "default": "dpdown",
+  "choices": [],
+  "title": "Port 1 N64 DDown",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port1",
+  "key": "DLeft",
+  "kind": "string",
+  "default": "dpleft",
+  "choices": [],
+  "title": "Port 1 N64 DLeft",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port1",
+  "key": "DRight",
+  "kind": "string",
+  "default": "dpright",
+  "choices": [],
+  "title": "Port 1 N64 DRight",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port1",
+  "key": "CUp",
+  "kind": "string",
+  "default": "y",
+  "choices": [],
+  "title": "Port 1 N64 CUp",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port1",
+  "key": "CDown",
+  "kind": "string",
+  "default": "none",
+  "choices": [],
+  "title": "Port 1 N64 CDown",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port1",
+  "key": "CLeft",
+  "kind": "string",
+  "default": "none",
+  "choices": [],
+  "title": "Port 1 N64 CLeft",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port1",
+  "key": "CRight",
+  "kind": "string",
+  "default": "none",
+  "choices": [],
+  "title": "Port 1 N64 CRight",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port2",
+  "key": "A",
+  "kind": "string",
+  "default": "a",
+  "choices": [],
+  "title": "Port 2 N64 A",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port2",
+  "key": "B",
+  "kind": "string",
+  "default": "x",
+  "choices": [],
+  "title": "Port 2 N64 B",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port2",
+  "key": "Z",
+  "kind": "string",
+  "default": "lefttrigger",
+  "choices": [],
+  "title": "Port 2 N64 Z",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port2",
+  "key": "Start",
+  "kind": "string",
+  "default": "start",
+  "choices": [],
+  "title": "Port 2 N64 Start",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port2",
+  "key": "L",
+  "kind": "string",
+  "default": "leftshoulder",
+  "choices": [],
+  "title": "Port 2 N64 L",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port2",
+  "key": "R",
+  "kind": "string",
+  "default": "rightshoulder",
+  "choices": [],
+  "title": "Port 2 N64 R",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port2",
+  "key": "DUp",
+  "kind": "string",
+  "default": "dpup",
+  "choices": [],
+  "title": "Port 2 N64 DUp",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port2",
+  "key": "DDown",
+  "kind": "string",
+  "default": "dpdown",
+  "choices": [],
+  "title": "Port 2 N64 DDown",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port2",
+  "key": "DLeft",
+  "kind": "string",
+  "default": "dpleft",
+  "choices": [],
+  "title": "Port 2 N64 DLeft",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port2",
+  "key": "DRight",
+  "kind": "string",
+  "default": "dpright",
+  "choices": [],
+  "title": "Port 2 N64 DRight",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port2",
+  "key": "CUp",
+  "kind": "string",
+  "default": "y",
+  "choices": [],
+  "title": "Port 2 N64 CUp",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port2",
+  "key": "CDown",
+  "kind": "string",
+  "default": "none",
+  "choices": [],
+  "title": "Port 2 N64 CDown",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port2",
+  "key": "CLeft",
+  "kind": "string",
+  "default": "none",
+  "choices": [],
+  "title": "Port 2 N64 CLeft",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port2",
+  "key": "CRight",
+  "kind": "string",
+  "default": "none",
+  "choices": [],
+  "title": "Port 2 N64 CRight",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port3",
+  "key": "A",
+  "kind": "string",
+  "default": "a",
+  "choices": [],
+  "title": "Port 3 N64 A",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port3",
+  "key": "B",
+  "kind": "string",
+  "default": "x",
+  "choices": [],
+  "title": "Port 3 N64 B",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port3",
+  "key": "Z",
+  "kind": "string",
+  "default": "lefttrigger",
+  "choices": [],
+  "title": "Port 3 N64 Z",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port3",
+  "key": "Start",
+  "kind": "string",
+  "default": "start",
+  "choices": [],
+  "title": "Port 3 N64 Start",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port3",
+  "key": "L",
+  "kind": "string",
+  "default": "leftshoulder",
+  "choices": [],
+  "title": "Port 3 N64 L",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port3",
+  "key": "R",
+  "kind": "string",
+  "default": "rightshoulder",
+  "choices": [],
+  "title": "Port 3 N64 R",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port3",
+  "key": "DUp",
+  "kind": "string",
+  "default": "dpup",
+  "choices": [],
+  "title": "Port 3 N64 DUp",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port3",
+  "key": "DDown",
+  "kind": "string",
+  "default": "dpdown",
+  "choices": [],
+  "title": "Port 3 N64 DDown",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port3",
+  "key": "DLeft",
+  "kind": "string",
+  "default": "dpleft",
+  "choices": [],
+  "title": "Port 3 N64 DLeft",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port3",
+  "key": "DRight",
+  "kind": "string",
+  "default": "dpright",
+  "choices": [],
+  "title": "Port 3 N64 DRight",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port3",
+  "key": "CUp",
+  "kind": "string",
+  "default": "y",
+  "choices": [],
+  "title": "Port 3 N64 CUp",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port3",
+  "key": "CDown",
+  "kind": "string",
+  "default": "none",
+  "choices": [],
+  "title": "Port 3 N64 CDown",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port3",
+  "key": "CLeft",
+  "kind": "string",
+  "default": "none",
+  "choices": [],
+  "title": "Port 3 N64 CLeft",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port3",
+  "key": "CRight",
+  "kind": "string",
+  "default": "none",
+  "choices": [],
+  "title": "Port 3 N64 CRight",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port4",
+  "key": "A",
+  "kind": "string",
+  "default": "a",
+  "choices": [],
+  "title": "Port 4 N64 A",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port4",
+  "key": "B",
+  "kind": "string",
+  "default": "x",
+  "choices": [],
+  "title": "Port 4 N64 B",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port4",
+  "key": "Z",
+  "kind": "string",
+  "default": "lefttrigger",
+  "choices": [],
+  "title": "Port 4 N64 Z",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port4",
+  "key": "Start",
+  "kind": "string",
+  "default": "start",
+  "choices": [],
+  "title": "Port 4 N64 Start",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port4",
+  "key": "L",
+  "kind": "string",
+  "default": "leftshoulder",
+  "choices": [],
+  "title": "Port 4 N64 L",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port4",
+  "key": "R",
+  "kind": "string",
+  "default": "rightshoulder",
+  "choices": [],
+  "title": "Port 4 N64 R",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port4",
+  "key": "DUp",
+  "kind": "string",
+  "default": "dpup",
+  "choices": [],
+  "title": "Port 4 N64 DUp",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port4",
+  "key": "DDown",
+  "kind": "string",
+  "default": "dpdown",
+  "choices": [],
+  "title": "Port 4 N64 DDown",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port4",
+  "key": "DLeft",
+  "kind": "string",
+  "default": "dpleft",
+  "choices": [],
+  "title": "Port 4 N64 DLeft",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port4",
+  "key": "DRight",
+  "kind": "string",
+  "default": "dpright",
+  "choices": [],
+  "title": "Port 4 N64 DRight",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port4",
+  "key": "CUp",
+  "kind": "string",
+  "default": "y",
+  "choices": [],
+  "title": "Port 4 N64 CUp",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port4",
+  "key": "CDown",
+  "kind": "string",
+  "default": "none",
+  "choices": [],
+  "title": "Port 4 N64 CDown",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port4",
+  "key": "CLeft",
+  "kind": "string",
+  "default": "none",
+  "choices": [],
+  "title": "Port 4 N64 CLeft",
+  "group": ""
+ },
+ {
+  "section": "Input-Reality-Port4",
+  "key": "CRight",
+  "kind": "string",
+  "default": "none",
+  "choices": [],
+  "title": "Port 4 N64 CRight",
+  "group": ""
+ },
+ {
+  "section": "Core",
+  "key": "R4300Emulator",
+  "kind": "integer",
+  "default": 2,
+  "choices": [],
+  "title": "CPU emulation: 0 interpreter, 1 cached interpreter, 2 dynamic recompiler",
+  "group": ""
+ },
+ {
+  "section": "Core",
+  "key": "CountPerOp",
+  "kind": "integer",
+  "default": 0,
+  "choices": [],
+  "title": "CPU cycles per instruction (0 = from the game database)",
+  "group": ""
+ },
+ {
+  "section": "Core",
+  "key": "SiDmaDuration",
+  "kind": "integer",
+  "default": -1,
+  "choices": [],
+  "title": "SI DMA duration (-1 = default)",
+  "group": ""
+ },
+ {
+  "section": "Core",
+  "key": "DisableExtraMem",
+  "kind": "bool",
+  "default": false,
+  "choices": [],
+  "title": "Disable the Expansion Pak (4 MB only)",
+  "group": ""
+ },
+ {
+  "section": "Core",
+  "key": "AutoStateSlotIncrement",
+  "kind": "bool",
+  "default": false,
+  "choices": [],
+  "title": "Move to the next state slot after saving",
+  "group": ""
+ },
+ {
+  "section": "Core",
+  "key": "CurrentStateSlot",
+  "kind": "integer",
+  "default": 0,
+  "choices": [],
+  "title": "Save state slot (0-9)",
+  "group": ""
+ }
+]

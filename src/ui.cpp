@@ -227,18 +227,25 @@ static void settings(App& app)
 			ImGui::BeginDisabled(app.emulatorRunning());
 			emulatorSettings(v.console, &app, i);
 			ImGui::EndDisabled();
+			// Reality has no settings window of its own: all of it is edited here,
+			// and it has nothing to show without a game.
+			const bool settingsInArcadia = v.console.id == "n64";
 #ifdef _WIN32
-			ImGui::SeparatorText("Controllers and emulator-specific settings");
-			ImGui::BeginDisabled(!canPlay(app, v));
-			if (ImGui::Button(("Open " + v.console.emulator + " settings").c_str()))
-				app.play(i, nullptr, true);
-			ImGui::EndDisabled();
+			if (!settingsInArcadia) {
+				ImGui::SeparatorText("Controllers and emulator-specific settings");
+				ImGui::BeginDisabled(!canPlay(app, v));
+				if (ImGui::Button(("Open " + v.console.emulator + " settings").c_str()))
+					app.play(i, nullptr, true);
+				ImGui::EndDisabled();
+			}
 #endif
 			foldersPanel(app, i);
-			ImGui::BeginDisabled(!canPlay(app, v));
-			if (ImGui::Button("Start without a game"))
-				app.play(i, nullptr);
-			ImGui::EndDisabled();
+			if (!settingsInArcadia) {
+				ImGui::BeginDisabled(!canPlay(app, v));
+				if (ImGui::Button("Start without a game"))
+					app.play(i, nullptr);
+				ImGui::EndDisabled();
+			}
 			ImGui::PopID();
 			ImGui::EndTabItem();
 		}

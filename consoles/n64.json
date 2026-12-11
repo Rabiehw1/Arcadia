@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "n64",
+  "name": "Nintendo 64",
+  "emulator": "Reality",
+  "description": "Nintendo 64, with Reality (Mupen64Plus core, ParaLLEl-RDP graphics).",
+  "thumbnails": "Nintendo - Nintendo 64",
+  "repo": "Rabiehw1/Reality",
+  "package": "windows-x86_64",
+  "exe": "reality.exe",
+  "extensions": [
+    ".z64",
+    ".n64",
+    ".v64"
+  ],
+  "args": [
+    "-config_path",
+    "{data}",
+    "-logs_path",
+    "{logs}"
+  ],
+  "game_args": [
+    "{game}"
+  ]
+}

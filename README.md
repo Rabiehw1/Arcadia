@@ -9,6 +9,9 @@ Arcadia at your games and press Play.
 | Xbox      | Coppermine | [Rabiehw1/Original-Xbox](https://github.com/Rabiehw1/Original-Xbox) |
 | Dreamcast | Holly      | [Rabiehw1/Holly](https://github.com/Rabiehw1/Holly) |
 | Saturn    | Titan      | [Rabiehw1/Titan](https://github.com/Rabiehw1/Titan) |
+| Nintendo 64 | Reality  | [Rabiehw1/Reality](https://github.com/Rabiehw1/Reality) |
+
+Reality needs no BIOS or firmware files: the N64 boots from code on each cartridge. It plays `.z64`, `.n64` and `.v64` games. Its settings cover full screen, vertical sync, internal resolution, the console's video filters, volume, the pak in each of the four controller ports (chosen per game by default, so games with rumble get a Rumble Pak), and button remapping, including the triggers. On a controller, Back + Start returns to Arcadia and Back + LB / RB saves or loads a state.
 
 Titan's clean-room Saturn firmware is still being written. Until it is ready, Titan installs and starts, but it needs a Saturn IPL (BIOS) ROM to boot games.
 

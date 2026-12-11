@@ -77,10 +77,12 @@ jobs:
         test -f artifact/consoles/xbox.json
         test -f artifact/consoles/dreamcast.json
         test -f artifact/consoles/saturn.json
+        test -f artifact/consoles/n64.json
         test -s artifact/assets/interface.bmp
         test -s artifact/assets/game-catalog.json
         test -s artifact/assets/xbox-settings.json
         test -s artifact/assets/dreamcast-settings.json
+        test -s artifact/assets/n64-settings.json
         test -s artifact/assets/thumbnail-placeholder.png
         test -s artifact/assets/detail-placeholder.png
         grep -a -q "Arcadia/${{ needs.tag.outputs.version }}" artifact/arcadia.exe

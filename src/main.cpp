@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Arcadia: one Windows app for the Coppermine (Xbox) and Holly (Dreamcast)
-// emulators. SDL2 window, OpenGL 3 context, Dear ImGui interface.
+// Arcadia: one Windows app for the Coppermine (Xbox), Holly (Dreamcast),
+// Titan (Saturn) and Reality (Nintendo 64) emulators. SDL2 window, OpenGL 3 context, Dear ImGui interface.
 #include "app.h"
 #include "ui.h"
 #include "desk.h"
