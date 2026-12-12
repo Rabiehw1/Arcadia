@@ -68,6 +68,132 @@
   "group": ""
  },
  {
+  "section": "Video-Reality",
+  "key": "VIAntiAliasing",
+  "kind": "bool",
+  "default": true,
+  "choices": [],
+  "title": "Anti-aliasing (console video filter)",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "VIDitherFilter",
+  "kind": "bool",
+  "default": true,
+  "choices": [],
+  "title": "Dither filter (console video filter)",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "VIDivotFilter",
+  "kind": "bool",
+  "default": true,
+  "choices": [],
+  "title": "Divot filter (console video filter)",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "VIGammaDither",
+  "kind": "bool",
+  "default": true,
+  "choices": [],
+  "title": "Gamma dither (console video filter)",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "VIScale",
+  "kind": "bool",
+  "default": true,
+  "choices": [],
+  "title": "Video interface scaling",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "VISerrate",
+  "kind": "bool",
+  "default": true,
+  "choices": [],
+  "title": "Interlaced output",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "DownscaleSteps",
+  "kind": "integer",
+  "default": 0,
+  "choices": [],
+  "title": "Downscale steps (0-3)",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "UpscaleDeinterlacing",
+  "kind": "bool",
+  "default": true,
+  "choices": [],
+  "title": "Upscale deinterlacing",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "PersistFrameOnInvalidInput",
+  "kind": "bool",
+  "default": true,
+  "choices": [],
+  "title": "Keep the picture on invalid video modes",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "NativeTextureLOD",
+  "kind": "bool",
+  "default": false,
+  "choices": [],
+  "title": "Native texture LOD when upscaling",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "NativeResolutionTexRect",
+  "kind": "bool",
+  "default": true,
+  "choices": [],
+  "title": "Native-resolution 2D rectangles when upscaling",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "SuperSampledReadback",
+  "kind": "bool",
+  "default": false,
+  "choices": [],
+  "title": "Super-sampled readback when upscaling",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "SuperSampledDither",
+  "kind": "bool",
+  "default": true,
+  "choices": [],
+  "title": "Super-sampled dither when upscaling",
+  "group": ""
+ },
+ {
+  "section": "Video-Reality",
+  "key": "SynchronousRDP",
+  "kind": "bool",
+  "default": true,
+  "choices": [],
+  "title": "Synchronous graphics chip (accurate)",
+  "group": ""
+ },
+ {
   "section": "Audio-Reality",
   "key": "Volume",
   "kind": "integer",
