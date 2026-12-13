@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "emulator-settings.h"
+#include "settings-config.h"
 #include "desk.h"
 #include "paths.h"
 #include "app.h"
@@ -12,7 +13,6 @@
 #include <string_view>
 #include <algorithm>
 #include <cctype>
-#include <charconv>
 #include <cmath>
 #include <imgui.h>
 #include <map>
@@ -23,6 +23,10 @@
 
 namespace {
 using Json = nlohmann::json;
+using settings_config::Entry;
+using settings_config::Entries;
+using settings_config::iniEntries;
+using settings_config::trim;
 
 struct Field {
   std::string section, key, kind, initial;
@@ -30,6 +34,8 @@ struct Field {
   std::string page, group, title, hint;
   std::string name() const { return section + "." + key; }
   std::string label() const {
+    if (section == "Video-Reality" && !title.empty())
+      return title + "  (" + name() + ")";
     static const std::map<std::string, std::string> labels{
         {"sys.mem_limit", "Xbox memory (MiB)"},
         {"display.renderer", "Graphics renderer"},
@@ -158,49 +164,6 @@ const CommonProfile &commonProfile(const std::string &id) {
   return id == "xbox" ? xbox : id == "saturn" ? saturn : id == "n64" ? n64 : dreamcast;
 }
 
-struct Entry {
-  std::string value;
-  size_t start, end;
-};
-using Entries = std::map<std::pair<std::string, std::string>, Entry>;
-
-std::string trim(const std::string &s) {
-  auto a = s.find_first_not_of(" \t\r"), b = s.find_last_not_of(" \t\r");
-  return a == s.npos ? "" : s.substr(a, b - a + 1);
-}
-
-// Holly reads the last assignment in each section. Track byte offsets so
-// replacing a field preserves the rest of its INI file verbatim.
-Entries iniEntries(const std::string &source) {
-  Entries entries;
-  std::string section;
-  for (size_t a = 0; a < source.size();) {
-    auto b = source.find('\n', a);
-    if (b == source.npos)
-      b = source.size();
-    auto end = b;
-    if (end > a && source[end - 1] == '\r')
-      --end;
-    auto line = trim(source.substr(a, end - a));
-    if (!line.empty() && line[0] == '[' && line.find(']') != line.npos)
-      section = line.substr(1, line.find(']') - 1);
-    else if (!line.empty() && line[0] != ';' && line[0] != '#') {
-      auto eq = source.find('=', a);
-      if (eq < end) {
-        auto key = trim(source.substr(a, eq - a));
-        auto pos = eq + 1;
-        while (pos < end && (source[pos] == ' ' || source[pos] == '\t'))
-          ++pos;
-        if (!key.empty())
-          entries[{section, key}] = {trim(source.substr(pos, end - pos)), pos,
-                                     end};
-      }
-    }
-    a = b + 1;
-  }
-  return entries;
-}
-
 size_t offset(const std::string &s, toml::source_position p) {
   size_t i = 0;
   for (unsigned n = 1; n < p.line && i < s.size(); ++n) {
@@ -235,10 +198,14 @@ struct Editor {
 
   std::string current(const Field &f) const {
     if (!tomlFormat) {
-      auto it = ini.find({f.section, f.key});
+      auto it = ini.find(settings_config::iniKey(f.section, f.key, mupen));
       if (it == ini.end())
         return f.initial;
-      return mupen ? mupenValue(it->second.value) : it->second.value;
+      if (!mupen)
+        return it->second.value;
+      if (f.kind == "bool")
+        return settings_config::mupenBool(it->second.value) ? "true" : "false";
+      return mupenValue(it->second.value);
     }
     auto node = table.at_path(f.name());
     if (!node)
@@ -324,11 +291,11 @@ struct Editor {
           table.clear();
         }
       } else {
-        ini = iniEntries(draft);
+        ini = iniEntries(draft, mupen);
         for (const auto &item : ini) {
           const auto &key = item.first;
           if (std::none_of(fields.begin(), fields.end(), [&](const Field &f) {
-                return f.section == key.first && f.key == key.second;
+                return settings_config::iniKey(f.section, f.key, mupen) == key;
               }))
             fields.push_back({key.first, key.second, "string", "", {}});
         }
@@ -347,75 +314,29 @@ struct Editor {
     }
   }
   std::string change(const Field &f) {
-    std::string literal = value;
-    if (f.kind == "enum" &&
-        std::find(f.choices.begin(), f.choices.end(), value) == f.choices.end())
-      throw std::runtime_error("Choose a listed value.");
-    if (f.kind == "integer") {
-      long long n;
-      auto parsed =
-          std::from_chars(value.data(), value.data() + value.size(), n);
-      if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size())
-        throw std::runtime_error("Enter a whole number.");
+    settings_config::validateValue(f.kind, f.choices, value);
+    if (!tomlFormat) {
+      const auto literal = mupen ? settings_config::mupenLiteral(f.kind, value) : value;
+      return settings_config::setIniValue(draft, ini, f.section, f.key, literal, mupen);
     }
-    if (f.kind == "number" || f.kind == "float") {
-      std::istringstream in(value);
-      double n;
-      if (!(in >> n) || !in.eof() || !std::isfinite(n))
-        throw std::runtime_error("Enter a finite number.");
+
+    const auto literal = f.kind == "enum" || f.kind == "string" ? Json(value).dump() : value;
+    auto test = toml::parse("value = " + literal);
+    if (test.size() != 1 || (f.kind == "array" && !test["value"].is_array()))
+      throw std::runtime_error("Enter a TOML array.");
+    auto existing = table.at_path(f.name());
+    if (existing) {
+      const auto region = existing.node()->source();
+      auto a = offset(draft, region.begin), b = offset(draft, region.end);
+      auto result = draft;
+      result.replace(a, b - a, literal);
+      auto checked = toml::parse(result);
+      if (checked.at_path(f.name()) != test["value"])
+        throw std::runtime_error(
+            "Edit this value in the configuration file view.");
+      return result;
     }
-    if (tomlFormat && (f.kind == "enum" || f.kind == "string"))
-      literal = Json(value).dump();
-    if (mupen && (f.kind == "enum" || f.kind == "string")) {
-      if (value.find('"') != std::string::npos || value.find('\n') != std::string::npos)
-        throw std::runtime_error("This value cannot contain quotes or line breaks.");
-      const bool number = !value.empty() &&
-          value.find_first_not_of("-0123456789.") == std::string::npos;
-      if (!number)
-        literal = "\"" + value + "\"";
-    }
-    std::string result = draft;
-    if (tomlFormat) {
-      auto test = toml::parse("value = " + literal);
-      if (test.size() != 1 || (f.kind == "array" && !test["value"].is_array()))
-        throw std::runtime_error("Enter a TOML array.");
-      auto existing = table.at_path(f.name());
-      if (existing) {
-        const auto region = existing.node()->source();
-        auto a = offset(draft, region.begin), b = offset(draft, region.end);
-        result.replace(a, b - a, literal);
-        auto checked = toml::parse(result);
-        if (checked.at_path(f.name()) != test["value"])
-          throw std::runtime_error(
-              "Edit this value in the configuration file view.");
-        return result;
-      }
-    } else {
-      auto it = ini.find({f.section, f.key});
-      if (it != ini.end()) {
-        result.replace(it->second.start, it->second.end - it->second.start,
-                       literal);
-        return result;
-      }
-    }
-    const auto nl = result.find("\r\n") == result.npos ? "\n" : "\r\n";
-    const auto heading = "[" + f.section + "]";
-    const auto assignment = f.key + " = " + literal + nl;
-    for (size_t a = 0; a < result.size();) {
-      auto b = result.find('\n', a);
-      if (b == result.npos)
-        b = result.size();
-      auto line = trim(result.substr(a, b - a));
-      if (line == heading ||
-          (tomlFormat && line.compare(0, heading.size(), heading) == 0 &&
-           trim(line.substr(heading.size())).compare(0, 1, "#") == 0)) {
-        result.insert(std::min(b + 1, result.size()),
-                      (b == result.size() ? std::string(nl) : "") + assignment);
-        return result;
-      }
-      a = b + 1;
-    }
-    return result + nl + heading + nl + assignment;
+    return settings_config::insertAssignment(draft, f.section, f.key, literal, true, false);
   }
   void save(const Console &c) {
     try {
@@ -439,7 +360,7 @@ struct Editor {
           if (tomlFormat)
             edits.table = toml::parse(edits.draft);
           else
-            edits.ini = iniEntries(edits.draft);
+            edits.ini = iniEntries(edits.draft, mupen);
         }
         result = std::move(edits.draft);
       } else {
@@ -461,6 +382,13 @@ struct Editor {
             throw std::runtime_error("Invalid INI entry on line " +
                                      std::to_string(n));
         }
+      }
+      if (mupen && raw) {
+        const auto updated = iniEntries(result, true);
+        for (const auto &field : fields)
+          if (field.section == "Video-Reality" && field.key == "DownscaleSteps")
+            settings_config::validateMupenChoiceEdit(ini, updated, field.section, field.key,
+                                                     field.choices);
       }
       if (!paths::writeFileAtomic(file, result))
         throw std::runtime_error("Could not save the profile.");
@@ -757,7 +685,7 @@ struct ButtonMapping {
       auto assign = [&](const RemapAction &item, int binding) {
         updated.value = realityName(binding);
         updated.draft = updated.change(realityField(item));
-        updated.ini = iniEntries(updated.draft);
+        updated.ini = iniEntries(updated.draft, updated.mupen);
       };
       assign(action, button);
       if (swap)

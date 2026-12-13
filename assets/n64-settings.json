@@ -124,9 +124,9 @@
  {
   "section": "Video-Reality",
   "key": "DownscaleSteps",
-  "kind": "integer",
-  "default": 0,
-  "choices": [],
+  "kind": "enum",
+  "default": "0",
+  "choices": ["0", "1", "2", "3"],
   "title": "Downscale steps (0-3)",
   "group": ""
  },

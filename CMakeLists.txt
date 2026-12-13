@@ -70,6 +70,7 @@ add_executable(arcadia WIN32
     src/process.cpp
     src/settings-host.cpp
     src/emulator-settings.cpp
+    src/settings-config.cpp
     src/paths.cpp
     src/artwork.cpp
     src/desk.cpp
@@ -101,3 +102,11 @@ add_custom_command(TARGET arcadia POST_BUILD
 install(TARGETS arcadia RUNTIME DESTINATION .)
 install(DIRECTORY consoles assets DESTINATION .)
 install(FILES LICENSE DESTINATION . RENAME LICENSE.txt)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(arcadia-config-tests tests/reality-video-config.cpp src/settings-config.cpp)
+    target_link_libraries(arcadia-config-tests PRIVATE nlohmann_json::nlohmann_json)
+    add_test(NAME reality-video-config
+        COMMAND arcadia-config-tests "${CMAKE_CURRENT_SOURCE_DIR}/assets/n64-settings.json")
+endif()

@@ -70,6 +70,7 @@ jobs:
       run: |
         cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=artifact -DARCADIA_VERSION=${{ needs.tag.outputs.version }}
         cmake --build build --config Release --target install
+        ctest --test-dir build -C Release --output-on-failure
     - name: Check the build answers to its version
       shell: bash
       run: |
