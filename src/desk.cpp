@@ -134,9 +134,11 @@ void icon(Icon glyph, ImVec2 p, float size, ImU32 color)
 	if (glyph == Icon::None || !iconTexture)
 		return;
 	int i = static_cast<int>(glyph);
-	ImVec2 uv((i % 5) / 5.f, (i / 5) / 4.f);
+	constexpr int columns = 5;
+	constexpr int rows = (static_cast<int>(Icon::None) + columns - 1) / columns;
+	ImVec2 uv((i % columns) / float(columns), (i / columns) / float(rows));
 	ImGui::GetWindowDrawList()->AddImage(iconTexture, p, ImVec2(p.x + size, p.y + size), uv,
-										 ImVec2(uv.x + 1 / 5.f, uv.y + 1 / 4.f), color);
+										 ImVec2(uv.x + 1.f / columns, uv.y + 1.f / rows), color);
 }
 
 Icon consoleIcon(const Console& c)
@@ -145,6 +147,12 @@ Icon consoleIcon(const Console& c)
 		return Icon::Xbox;
 	if (c.id == "dreamcast")
 		return Icon::Dreamcast;
+	if (c.id == "saturn")
+		return Icon::Saturn;
+	if (c.id == "ps1")
+		return Icon::PlayStation;
+	if (c.id == "n64")
+		return Icon::Nintendo64;
 	return Icon::Console;
 }
 
