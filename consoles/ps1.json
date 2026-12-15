@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "ps1",
+  "name": "PlayStation",
+  "emulator": "Scarab",
+  "description": "PlayStation, with Scarab (based on Beetle PSX HW).",
+  "thumbnails": "Sony - PlayStation",
+  "repo": "Rabiehw1/Playstation-1",
+  "package": "windows-x86_64",
+  "exe": "scarab.exe",
+  "extensions": [
+    ".cue",
+    ".chd",
+    ".pbp",
+    ".m3u",
+    ".ccd",
+    ".toc"
+  ],
+  "args": [
+    "-config_path",
+    "{data}",
+    "-logs_path",
+    "{logs}"
+  ],
+  "game_args": [
+    "{game}"
+  ]
+}

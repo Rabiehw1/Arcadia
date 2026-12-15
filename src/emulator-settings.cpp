@@ -34,7 +34,8 @@ struct Field {
   std::string page, group, title, hint;
   std::string name() const { return section + "." + key; }
   std::string label() const {
-    if (section == "Video-Reality" && !title.empty())
+    const bool scarab = section.size() > 7 && section.compare(section.size() - 7, 7, "-Scarab") == 0;
+    if ((section == "Video-Reality" || scarab) && !title.empty())
       return title + "  (" + name() + ")";
     static const std::map<std::string, std::string> labels{
         {"sys.mem_limit", "Xbox memory (MiB)"},
@@ -48,13 +49,17 @@ struct Field {
         {"audio.volume_limit", "Audio volume limit"},
         {"Video-Reality.Upscale", "Internal resolution"},
         {"Video-Reality.VSync", "Vertical sync"},
-        {"Audio-Reality.Volume", "Audio volume"}};
+        {"Audio-Reality.Volume", "Audio volume"},
+        {"Core-Scarab.beetle_psx_hw_internal_resolution", "Internal resolution"},
+        {"Audio-Scarab.Volume", "Audio volume"}};
     auto it = labels.find(name());
     return it == labels.end() ? name() : it->second + "  (" + name() + ")";
   }
   std::string choiceLabel(const std::string &option) const {
     if (section == "Video-Reality" && key == "Upscale")
       return option + "x" + (option == "1" ? " (native)" : "");
+    if (key == "beetle_psx_hw_internal_resolution" && option == "1x(native)")
+      return "1x (native)";
     if (key == "pvr.rend") {
       static const char *renderers[] = {"OpenGL",
                                         "DirectX 9",
@@ -161,8 +166,34 @@ const CommonProfile &commonProfile(const std::string &id) {
     }
     return profile;
   }();
-  return id == "xbox" ? xbox : id == "saturn" ? saturn : id == "n64" ? n64 : dreamcast;
+  static const CommonProfile ps1 = [] {
+    CommonProfile profile{
+        {"Video-Scarab", "Fullscreen", "bool", "false", {}},
+        {"Audio-Scarab", "Volume", "integer", "80", {}}, 100,
+        {{"Video-Scarab", "VSync", "bool", "true", {}, "", "", "Vertical sync"},
+         {"Video-Scarab", "Smooth", "bool", "true", {}, "", "", "Smooth scaling"}},
+        {{"Audio-Scarab", "Mute", "bool", "false", {}, "", "", "Start muted"}}};
+    profile.videoChoices.push_back({
+        {"Core-Scarab", "beetle_psx_hw_internal_resolution", "enum", "1x(native)",
+         {"1x(native)", "2x", "4x", "8x"}, "", "", "Internal resolution"},
+        {"Native (320x240)", "2x", "4x", "8x"}});
+    for (int port = 1; port <= 2; ++port) {
+      const auto number = std::to_string(port);
+      profile.ports.push_back({
+          {"Input-Scarab", "Port" + number, "enum", "dualshock",
+           {"dualshock", "pad", "analog", "joystick", "none"}, "", "", "Port " + number},
+          {"DualShock", "PlayStation Controller (digital)", "Analog Controller (dual analog)",
+           "Analog Joystick", "Disconnected"}});
+    }
+    return profile;
+  }();
+  return id == "xbox" ? xbox : id == "saturn" ? saturn : id == "n64" ? n64 : id == "ps1" ? ps1 : dreamcast;
 }
+
+// Reality (Nintendo 64) and Scarab (PlayStation) keep their settings in a
+// Mupen64Plus-style INI and each port's buttons, as SDL controller names, in
+// [Input-<emulator>-PortN].
+bool sdlNamedBindings(const std::string &id) { return id == "n64" || id == "ps1"; }
 
 size_t offset(const std::string &s, toml::source_position p) {
   size_t i = 0;
@@ -184,7 +215,7 @@ std::string jsonText(const Json &j) {
 
 struct Editor {
   bool xbox = false, tomlFormat = false, loaded = false, raw = false, dirty = false;
-  // Reality's mupen64plus.cfg: INI with true/false and quoted strings.
+  // Reality's mupen64plus.cfg and Scarab's scarab.cfg: INI with true/false and quoted strings.
   bool mupen = false;
   bool baseExists = false;
   int frame = -2, selected = -1;
@@ -236,10 +267,12 @@ struct Editor {
   void load(const Console &c) {
     xbox = c.id == "xbox";
     const bool saturn = c.id == "saturn";
-    mupen = c.id == "n64";
+    const bool ps1 = c.id == "ps1";
+    mupen = c.id == "n64" || ps1;
     tomlFormat = xbox || saturn;
     file = paths::consoleRoot(c.id) / "data" /
-           (xbox ? "coppermine.toml" : saturn ? "Titan.toml" : mupen ? "mupen64plus.cfg" : "emu.cfg");
+           (xbox ? "coppermine.toml" : saturn ? "Titan.toml" : ps1 ? "scarab.cfg"
+            : mupen ? "mupen64plus.cfg" : "emu.cfg");
     loaded = false;
     error.clear();
     try {
@@ -304,7 +337,8 @@ struct Editor {
       if (selected < 0) {
         const auto first =
             std::find_if(fields.begin(), fields.end(), [&](const Field &f) {
-              return f.key == (xbox ? "mem_limit" : mupen ? "Upscale" : "pvr.rend");
+              return f.key == (xbox ? "mem_limit" : ps1 ? "beetle_psx_hw_internal_resolution"
+                               : mupen ? "Upscale" : "pvr.rend");
             });
         selected = first == fields.end() ? 0 : int(first - fields.begin());
       }
@@ -429,7 +463,15 @@ const std::vector<RemapAction> &remapActions(const std::string &id) {
       {"L", "L", 9}, {"R", "R", 10}, {"D-pad Up", "DUp", 11}, {"D-pad Down", "DDown", 12},
       {"D-pad Left", "DLeft", 13}, {"D-pad Right", "DRight", 14},
       {"C-Up", "CUp", 3}, {"C-Down", "CDown"}, {"C-Left", "CLeft"}, {"C-Right", "CRight"}};
-  return id == "xbox" ? xbox : id == "saturn" ? saturn : id == "n64" ? n64 : dreamcast;
+  // Scarab: keys in [Input-Scarab-PortN]; defaults as Scarab registers them
+  // (15 and 16 are the triggers).
+  static const std::vector<RemapAction> ps1{
+      {"Cross", "Cross", 0}, {"Circle", "Circle", 1}, {"Square", "Square", 2},
+      {"Triangle", "Triangle", 3}, {"L1", "L1", 9}, {"R1", "R1", 10}, {"L2", "L2", 15},
+      {"R2", "R2", 16}, {"L3", "L3", 7}, {"R3", "R3", 8}, {"Select", "Select", 4},
+      {"Start", "Start", 6}, {"D-pad Up", "DUp", 11}, {"D-pad Down", "DDown", 12},
+      {"D-pad Left", "DLeft", 13}, {"D-pad Right", "DRight", 14}};
+  return id == "xbox" ? xbox : id == "saturn" ? saturn : id == "n64" ? n64 : id == "ps1" ? ps1 : dreamcast;
 }
 
 // SDL's standardized button numbers 0–14 agree with Coppermine's SDL3 mapping.
@@ -440,7 +482,7 @@ constexpr const char *titanButtons[] = {
     "A", "B", "X", "Y", "Back", "Guide", "Start", "LeftThumb", "RightThumb",
     "LeftBumper", "RightBumper", "DpadUp", "DpadDown", "DpadLeft", "DpadRight"};
 constexpr int buttonCount = int(std::size(buttonNames));
-// Reality also binds the triggers; they follow the buttons as 15 and 16.
+// Reality and Scarab also bind the triggers; they follow the buttons as 15 and 16.
 constexpr int leftTrigger = buttonCount, rightTrigger = buttonCount + 1;
 
 const char *bindingLabel(int binding) {
@@ -449,7 +491,7 @@ const char *bindingLabel(int binding) {
   return binding == leftTrigger ? "Left trigger" : binding == rightTrigger ? "Right trigger" : "Not bound";
 }
 
-// Reality stores SDL's controller names ("a", "leftshoulder", "lefttrigger"...).
+// Reality and Scarab store SDL's controller names ("a", "leftshoulder", "lefttrigger"...).
 std::string realityName(int binding) {
   if (binding == leftTrigger)
     return "lefttrigger";
@@ -598,8 +640,8 @@ struct ButtonMapping {
       titanTable = root + "." + peripheral + ".Binds";
       if (!editor.table.at_path(titanTable).is_table())
         throw std::runtime_error("Start Titan once to create its default controller bindings.");
-    } else if (console.id == "n64") {
-      // Reality keeps each port's buttons in mupen64plus.cfg, read through the editor.
+    } else if (sdlNamedBindings(console.id)) {
+      // Reality and Scarab keep each port's buttons in their INI, read through the editor.
       (void)joystick;
     } else {
       const auto custom = editor.ini.find({"config", "Dreamcast.MappingsPath"});
@@ -638,12 +680,13 @@ struct ButtonMapping {
   }
 
   Field realityField(const RemapAction &action) const {
-    return {"Input-Reality-Port" + std::to_string(port + 1), action.key, "string",
+    return {(console.id == "ps1" ? "Input-Scarab-Port" : "Input-Reality-Port") + std::to_string(port + 1),
+            action.key, "string",
             action.defaultButton >= 0 ? realityName(action.defaultButton) : "none", {}};
   }
 
   int current(const RemapAction &action) const {
-    if (console.id == "n64") {
+    if (sdlNamedBindings(console.id)) {
       const auto field = realityField(action);
       auto it = editor.pending.find(field.name());
       return realityBinding(it == editor.pending.end() ? editor.current(field) : it->second);
@@ -674,13 +717,14 @@ struct ButtonMapping {
     for (const auto &other : remapActions(console.id)) {
       if (&other == &action || current(other) != button)
         continue;
-      if (swap || previous < 0 || (previous >= buttonCount && console.id != "n64") ||
-          previous == SDL_CONTROLLER_BUTTON_BACK ||
+      // Back is a game button on the PlayStation (Select); elsewhere it is a hotkey.
+      if (swap || previous < 0 || (previous >= buttonCount && !sdlNamedBindings(console.id)) ||
+          (previous == SDL_CONTROLLER_BUTTON_BACK && console.id != "ps1") ||
           previous == SDL_CONTROLLER_BUTTON_GUIDE)
         throw std::runtime_error("That button is already in use. Choose an unused button.");
       swap = &other;
     }
-    if (console.id == "n64") {
+    if (sdlNamedBindings(console.id)) {
       Editor updated(editor);
       auto assign = [&](const RemapAction &item, int binding) {
         updated.value = realityName(binding);
@@ -861,8 +905,8 @@ static void buttonRemapping(const Console &console, Editor &editor) {
   }
 
   if (capture.pad) {
-    if (console.id == "saturn" || console.id == "xbox" || console.id == "n64") {
-      const int ports = console.id == "saturn" ? 2 : 4;
+    if (console.id == "saturn" || console.id == "xbox" || console.id == "n64" || console.id == "ps1") {
+      const int ports = console.id == "saturn" || console.id == "ps1" ? 2 : 4;
       for (int port = 0; port < ports; ++port) {
         if (port != 0)
           ImGui::SameLine();
@@ -894,6 +938,8 @@ static void buttonRemapping(const Console &console, Editor &editor) {
                   ? bindingLabel(current) : "No standard button");
       if (console.id == "n64")
         ImGui::TextDisabled("The right stick always works as the C buttons. Back is Reality's hotkey button.");
+      if (console.id == "ps1")
+        ImGui::TextDisabled("The sticks are the DualShock's sticks. The Guide button opens Scarab's game menu.");
       if (console.id == "dreamcast")
         ImGui::TextDisabled("Per-game Holly mappings take precedence.");
       constexpr int waitingForNeutral = -2;
@@ -911,7 +957,7 @@ static void buttonRemapping(const Console &console, Editor &editor) {
                        ? SDL_CONTROLLER_AXIS_TRIGGERLEFT : SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16000;
           return SDL_GameControllerGetButton(capture.pad.get(), SDL_GameControllerButton(binding)) != 0;
         };
-        const int bindings = console.id == "n64" ? buttonCount + 2 : buttonCount;
+        const int bindings = sdlNamedBindings(console.id) ? buttonCount + 2 : buttonCount;
         int down = -1;
         for (int i = 0; i < bindings; ++i)
           if (pressed(i)) {
@@ -922,14 +968,15 @@ static void buttonRemapping(const Console &console, Editor &editor) {
           if (down < 0)
             capture.pressed = -1;
         } else if (capture.pressed < 0 && down >= 0) {
-          if (down != SDL_CONTROLLER_BUTTON_BACK && down != SDL_CONTROLLER_BUTTON_GUIDE)
+          if ((down != SDL_CONTROLLER_BUTTON_BACK || console.id == "ps1") &&
+              down != SDL_CONTROLLER_BUTTON_GUIDE)
             capture.pressed = down;
         } else if (capture.pressed >= 0 && !pressed(capture.pressed)) {
           capture.captured = capture.pressed;
           capture.armed = false;
         }
-        ImGui::TextUnformatted(console.id == "n64" ? "Press and release a controller button or trigger."
-                                                   : "Press and release a controller button.");
+        ImGui::TextUnformatted(sdlNamedBindings(console.id) ? "Press and release a controller button or trigger."
+                                                            : "Press and release a controller button.");
       }
       if (capture.captured >= 0) {
         ImGui::Text("New binding: %s", bindingLabel(capture.captured));
@@ -1195,7 +1242,7 @@ static void xboxPages(const Console& console, Editor& e, App* app, size_t index)
 } // namespace
 
 void emulatorSettings(const Console &c, App* app, size_t index) {
-  if (c.id != "xbox" && c.id != "dreamcast" && c.id != "saturn" && c.id != "n64")
+  if (c.id != "xbox" && c.id != "dreamcast" && c.id != "saturn" && c.id != "n64" && c.id != "ps1")
     return;
   if (!ImGui::CollapsingHeader("Emulator configuration",
                                ImGuiTreeNodeFlags_DefaultOpen))

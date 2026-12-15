@@ -227,9 +227,10 @@ static void settings(App& app)
 			ImGui::BeginDisabled(app.emulatorRunning());
 			emulatorSettings(v.console, &app, i);
 			ImGui::EndDisabled();
-			// Reality has no settings window of its own: all of it is edited here,
-			// and it has nothing to show without a game.
-			const bool settingsInArcadia = v.console.id == "n64";
+			// Reality and Scarab have no settings window of their own: all of it is
+			// edited here (or in their game menu), and they have nothing to show
+			// without a game.
+			const bool settingsInArcadia = v.console.id == "n64" || v.console.id == "ps1";
 #ifdef _WIN32
 			if (!settingsInArcadia) {
 				ImGui::SeparatorText("Controllers and emulator-specific settings");
