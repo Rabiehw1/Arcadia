@@ -61,9 +61,21 @@ icons = [
     stroke("M5 9l7 7 7-7"), stroke("M5 15l7-7 7 7"),
     stroke("M7 6h10q3 0 4 4l1 6q0 4-3 3l-4-3H9l-4 3q-3 1-3-3l1-6q1-4 4-4zM7 9v5M4.5 11.5h5") + circle(16,11,1) + circle(19,13,1),
     stroke("M20.5 8A9 9 0 1 0 21 15M20.5 3v5h-5"),
-    stroke("M2 6h7l2 2h11v12H2z"), stroke("M6 6l12 12M18 6 6 18")
+    stroke("M2 6h7l2 2h11v12H2z"), stroke("M6 6l12 12M18 6 6 18"),
+    # Saturn: a ringed planet.
+    circle(12, 12, 5.4)
+      + '<ellipse cx="12" cy="12" rx="10.6" ry="3.7" fill="none" stroke="white" stroke-width="1.7" transform="rotate(-20 12 12)"/>',
+    # Nintendo 64: the number 64.
+    stroke("M10.6 4.9C6.3 5.2 3.8 9.1 3.8 15.2", 2.1)
+      + '<circle cx="7.3" cy="15.4" r="3.5" fill="none" stroke="white" stroke-width="2.1"/>'
+      + stroke("M18.3 19.6V4.9L12.3 14.9H21.4", 2.1),
+    # PlayStation: the four face-button symbols.
+    stroke("M12 1.8 15.3 7.4H8.7Z", 1.9)
+      + '<circle cx="19.2" cy="12" r="2.9" fill="none" stroke="white" stroke-width="1.9"/>'
+      + stroke("M9.6 16.4l4.8 4.8M14.4 16.4l-4.8 4.8", 1.9)
+      + stroke("M2 9.3h5.4v5.4H2Z", 1.9),
 ]
-mask = Image.new("L", (TILE*5,TILE*4))
+mask = Image.new("L", (TILE*5,TILE*5))
 for i, icon in enumerate(icons):
     mask.paste(render(icon,TILE-4).getchannel("A"), ((i%5)*TILE+2,(i//5)*TILE+2))
 mask.save(ROOT / "assets/interface.bmp")
