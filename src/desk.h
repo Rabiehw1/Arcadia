@@ -27,8 +27,8 @@ enum class Icon {
 	Folder,
 	Close,
 	Saturn,
-	Nintendo64,
 	PlayStation,
+	Nintendo64,
 	None
 };
 enum class Face { Body, Strong, Small, Action, Wordmark, GameTitle, Heading };

@@ -41,7 +41,7 @@ def render(content, size):
 
 brand = fill("M0.6 18C1.8 10.3 6.8 5.1 12 4.6C17.3 5.1 22.2 10.3 23.4 18H17.6C16.7 13.8 14.7 11.4 12 10C9.3 11.4 7.3 13.8 6.4 18Z")
 emblem = ElementTree.parse(ROOT / "design/xbox.svg").getroot().find("{*}path").attrib["d"]
-# Row-major order matches DeskIcon in src/desk.h. The BMP stores one grayscale
+# Row-major order matches desk::Icon in src/desk.h. The BMP stores one grayscale
 # coverage channel; every control can tint the same mark for hover and selection.
 icons = [
     brand,
@@ -62,22 +62,22 @@ icons = [
     stroke("M7 6h10q3 0 4 4l1 6q0 4-3 3l-4-3H9l-4 3q-3 1-3-3l1-6q1-4 4-4zM7 9v5M4.5 11.5h5") + circle(16,11,1) + circle(19,13,1),
     stroke("M20.5 8A9 9 0 1 0 21 15M20.5 3v5h-5"),
     stroke("M2 6h7l2 2h11v12H2z"), stroke("M6 6l12 12M18 6 6 18"),
-    # Saturn: a ringed planet.
-    circle(12, 12, 5.4)
-      + '<ellipse cx="12" cy="12" rx="10.6" ry="3.7" fill="none" stroke="white" stroke-width="1.7" transform="rotate(-20 12 12)"/>',
-    # Nintendo 64: the number 64.
-    stroke("M10.6 4.9C6.3 5.2 3.8 9.1 3.8 15.2", 2.1)
-      + '<circle cx="7.3" cy="15.4" r="3.5" fill="none" stroke="white" stroke-width="2.1"/>'
-      + stroke("M18.3 19.6V4.9L12.3 14.9H21.4", 2.1),
-    # PlayStation: the four face-button symbols.
-    stroke("M12 1.8 15.3 7.4H8.7Z", 1.9)
-      + '<circle cx="19.2" cy="12" r="2.9" fill="none" stroke="white" stroke-width="1.9"/>'
-      + stroke("M9.6 16.4l4.8 4.8M14.4 16.4l-4.8 4.8", 1.9)
-      + stroke("M2 9.3h5.4v5.4H2Z", 1.9),
+    # Saturn. Leave a clear gap between the planet and the near edge of its ring.
+    fill("M3.8 14.7A8.6 8.6 0 0 1 18.9 6.8Q13 12 3.8 14.7Z "
+         "M6.3 18.4Q14 16.5 20.5 10.9A8.6 8.6 0 0 1 6.3 18.4Z") +
+    stroke("M4.1 12.5C-5 20 9 17.2 17 11.1C23.9 6.1 24.1 3.1 17.4 5.3", 1.8),
+    fill(ElementTree.parse(ROOT / "design/playstation.svg").getroot().find("{*}path").attrib["d"]),
+    # Two faces of the Nintendo 64 block N.
+    fill("M1.5 5L5 6.5L8.1 15V7.8L11.4 9.2V23L8 21.5L4.8 13V20.2L1.5 18.7Z "
+         "M12.6 9.2L16 7.8L19.2 13.8V6.5L22.5 5V18.7L19.1 20.2L15.9 14.2V21.6L12.6 23Z "
+         "M2.2 4L5.6 2.5L12 5.2L18.4 2.5L21.8 4L12 8.1Z "
+         "M8.1 2.2L12 .6L15.9 2.2L12 3.8Z")
 ]
-mask = Image.new("L", (TILE*5,TILE*5))
+columns = 5
+rows = math.ceil(len(icons) / columns)
+mask = Image.new("L", (TILE*columns,TILE*rows))
 for i, icon in enumerate(icons):
-    mask.paste(render(icon,TILE-4).getchannel("A"), ((i%5)*TILE+2,(i//5)*TILE+2))
+    mask.paste(render(icon,TILE-4).getchannel("A"), ((i%columns)*TILE+2,(i//columns)*TILE+2))
 mask.save(ROOT / "assets/interface.bmp")
 icon = render(brand.replace('fill="white"', 'fill="#0624b5"'),256)
 icon.save(ROOT / "design/arcadia.ico", sizes=[(s,s) for s in (16,24,32,48,64,128,256)])
