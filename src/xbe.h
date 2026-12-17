@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Reads an Xbox disc image (XISO, or a full Redump-style ISO) far enough to
+// Reads an Xbox disc image (XISO, or a full Redump-style ISO, either of them
+// possibly compressed as a DVD CHD) far enough to
 // find default.xbe and pull out its certificate title and title image.
 //
 // Formats, from public documentation:

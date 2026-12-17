@@ -6,7 +6,10 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <memory>
 #include <set>
+
+#include <libchdr/chd.h>
 
 namespace xbe
 {
@@ -228,12 +231,112 @@ bool parse(const Reader& read, uint64_t fileSize, XboxTitle& out)
 static const char kMedia[] = "MICROSOFT*XBOX*MEDIA";
 static const uint64_t kSector = 2048;
 
+// ---------------------------------------------------------------- CHD
+
+// A DVD CHD (chdman createdvd) holds the disc's 2048-byte sectors in
+// compressed hunks; libchdr reads the .chd through this stream.
+namespace
+{
+struct ChdStream
+{
+	std::ifstream file;
+	static uint64_t size(void* p)
+	{
+		auto& f = static_cast<ChdStream*>(p)->file;
+		f.clear();
+		f.seekg(0, std::ios::end);
+		auto at = f.tellg();
+		return at < 0 ? uint64_t(-1) : uint64_t(at);
+	}
+	static size_t read(void* buf, size_t size, size_t count, void* p)
+	{
+		auto& f = static_cast<ChdStream*>(p)->file;
+		if (!size)
+			return 0;
+		f.read(static_cast<char*>(buf), std::streamsize(size * count));
+		return size_t(f.gcount()) / size;
+	}
+	static int close(void*) { return 0; }
+	static int seek(void* p, int64_t offset, int whence)
+	{
+		auto& f = static_cast<ChdStream*>(p)->file;
+		f.clear();
+		f.seekg(std::streamoff(offset), whence == SEEK_END ? std::ios::end : whence == SEEK_CUR ? std::ios::cur : std::ios::beg);
+		return f ? 0 : -1;
+	}
+};
+
+struct ChdDisc
+{
+	ChdStream stream;
+	chd_file* chd = nullptr;
+	uint32_t hunkBytes = 0;
+	uint64_t size = 0;
+	std::vector<uint8_t> hunk;
+	int64_t hunkIndex = -1;
+
+	~ChdDisc()
+	{
+		if (chd)
+			chd_close(chd);
+	}
+	bool open(const fs::path& image)
+	{
+		static const core_file_callbacks callbacks = { ChdStream::size, ChdStream::read, ChdStream::close, ChdStream::seek };
+		stream.file.open(image, std::ios::binary);
+		if (!stream.file || chd_open_core_file_callbacks(&callbacks, &stream, CHD_OPEN_READ, nullptr, &chd) != CHDERR_NONE) {
+			chd = nullptr;
+			return false;
+		}
+		const chd_header* h = chd_get_header(chd);
+		if (!h->hunkbytes || h->hunkbytes % kSector || (h->unitbytes && h->unitbytes != kSector))
+			return false;  // a CD image, not an Xbox DVD
+		hunkBytes = h->hunkbytes;
+		size = h->logicalbytes;
+		hunk.resize(hunkBytes);
+		return true;
+	}
+	bool read(uint64_t offset, size_t length, uint8_t* dst)
+	{
+		if (offset > size || size - offset < length)
+			return false;
+		while (length) {
+			const uint64_t index = offset / hunkBytes;
+			const uint32_t within = uint32_t(offset % hunkBytes);
+			if (int64_t(index) != hunkIndex) {
+				if (chd_read(chd, uint32_t(index), hunk.data()) != CHDERR_NONE) {
+					hunkIndex = -1;
+					return false;
+				}
+				hunkIndex = int64_t(index);
+			}
+			const size_t part = std::min<size_t>(length, hunkBytes - within);
+			std::memcpy(dst, hunk.data() + within, part);
+			dst += part;
+			offset += part;
+			length -= part;
+		}
+		return true;
+	}
+};
+}
+
 bool readDisc(const fs::path& image, XboxTitle& out)
 {
 	std::ifstream f(image, std::ios::binary);
 	if (!f)
 		return false;
-	auto readAt = [&f](uint64_t offset, size_t size, uint8_t* dst) {
+	char magic[8] = {};
+	f.read(magic, sizeof magic);
+	std::unique_ptr<ChdDisc> chd;
+	if (f.gcount() == sizeof magic && std::memcmp(magic, "MComprHD", sizeof magic) == 0) {
+		chd = std::make_unique<ChdDisc>();
+		if (!chd->open(image))
+			return false;
+	}
+	auto readAt = [&f, &chd](uint64_t offset, size_t size, uint8_t* dst) {
+		if (chd)
+			return chd->read(offset, size, dst);
 		f.clear();
 		f.seekg(std::streamoff(offset));
 		return f.read(reinterpret_cast<char*>(dst), std::streamsize(size)) && size_t(f.gcount()) == size;

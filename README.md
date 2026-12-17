@@ -38,7 +38,7 @@ The bookmark beside **Play** saves the selected game to **Bookmarks** in the sid
 
 **Box art.** After each scan, Arcadia downloads covers for the games in your folders from [libretro-thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails), the box-art collection RetroArch uses. It matches each game by its catalog title, the disc's own title and the file name, and prefers the region in the file name. The list of available covers is fetched once a week. Covers are saved in `consoles/<console>/covers` (title screens in `covers/titles`), so updates keep them. Arcadia also downloads each game's title screen, when libretro has one, and shows it in the game details panel. Thumbnails come from your chosen image first, then the downloaded cover, then the game's own title image. The details panel uses your chosen image, then a `.cover` file beside the game, then the title screen, then the box art. Turn downloads off under **Game folders**. Art belongs to each game's publisher; Arcadia fetches it on your machine and doesn't redistribute it.
 
-Xbox discs name themselves. Arcadia reads the title and title ID from each disc's `default.xbe`, for both `.xiso` files and full disc images, and uses the game's own title image when you haven't chosen a thumbnail. Copies of the same game appear once. The `.xiso` is preferred, because Coppermine needs it to pass disc checks. Other copies are listed under **··· → Disc information**, where each can be played. Disc details are cached in `consoles/xbox/disc-titles.json` and refresh when a file changes.
+Xbox discs name themselves. Arcadia reads the title and title ID from each disc's `default.xbe`, for `.xiso` files and full disc images, also when they are compressed as CHD (`chdman createdvd`), and uses the game's own title image when you haven't chosen a thumbnail. Copies of the same game appear once. The `.xiso` is preferred, because Coppermine needs it to pass disc checks. Other copies are listed under **··· → Disc information**, where each can be played. Disc details are cached in `consoles/xbox/disc-titles.json` and refresh when a file changes.
 
 The game information panel uses the bundled offline Xbox and Dreamcast catalog. Arcadia matches titles and regional aliases within each console, and preserves disc numbers and local version suffixes. A general release year is labeled **First release** when a console-specific date is unavailable. Missing fields show a dash.
 
@@ -166,8 +166,8 @@ without opening a log.
 
 ## Building
 
-CMake 3.20 or later and a C++17 compiler. SDL2, Dear ImGui, nlohmann/json
-and miniz are fetched at configure time.
+CMake 3.20 or later and a C++17 compiler. SDL2, Dear ImGui, nlohmann/json,
+toml++ and libchdr (with the miniz it bundles) are fetched at configure time.
 
 ```
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release

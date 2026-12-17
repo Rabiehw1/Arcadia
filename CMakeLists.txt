@@ -32,17 +32,21 @@ FetchContent_Declare(json
     GIT_TAG v3.11.3
     GIT_SHALLOW TRUE)
 set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
-FetchContent_Declare(miniz
-    GIT_REPOSITORY https://github.com/richgel999/miniz.git
-    GIT_TAG 3.0.2
-    GIT_SHALLOW TRUE)
-set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-set(BUILD_FUZZERS OFF CACHE BOOL "" FORCE)
-set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
+# libchdr reads Xbox discs stored as CHD images (xbe.cpp). It brings miniz
+# 3.1.2, which Arcadia also uses to unpack emulator releases (install.cpp).
+FetchContent_Declare(libchdr
+    GIT_REPOSITORY https://github.com/rtissera/libchdr.git
+    GIT_TAG 72db197125ab29f1ef3bec4066884ec0e10851c8)
+set(CHDR_WANT_TESTS OFF CACHE BOOL "" FORCE)
+set(INSTALL_STATIC_LIBS OFF CACHE BOOL "" FORCE)
+set(WITH_LZMA_ASM OFF CACHE BOOL "" FORCE)
+set(MINIZ_ARCHIVE_APIS ON CACHE BOOL "" FORCE)
+set(MINIZ_STDIO ON CACHE BOOL "" FORCE)
 FetchContent_Declare(tomlplusplus
     GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
     GIT_TAG efd80e03356af65c7d4e61c56ffb326b34f8d0f4)
-FetchContent_MakeAvailable(SDL2 imgui json miniz tomlplusplus)
+FetchContent_MakeAvailable(SDL2 imgui json libchdr tomlplusplus)
+target_include_directories(miniz PUBLIC ${libchdr_SOURCE_DIR}/deps/miniz-3.1.2)
 
 add_library(imgui STATIC
     ${imgui_SOURCE_DIR}/imgui.cpp
@@ -78,7 +82,7 @@ add_executable(arcadia WIN32
     src/game_details.cpp
     src/ui.cpp)
 target_compile_definitions(arcadia PRIVATE ARCADIA_VERSION="${ARCADIA_VERSION}")
-target_link_libraries(arcadia PRIVATE imgui SDL2::SDL2main nlohmann_json::nlohmann_json miniz tomlplusplus::tomlplusplus)
+target_link_libraries(arcadia PRIVATE imgui SDL2::SDL2main nlohmann_json::nlohmann_json chdr-static miniz tomlplusplus::tomlplusplus)
 if(WIN32)
     enable_language(RC)
     target_sources(arcadia PRIVATE design/arcadia.rc)
