@@ -8,7 +8,7 @@
   "repo": "Rabiehw1/Original-Xbox",
   "package": "windows-x86_64",
   "exe": "coppermine.exe",
-  "extensions": [".iso", ".xiso"],
+  "extensions": [".iso", ".xiso", ".chd"],
   "args": ["-config_path", "{data}/coppermine.toml", "-logs_path", "{logs}"],
   "game_args": ["-dvd_path", "{game}"],
   "initial_files": {
