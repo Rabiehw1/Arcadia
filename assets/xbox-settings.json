@@ -1297,6 +1297,17 @@
   "hint": ""
  },
  {
+  "section": "sys",
+  "key": "fast_disc_loading",
+  "kind": "bool",
+  "default": true,
+  "choices": [],
+  "page": "System",
+  "group": "System configuration",
+  "title": "Fast disc loading",
+  "hint": "Skip the real DVD drive's seek and read time. Turn off for console-accurate loading if a game misbehaves."
+ },
+ {
   "section": "sys.files",
   "key": "bootrom_path",
   "kind": "string",
