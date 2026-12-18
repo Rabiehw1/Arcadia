@@ -24,6 +24,7 @@ permissions:
 
 jobs:
   tag:
+    if: github.ref == 'refs/heads/master'
     name: Tag version
     runs-on: ubuntu-latest
     permissions:
@@ -74,7 +75,7 @@ jobs:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         persist-credentials: false
-        ref: ${{ needs.tag.outputs.tag }}
+        ref: ${{ github.sha }}
     - name: Build
       run: |
         cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=artifact -DARCADIA_VERSION=${{ needs.tag.outputs.version }}
@@ -112,6 +113,7 @@ jobs:
         path: arcadia-${{ needs.tag.outputs.version }}-windows-x86_64.zip
 
   publish:
+    if: github.ref == 'refs/heads/master'
     name: Publish release
     needs: [tag, windows]
     runs-on: ubuntu-latest
@@ -126,7 +128,7 @@ jobs:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         persist-credentials: false
-        ref: ${{ needs.tag.outputs.tag }}
+        ref: ${{ github.sha }}
         fetch-depth: 0
     - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
       with:
@@ -146,8 +148,8 @@ jobs:
         # Arcadia checks manifest.json.sig against the keys built into it
         # before installing its own updates (src/release-signature.cpp).
         if [ -z "$ARCADIA_SIGNING_KEY" ]; then
-          echo "::warning::ARCADIA_SIGNING_KEY is not set in the release environment: this release is unsigned"
-          exit 0
+          echo "::error::ARCADIA_SIGNING_KEY is required in the release environment"
+          exit 1
         fi
         pip install --quiet "cryptography==43.0.3"
         python3 .github/scripts/sign-manifest.py release/manifest.json
@@ -173,6 +175,8 @@ jobs:
         cat notes.md
     - name: Create release
       run: |
+        test "$(git rev-parse "${TAG}^{commit}")" = "$GITHUB_SHA"
+        test -s release/manifest.json.sig
         if gh release view "$TAG" > /dev/null 2>&1; then
           gh release upload "$TAG" release/* --clobber
         else

@@ -45,6 +45,12 @@ bool needsMissingAvx2(const Console& c, const Installed& i);
 InstallState loadState(const Console& c);
 fs::path installDir(const Console& c, const Installed& i);
 
+// Select an asset after verifying the manifest signature when required.
+// out.tag is the previously validated GitHub release tag.
+bool selectPackage(const Console& c, Release& out, const std::string& base, const std::string& body,
+		bool hasAvx2, std::string& error);
+bool verifyPackage(const fs::path& zip, const Release& r, std::string& error);
+
 // Reads the latest release's manifest.json. Network access.
 bool latestRelease(const Console& c, Release& out, std::string& error);
 
