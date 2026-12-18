@@ -64,6 +64,8 @@ add_executable(arcadia WIN32
     src/app.cpp
     src/console.cpp
     src/install.cpp
+    src/archive.cpp
+    src/download-limits.cpp
     src/cpu.cpp
     src/library.cpp
     src/nintendo-disc.cpp
@@ -117,4 +119,12 @@ if(BUILD_TESTING)
     target_link_libraries(arcadia-config-tests PRIVATE nlohmann_json::nlohmann_json)
     add_test(NAME reality-video-config
         COMMAND arcadia-config-tests "${CMAKE_CURRENT_SOURCE_DIR}/assets/n64-settings.json")
+    add_executable(arcadia-download-tests tests/download-limits.cpp src/download-limits.cpp
+        src/archive.cpp src/paths.cpp)
+    target_link_libraries(arcadia-download-tests PRIVATE miniz)
+    if(WIN32)
+        target_link_libraries(arcadia-download-tests PRIVATE shell32 ole32 uuid)
+        target_compile_definitions(arcadia-download-tests PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+    endif()
+    add_test(NAME download-limits COMMAND arcadia-download-tests)
 endif()

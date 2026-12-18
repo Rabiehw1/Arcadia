@@ -171,35 +171,10 @@ bool get(const std::string& url, std::string& body, std::string& error)
 	}, error);
 }
 
-bool download(const std::string& url, const std::filesystem::path& to,
+bool download(const std::string& url, const std::filesystem::path& to, const DownloadLimits& limits,
 		const Progress& progress, const std::atomic<bool>& cancel, std::string& error)
 {
-	std::ofstream f(to, std::ios::binary | std::ios::trunc);
-	if (!f)
-	{
-		error = "can't write the download";
-		return false;
-	}
-	uint64_t done = 0;
-	bool ok = request(url, [&](const char *p, size_t n, uint64_t total) {
-		if (cancel)
-		{
-			error = "cancelled";
-			return false;
-		}
-		f.write(p, (std::streamsize)n);
-		if (!f)
-		{
-			error = "writing the download failed (disk full?)";
-			return false;
-		}
-		done += n;
-		if (progress)
-			progress(done, total);
-		return true;
-	}, error);
-	f.close();
-	return ok && !f.fail();
+	return saveLimited([&](const ChunkSink& sink, std::string& err) { return request(url, sink, err); },
+			to, limits, progress, cancel, error);
 }
-
 }

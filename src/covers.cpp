@@ -450,7 +450,8 @@ void Covers::runKind(Job& job, const std::string& store, const std::string& kind
 			part += ".part";
 			for (const auto& source : from) {
 				std::string error;
-				ok = http::download(source.folder + covers::urlEncode(name) + ".png", part, {}, stop_, error);
+				ok = http::download(source.folder + covers::urlEncode(name) + ".png", part,
+						DownloadLimits{ 0, limits::kCoverDownload }, {}, stop_, error);
 				if (ok && !isPng(part))
 					ok = false, error = "not a PNG";
 				if (ok)

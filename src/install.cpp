@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "install.h"
+#include "archive.h"
 #include "http.h"
 #include "process.h"
 #ifdef _WIN32
@@ -117,7 +118,8 @@ bool latestRelease(const Console& c, Release& out, std::string& error)
 		static const std::regex namePattern("^[A-Za-z0-9_.-]+\\.zip$");
 		static const std::regex shaPattern("^[0-9a-f]{64}$");
 		if (!std::regex_match(out.assetName, namePattern) || out.assetUrl != base + out.assetName
-				|| !std::regex_match(out.assetSha256, shaPattern) || out.assetSize == 0)
+				|| !std::regex_match(out.assetSha256, shaPattern) || out.assetSize == 0
+				|| out.assetSize > limits::kPackageDownload)
 		{
 			error = "the release manifest has an invalid " + out.package + " entry";
 			return false;
@@ -139,61 +141,14 @@ static std::string newId()
 	return id;
 }
 
-// Unpacks a zip, refusing entries that would land outside the folder.
-static bool unzip(const fs::path& zip, const fs::path& dir, std::string& error)
-{
-	mz_zip_archive ar{};
-	if (!mz_zip_reader_init_file(&ar, paths::toUtf8(zip).c_str(), 0))
-	{
-		error = "the download isn't a valid zip";
-		return false;
-	}
-	bool ok = true;
-	mz_uint n = mz_zip_reader_get_num_files(&ar);
-	for (mz_uint i = 0; i < n && ok; i++)
-	{
-		mz_zip_archive_file_stat st;
-		if (!mz_zip_reader_file_stat(&ar, i, &st))
-		{
-			ok = false;
-			break;
-		}
-		std::string name = st.m_filename;
-		for (auto& ch : name)
-			if (ch == '\\')
-				ch = '/';
-		if (name.empty() || name[0] == '/' || name.find(':') != std::string::npos
-				|| ("/" + name + "/").find("/../") != std::string::npos)
-		{
-			error = "the zip contains an unsafe path: " + name;
-			ok = false;
-			break;
-		}
-		fs::path target = dir / paths::fromUtf8(name);
-		std::error_code ec;
-		if (mz_zip_reader_is_file_a_directory(&ar, i))
-		{
-			fs::create_directories(target, ec);
-			continue;
-		}
-		fs::create_directories(target.parent_path(), ec);
-		if (!mz_zip_reader_extract_to_file(&ar, i, paths::toUtf8(target).c_str(), 0))
-		{
-			error = "unpacking " + name + " failed";
-			ok = false;
-		}
-	}
-	mz_zip_reader_end(&ar);
-	return ok;
-}
-
 static bool downloadPackage(const Console& c, const Release& r, const fs::path& stage,
         const InstallProgress& progress, const std::atomic<bool>& cancel, std::string& error)
 {
     std::error_code ec;
     fs::path zip = stage / "package.zip";
 	progress("Downloading " + c.emulator + " " + r.version, 0.f);
-	bool ok = http::download(r.assetUrl, zip, [&](uint64_t done, uint64_t total) {
+	bool ok = http::download(r.assetUrl, zip, DownloadLimits{ r.assetSize, limits::kPackageDownload },
+			[&](uint64_t done, uint64_t total) {
 		uint64_t t = total ? total : r.assetSize;
 		progress("Downloading " + c.emulator + " " + r.version, t ? (float)done / (float)t : 0.f);
 	}, cancel, error);
@@ -210,7 +165,7 @@ static bool downloadPackage(const Console& c, const Release& r, const fs::path& 
 	}
 	progress("Unpacking", 1.f);
 	fs::path unpacked = stage / "payload";
-	if (!unzip(zip, unpacked, error))
+	if (!unzipChecked(zip, unpacked, ArchiveLimits{ limits::kPackageExpanded, limits::kPackageEntries }, error))
 	{
 		return false;
 	}
