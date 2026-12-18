@@ -2,6 +2,10 @@
 #include "launcher-update.h"
 #include "paths.h"
 #include <nlohmann/json.hpp>
+#ifdef _WIN32
+#include <windows.h>
+#include <cstring>
+#endif
 
 using nlohmann::json;
 
@@ -12,7 +16,7 @@ namespace {
 struct Step
 {
 	fs::path file;
-	bool moved = false;      // an old copy must be moved to stage/previous
+	bool moved = false;      // an old copy must be saved in stage/previous
 	bool installed = false;  // replacement planned, possibly complete
 };
 
@@ -62,7 +66,37 @@ bool load(const fs::path& root, Journal& j)
 	}
 }
 
-bool undo(const fs::path& root, Journal& j, std::string& error)
+// Keep one link to each running image and replace the public name in
+// one operation. Never fall back to renaming arcadia.exe out of the way.
+void replaceImage(const fs::path& source, const fs::path& target, std::error_code& ec)
+{
+#ifdef _WIN32
+	// Extended rename permits open handles to continue using the old file.
+	// Require a modern Windows SDK and filesystem with POSIX rename support.
+	const auto destination = fs::absolute(target, ec);
+	if (ec)
+		return;
+	const auto bytes = destination.native().size() * sizeof(wchar_t);
+	std::vector<unsigned char> buffer(sizeof(FILE_RENAME_INFO) + bytes);
+	auto *info = reinterpret_cast<FILE_RENAME_INFO *>(buffer.data());
+	info->Flags = FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS;
+	info->FileNameLength = static_cast<DWORD>(bytes);
+	std::memcpy(info->FileName, destination.c_str(), bytes);
+	HANDLE file = CreateFileW(source.c_str(), DELETE, FILE_SHARE_READ | FILE_SHARE_WRITE |
+			FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+	if (file == INVALID_HANDLE_VALUE) {
+		ec.assign(GetLastError(), std::system_category());
+		return;
+	}
+	if (!SetFileInformationByHandle(file, FileRenameInfoEx, info, static_cast<DWORD>(buffer.size())))
+		ec.assign(GetLastError(), std::system_category());
+	CloseHandle(file);
+#else
+	fs::rename(source, target, ec);
+#endif
+}
+
+bool undo(const fs::path& root, Journal& j, std::string& error, bool *relaunch = nullptr)
 {
 	bool ok = true;
 	for (auto i = j.steps.rbegin(); i != j.steps.rend(); ++i) {
@@ -78,8 +112,30 @@ bool undo(const fs::path& root, Journal& j, std::string& error)
 			ok = false;
 			continue;
 		}
+		if (i->moved && i->file == "arcadia.exe") {
+			const bool present = fs::exists(target, ec);
+			if (present && fs::equivalent(target, backup, ec))
+				continue;  // interrupted between creating the link and replacing
+			if (!ec && present) {
+				const auto failed = j.stage / "failed" / i->file;
+				fs::create_directories(failed.parent_path(), ec);
+				if (!ec) {
+					const bool linked = fs::exists(failed, ec);
+					if (!ec && !linked)
+						fs::create_hard_link(target, failed, ec);
+				}
+			}
+			if (!ec)
+				replaceImage(backup, target, ec);
+			if (ec) {
+				error = "can't restore arcadia.exe: " + ec.message();
+				return false;
+			}
+			if (relaunch)
+				*relaunch = true;
+			continue;
+		}
 		if (i->installed) {
-			// A running program can be renamed but not deleted.
 			const fs::path failed = j.stage / "failed" / i->file;
 			if (fs::exists(target, ec)) {
 				fs::create_directories(failed.parent_path(), ec);
@@ -131,6 +187,10 @@ bool apply(const fs::path& root, const fs::path& stage, const std::vector<fs::pa
 			error = "can't replace package file " + paths::toUtf8(file);
 			return false;
 		}
+		if (file == "arcadia.exe" && !present) {
+			error = "the current arcadia.exe is missing";
+			return false;
+		}
 		j.steps.push_back({ file, present, true });
 	}
 	if (!save(root, j)) {
@@ -142,10 +202,14 @@ bool apply(const fs::path& root, const fs::path& stage, const std::vector<fs::pa
 		fs::create_directories(target.parent_path(), ec);
 		if (!ec && s.moved) {
 			fs::create_directories(backup.parent_path(), ec);
-			if (!ec)
+			if (!ec && s.file == "arcadia.exe")
+				fs::create_hard_link(target, backup, ec);
+			else if (!ec)
 				fs::rename(target, backup, ec);
 		}
-		if (!ec)
+		if (!ec && s.file == "arcadia.exe")
+			replaceImage(stage / "payload" / s.file, target, ec);
+		else if (!ec)
 			fs::rename(stage / "payload" / s.file, target, ec);
 		if (ec) {
 			error = "can't install " + paths::toUtf8(s.file) + ": " + ec.message();
@@ -229,10 +293,7 @@ Recovery recover(const fs::path& root, bool& relaunch, std::string& error)
 		finish(root);
 		return Recovery::Finished;
 	}
-	for (const auto& s : j.steps)
-		if (s.installed && s.file == "arcadia.exe")
-			relaunch = true;
-	if (!undo(root, j, error)) {
+	if (!undo(root, j, error, &relaunch)) {
 		relaunch = false;
 		return Recovery::Failed;
 	}

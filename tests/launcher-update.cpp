@@ -5,6 +5,9 @@
 // interruption, and recovering twice changes nothing.
 #include "../src/launcher-update.h"
 #include "../src/install.h"
+#include "../src/process.h"
+#include <chrono>
+#include <thread>
 #include <nlohmann/json.hpp>
 #include "../src/paths.h"
 #include "../src/release-signature.h"
@@ -166,7 +169,17 @@ static void updates()
 	CHECK(recover(root, relaunch, error) == Recovery::Finished && !relaunch);
 	CHECK(isVersion(root, 2) && !fs::exists(stage));
 
-	// Simulate an interruption after moving the old executable aside,
+	// Crash between linking the executable backup and swapping the
+	// public name. Nothing needs to relaunch the unchanged executable.
+	root = setup("arcadia-update-linked", stage);
+	CHECK(apply(root, stage, kFiles, error));
+	fs::rename(root / "arcadia.exe", stage / "payload/arcadia.exe");
+	fs::create_hard_link(stage / "previous/arcadia.exe", root / "arcadia.exe");
+	CHECK(recover(root, relaunch, error) == Recovery::RolledBack && !relaunch);
+	CHECK(isVersion(root, 1));
+	CHECK(recover(root, relaunch, error) == Recovery::None);
+
+	// Older releases could be interrupted after moving the old executable aside,
 	// before its replacement. The same journal also covers a second
 	// interruption just after another original was restored.
 	root = setup("arcadia-update-midway", stage);
@@ -192,14 +205,52 @@ static void updates()
 	removeStaleStages(root);
 	CHECK(!fs::exists(stage) && isVersion(root, 1));
 
-	for (const char *name : { "ok", "rejected", "interrupted", "confirmed", "broken", "stale", "midway" }) {
+	for (const char *name : { "ok", "rejected", "interrupted", "confirmed", "broken", "stale", "midway", "linked" }) {
 		std::error_code ec;
 		fs::remove_all(fs::temp_directory_path() / (std::string("arcadia-update-") + name), ec);
 	}
 }
 
-int main()
+// Exercise real image mappings on the release runner. Both processes
+// stay alive through the replacement and the reverse operation.
+static void runningImages(const fs::path& self)
 {
+	using namespace launcher_update;
+	fs::path stage;
+	auto root = setup("arcadia-update-running", stage);
+	auto exe = root / "arcadia.exe";
+	fs::copy_file(self, exe, fs::copy_options::overwrite_existing);
+	fs::copy_file(self, stage / "payload/arcadia.exe", fs::copy_options::overwrite_existing);
+	fs::create_hard_link(exe, root / "original");
+	Process old, next;
+	std::string error;
+	CHECK(old.start(exe, { "--hold-image" }, root, error));
+	CHECK(old.running());
+	if (old.running()) {
+		const bool applied = apply(root, stage, kFiles, error);
+		if (!applied)
+			std::fprintf(stderr, "live replacement failed: %s\n", error.c_str());
+		CHECK(applied);
+		if (applied) {
+			CHECK(!fs::equivalent(exe, root / "original"));
+			CHECK(next.start(exe, { "--hold-image" }, root, error));
+			CHECK(rollback(root, error));
+			CHECK(fs::equivalent(exe, root / "original"));
+			CHECK(old.running() && next.running());
+			next.terminate();
+		}
+		old.terminate();
+	}
+	fs::remove_all(root);
+}
+
+int main(int argc, char **argv)
+{
+	if (argc == 2 && std::string(argv[1]) == "--hold-image") {
+		std::this_thread::sleep_for(std::chrono::seconds(30));
+		return 0;
+	}
+	runningImages(fs::absolute(argv[0]));
 	signatures();
 	packages();
 	updates();

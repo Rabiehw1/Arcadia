@@ -40,6 +40,11 @@ int main(int argc, char *argv[])
 		const fs::path root = paths::exeDir();
 		HANDLE lock = CreateFileW((root / L".arcadia-update.lock").c_str(), GENERIC_WRITE | DELETE, 0,
 				nullptr, OPEN_ALWAYS, FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+		if (lock == INVALID_HANDLE_VALUE && GetLastError() == ERROR_SHARING_VIOLATION) {
+			SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Arcadia",
+					"Arcadia is updating. Wait for it to finish before opening it again.", nullptr);
+			return 1;
+		}
 		if (lock != INVALID_HANDLE_VALUE) {
 			bool relaunch = false;
 			std::string error;
@@ -47,13 +52,18 @@ int main(int argc, char *argv[])
 			if (result == launcher_update::Recovery::None)
 				launcher_update::removeStaleStages(root);
 			CloseHandle(lock);
-			if (result == launcher_update::Recovery::Failed)
-				SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Arcadia",
+			if (result == launcher_update::Recovery::Failed) {
+				SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Arcadia",
 						("An interrupted update couldn't be undone: " + error).c_str(), nullptr);
+				return 1;
+			}
 			if (relaunch) {
 				Process previous;
 				if (previous.start(root / "arcadia.exe", {}, root, error))
 					return 0;
+				SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Arcadia",
+						("The previous release was restored. Please start Arcadia again. " + error).c_str(), nullptr);
+				return 1;
 			}
 		}
 	}
