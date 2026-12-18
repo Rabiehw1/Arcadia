@@ -21,5 +21,8 @@
   ],
   "game_args": [
     "{game}"
-  ]
+  ],
+  "initial_files": {
+    "mupen64plus.cfg": "[Video-Reality]\nFullscreen = True\n"
+  }
 }

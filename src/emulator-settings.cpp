@@ -274,6 +274,20 @@ struct Editor {
            (xbox ? "coppermine.toml" : saturn ? "Titan.toml" : ps1 ? "scarab.cfg"
             : mupen ? "mupen64plus.cfg" : "emu.cfg");
   }
+  // Read the same first-run defaults for Settings and the Power On cover.
+  // App::startEmulator writes initial_files only after the intro ends.
+  void readProfile(const Console &c) {
+    base.clear();
+    baseExists = fs::exists(file);
+    if (baseExists && !paths::readFile(file, base))
+      throw std::runtime_error("Could not read the profile.");
+    draft = base;
+    if (!baseExists) {
+      auto it = c.initialFiles.find(paths::toUtf8(file.filename()));
+      if (it != c.initialFiles.end())
+        draft = it->second;
+    }
+  }
   void load(const Console &c) {
     configure(c);
     const bool ps1 = c.id == "ps1";
@@ -281,16 +295,7 @@ struct Editor {
     loaded = false;
     error.clear();
     try {
-      base.clear();
-      baseExists = fs::exists(file);
-      if (baseExists && !paths::readFile(file, base))
-        throw std::runtime_error("Could not read the profile.");
-      draft = base;
-      if (!baseExists) {
-        auto it = c.initialFiles.find(paths::toUtf8(file.filename()));
-        if (it != c.initialFiles.end())
-          draft = it->second;
-      }
+      readProfile(c);
       fields.clear();
       if (!saturn) {
         std::string schema;
@@ -1250,14 +1255,12 @@ bool emulatorStartsFullscreen(const Console &c) {
   // Read the saved setting, without loading the UI catalog or applying draft edits.
   Editor profile;
   profile.configure(c);
-  std::string source;
-  if (!paths::readFile(profile.file, source))
-    return false;
   try {
+    profile.readProfile(c);
     if (profile.tomlFormat)
-      profile.table = toml::parse(source);
+      profile.table = toml::parse(profile.draft);
     else
-      profile.ini = iniEntries(source, profile.mupen);
+      profile.ini = iniEntries(profile.draft, profile.mupen);
     const auto value = profile.current(commonProfile(c.id).fullscreen);
     return value == "true" || value == "yes" || value == "on" || value == "1";
   } catch (const std::exception &) {

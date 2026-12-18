@@ -12,6 +12,6 @@
   "args": ["-config_path", "{data}/coppermine.toml", "-logs_path", "{logs}"],
   "game_args": ["-dvd_path", "{game}"],
   "initial_files": {
-    "coppermine.toml": "[general]\nshow_welcome = false\n\n[general.updates]\ncheck = false\n"
+    "coppermine.toml": "[general]\nshow_welcome = false\n\n[general.updates]\ncheck = false\n\n[display.window]\nfullscreen_on_startup = true\n"
   }
 }

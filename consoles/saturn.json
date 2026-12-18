@@ -11,5 +11,8 @@
   "exe": "titan.exe",
   "extensions": [".chd", ".cue", ".ccd", ".mds", ".iso"],
   "args": ["-config_path", "{data}", "-logs_path", "{logs}"],
-  "game_args": ["--disc", "{game}"]
+  "game_args": ["--disc", "{game}"],
+  "initial_files": {
+    "Titan.toml": "[Video]\nFullScreen = true\n"
+  }
 }

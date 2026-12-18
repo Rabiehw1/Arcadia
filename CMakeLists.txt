@@ -110,6 +110,8 @@ install(FILES LICENSE DESTINATION . RENAME LICENSE.txt)
 
 include(CTest)
 if(BUILD_TESTING)
+    add_test(NAME fullscreen-defaults
+        COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/fullscreen-defaults.cmake")
     add_executable(arcadia-config-tests tests/reality-video-config.cpp src/settings-config.cpp)
     target_link_libraries(arcadia-config-tests PRIVATE nlohmann_json::nlohmann_json)
     add_test(NAME reality-video-config

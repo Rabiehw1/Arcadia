@@ -50,6 +50,8 @@ For a homebrew game, an unmatched filename, or a correction, put a UTF-8 file su
 
 The sidecar also accepts `publisher`. Asset credits and the catalog source are in [SOURCES.md](assets/SOURCES.md).
 
+New emulator profiles start games in fullscreen. Arcadia keeps existing profiles unchanged. To change an existing profile, set **Start in fullscreen** under **Video** and save. The **Play Power On animation before games** option controls the intro independently.
+
 Under **Settings**, select a console and open its emulator configuration. Original Xbox settings are grouped into General, Input, Display, Audio, Network, Snapshots, System and About: filter a page, change settings across pages and select **Save changes** once. For Dreamcast, Saturn, Nintendo 64 and PlayStation, filter by name and select a setting to edit; the PlayStation list covers Scarab's own settings and every Beetle PSX option. For example, select **Xbox memory (MiB)** to switch between 64 and 128 MiB, or turn off **Fast disc loading** (Original Xbox → System) to have Coppermine read discs at a real DVD drive's speed. Arcadia reads and writes the profile used by **Play**. The configuration file editor also accepts advanced settings. If another program edits the file, reload before saving.
 
 On Windows, **All emulator settings and controller bindings** opens the installed emulator inside Arcadia. Choose **Settings** in the embedded emulator for device detection, controller mapping and version-specific options. Apply the settings and select **Return to Arcadia**. Game launches still use their own window.

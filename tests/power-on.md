@@ -9,3 +9,7 @@ Run this on Windows when changing the launcher, controller polling, emulator sta
 5. Repeat in windowed mode. The desktop can be visible around a window once the game appears. It should never replace the game area during handoff.
 6. Disable Power On for one system and restart Arcadia. That system should start directly while other systems retain their own preference. Standalone emulator and settings-only launches always bypass the sting.
 7. In a disposable copy, omit the MP4. Expect a decode failure in the log and a successful game launch. On a separate run close Arcadia during the intro and verify the emulator never starts.
+
+## First launch and saved window preferences
+
+For each system, start with a disposable profile with no emulator configuration file. Leave the Video settings untouched. Confirm that the first game fills the monitor by the time the cover disappears and stays fullscreen on relaunch. Then clear **Start in fullscreen**, save and relaunch. Check that the game opens windowed without waiting for the fullscreen timeout. Re-enable fullscreen and check the next launch again.

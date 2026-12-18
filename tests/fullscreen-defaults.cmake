@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Read the shipped descriptors. The native settings have different spelling,
+# casing and value formats in each emulator.
+function(check_fullscreen id file section assignment)
+    file(READ "${CMAKE_CURRENT_LIST_DIR}/../consoles/${id}.json" descriptor)
+    string(JSON profile GET "${descriptor}" initial_files "${file}")
+    string(FIND "\n${profile}\n" "\n[${section}]\n${assignment}\n" match)
+    if(match EQUAL -1)
+        message(FATAL_ERROR "${id} must start fullscreen with a fresh ${file}")
+    endif()
+endfunction()
+
+check_fullscreen(dreamcast emu.cfg window "fullscreen = yes")
+check_fullscreen(n64 mupen64plus.cfg Video-Reality "Fullscreen = True")
+check_fullscreen(ps1 scarab.cfg Video-Scarab "Fullscreen = True")
+check_fullscreen(saturn Titan.toml Video "FullScreen = true")
+check_fullscreen(xbox coppermine.toml display.window "fullscreen_on_startup = true")

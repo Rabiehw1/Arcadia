@@ -24,5 +24,8 @@
   ],
   "game_args": [
     "{game}"
-  ]
+  ],
+  "initial_files": {
+    "scarab.cfg": "[Video-Scarab]\nFullscreen = True\n"
+  }
 }

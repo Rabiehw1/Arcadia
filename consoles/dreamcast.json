@@ -10,5 +10,8 @@
   "exe": "holly.exe",
   "extensions": [".gdi", ".chd", ".cdi", ".cue"],
   "args": ["-config_path", "{data}", "-logs_path", "{logs}"],
-  "game_args": ["{game}"]
+  "game_args": ["{game}"],
+  "initial_files": {
+    "emu.cfg": "[window]\nfullscreen = yes\n"
+  }
 }
