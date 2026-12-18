@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "install.h"
 #include "archive.h"
+#include "release-signature.h"
+#include "launcher-update.h"
 #include "http.h"
 #include "process.h"
 #ifdef _WIN32
@@ -80,6 +82,36 @@ fs::path installDir(const Console& c, const Installed& i)
 	return paths::consoleRoot(c.id) / ("install-" + i.id);
 }
 
+// Once Arcadia has installed from a signed manifest, unsigned ones are
+// refused (an attacker can't strip the signature to bypass the check).
+// Set kRequireSignedReleases once every supported release is signed.
+static constexpr bool kRequireSignedReleases = false;
+
+static fs::path signedSeenMarker()
+{
+	return paths::dataRoot() / "signed-releases-seen";
+}
+
+static bool checkSignature(const std::string& base, const std::string& manifest, std::string& error)
+{
+	std::string sig, fetchError;
+	if (!http::get(base + "manifest.json.sig", sig, fetchError))
+	{
+		std::error_code ec;
+		if (kRequireSignedReleases || fs::exists(signedSeenMarker(), ec))
+		{
+			error = "the release is not signed (" + fetchError + ")";
+			return false;
+		}
+		return true;    // a release from before signing
+	}
+	std::string keyId;
+	if (!verifyManifestSignature(manifest, sig, keyId, error))
+		return false;
+	paths::writeFileAtomic(signedSeenMarker(), keyId + "\n");
+	return true;
+}
+
 bool latestRelease(const Console& c, Release& out, std::string& error)
 {
 	std::string body;
@@ -97,6 +129,8 @@ bool latestRelease(const Console& c, Release& out, std::string& error)
 		std::string base = "https://github.com/" + c.repo + "/releases/download/" + out.tag + "/";
 		if (!http::get(base + "manifest.json", body, error))
 			return false;
+		if (c.signedReleases && !checkSignature(base, body, error))
+			return false;
 		json m = json::parse(body);
 		if (m.value("schema", 0) != 1 || m.value("tag", std::string()) != out.tag)
 		{
@@ -111,6 +145,12 @@ bool latestRelease(const Console& c, Release& out, std::string& error)
 		if (!c.packageAvx2.empty() && assets.contains(c.packageAvx2) && cpu::hasAvx2())
 			out.package = c.packageAvx2;
 		const json& a = assets.at(out.package);
+		// Signed manifests name each asset's platform; it must be the one chosen.
+		if (a.contains("platform") && a.at("platform").get<std::string>() != out.package)
+		{
+			error = "the release manifest lists the " + out.package + " package for another platform";
+			return false;
+		}
 		out.assetName = a.at("name").get<std::string>();
 		out.assetUrl = a.at("url").get<std::string>();
 		out.assetSize = a.at("size").get<uint64_t>();
@@ -268,19 +308,14 @@ bool installLauncher(const Console& launcher, const Release& release, const Inst
     }
     const auto stage = root / (".arcadia-update-" + newId());
     const auto payload = stage / "payload";
-    struct Change { fs::path target, backup; bool moved = false, installed = false; };
-    std::vector<Change> changes;
-    bool success = false, preserveBackup = false;
+    bool success = false;
     try {
         fs::create_directory(stage);
         if (!downloadPackage(launcher, release, stage, progress, cancel, error))
             throw std::runtime_error(error.empty() ? "Download cancelled." : error);
-        if (!fs::is_regular_file(payload / "consoles/xbox.json") ||
-            !fs::is_regular_file(payload / "consoles/dreamcast.json") ||
-            !fs::is_regular_file(payload / "consoles/saturn.json") ||
-            !fs::is_regular_file(payload / "consoles/n64.json") ||
-            !fs::is_regular_file(payload / "consoles/ps1.json"))
-            throw std::runtime_error("The launcher package is missing its console descriptions.");
+        for (const char *console : { "xbox", "dreamcast", "saturn", "n64", "ps1" })
+            if (!fs::is_regular_file(payload / "consoles" / (std::string(console) + ".json")))
+                throw std::runtime_error("The launcher package is missing its console descriptions.");
         std::vector<fs::path> files;
         for (const auto& entry : fs::recursive_directory_iterator(payload)) {
             if (!entry.is_regular_file()) continue;
@@ -293,38 +328,35 @@ bool installLauncher(const Console& launcher, const Release& release, const Inst
         files.emplace_back("arcadia.exe");
         if (cancel) throw std::runtime_error("Update cancelled.");
         progress("Installing Arcadia " + release.version, 1.f);
-        for (const auto& rel : files) {
-            const auto target = root / rel;
-            const auto backup = rel == "arcadia.exe" ? root / ".arcadia-previous.exe" : stage / "previous" / rel;
-            if (rel == "arcadia.exe") fs::remove(backup);
-            fs::create_directories(target.parent_path());
-            fs::create_directories(backup.parent_path());
-            changes.push_back({target, backup});
-            auto& change = changes.back();
-            if (fs::exists(target)) {
-                if (!fs::is_regular_file(target)) throw std::runtime_error("A package file conflicts with a directory.");
-                fs::rename(target, backup);
-                change.moved = true;
-            }
-            fs::rename(payload / rel, target);
-            change.installed = true;
-        }
-        Process next;
-        if (!next.start(root / "arcadia.exe", {}, root, error))
+        if (!launcher_update::apply(root, stage, files, error))
             throw std::runtime_error(error);
+        // Start the new version and keep the old files until it reports that
+        // it is up; if it doesn't within a minute, put everything back.
+        launcher_update::markLaunched(root);
+        Process next;
+        std::string startError;
+        bool started = next.start(root / "arcadia.exe", { "--confirm-update" }, root, startError);
+        for (int waited = 0; started && waited < 600 && !launcher_update::confirmed(root); waited++) {
+            if (!next.running()) break;
+            Sleep(100);
+        }
+        if (!launcher_update::confirmed(root)) {
+            if (started) next.terminate();
+            std::string undoError;
+            const bool restored = launcher_update::rollback(root, undoError);
+            throw std::runtime_error(std::string(started ? "Arcadia " + release.version +
+                    " didn't start correctly" : "Arcadia " + release.version + " couldn't be started: " +
+                    startError) + (restored ? "; the current version was kept." :
+                    "; restoring the current version failed (" + undoError + ")."));
+        }
+        launcher_update::finish(root);
         success = true;
     } catch (const std::exception& e) {
         error = e.what();
-        for (auto i = changes.rbegin(); i != changes.rend(); ++i) {
-            std::error_code ec;
-            if (i->installed) fs::remove(i->target, ec);
-            if (!ec && i->moved) fs::rename(i->backup, i->target, ec);
-            if (ec) preserveBackup = true;
-        }
+        std::error_code ec;
+        if (!fs::exists(launcher_update::journalPath(root), ec))
+            fs::remove_all(stage, ec);
     }
-    std::error_code ec;
-    if (!preserveBackup) fs::remove_all(stage, ec);
-    else error += " Recovery files were retained in " + paths::toUtf8(stage);
     CloseHandle(lock);
     return success;
 #endif

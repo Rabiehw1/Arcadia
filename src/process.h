@@ -13,6 +13,8 @@ public:
 			std::string& error);
 	// True while the process runs.
 	bool running();
+	// Ends the process (if running) and waits for it to exit.
+	void terminate();
 	unsigned long id() const;
 	int exitCode() const { return exitCode_; }
 

@@ -3,6 +3,11 @@ name: Arcadia release
 # Every push to master becomes a release, tagged v<series>.<run number>
 # (series in .github/release-series). Assets and the manifest format are
 # described in README.md, "Releases".
+#
+# Permissions: read-only by default. Only "tag" (creates the tag) and
+# "publish" (creates the release) can write, and only "publish" sees the
+# signing key, through the "release" environment. Actions are pinned to
+# reviewed commits.
 
 on:
   push:
@@ -15,18 +20,21 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   tag:
     name: Tag version
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
+        persist-credentials: false
         sparse-checkout: .github
     - name: Create tag
       id: version
@@ -60,11 +68,12 @@ jobs:
       run:
         shell: cmd
     steps:
-    - uses: ilammy/msvc-dev-cmd@v1
+    - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
       with:
         arch: x64
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
+        persist-credentials: false
         ref: ${{ needs.tag.outputs.tag }}
     - name: Build
       run: |
@@ -97,7 +106,7 @@ jobs:
       run: |
         cd artifact
         7z a "../arcadia-${{ needs.tag.outputs.version }}-windows-x86_64.zip" .
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       with:
         name: arcadia-windows-x86_64
         path: arcadia-${{ needs.tag.outputs.version }}-windows-x86_64.zip
@@ -106,16 +115,20 @@ jobs:
     name: Publish release
     needs: [tag, windows]
     runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
     env:
       VERSION: ${{ needs.tag.outputs.version }}
       TAG: ${{ needs.tag.outputs.tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
+        persist-credentials: false
         ref: ${{ needs.tag.outputs.tag }}
         fetch-depth: 0
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
       with:
         name: arcadia-windows-x86_64
         path: release
@@ -126,6 +139,20 @@ jobs:
         python3 .github/scripts/arcadia-manifest.py release \
           "${{ github.repository }}" "$TAG" "$VERSION" "${{ github.sha }}"
         ls -l release
+    - name: Sign the manifest
+      env:
+        ARCADIA_SIGNING_KEY: ${{ secrets.ARCADIA_SIGNING_KEY }}
+      run: |
+        # Arcadia checks manifest.json.sig against the keys built into it
+        # before installing its own updates (src/release-signature.cpp).
+        if [ -z "$ARCADIA_SIGNING_KEY" ]; then
+          echo "::warning::ARCADIA_SIGNING_KEY is not set in the release environment: this release is unsigned"
+          exit 0
+        fi
+        pip install --quiet "cryptography==43.0.3"
+        python3 .github/scripts/sign-manifest.py release/manifest.json
+        # SHA256SUMS lists every file, the signature included.
+        (cd release && sha256sum manifest.json.sig >> SHA256SUMS)
     - name: Write release notes
       run: |
         prev=$(git tag --list "v$(tr -d ' \n' < .github/release-series).*" --sort=-v:refname \

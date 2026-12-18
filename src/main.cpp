@@ -6,6 +6,9 @@
 #include "desk.h"
 #include "settings-host.h"
 #include "power-on.h"
+#include "launcher-update.h"
+#include "paths.h"
+#include "process.h"
 #include <SDL.h>
 #include <SDL_opengl.h>
 #include <imgui.h>
@@ -13,15 +16,48 @@
 #include <imgui_impl_sdl2.h>
 #include <cstdlib>
 #include <cstring>
+#include <string>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 int main(int argc, char *argv[])
 {
 	// --screenshot <file.bmp> renders a few frames, saves one and exits
 	// (for automated tests).
 	const char *shot = nullptr;
-	for (int i = 1; i + 1 < argc; i++)
-		if (!strcmp(argv[i], "--screenshot"))
+	bool confirmUpdate = false;
+	for (int i = 1; i < argc; i++) {
+		if (i + 1 < argc && !strcmp(argv[i], "--screenshot"))
 			shot = argv[i + 1];
+		if (!strcmp(argv[i], "--confirm-update"))
+			confirmUpdate = true;   // started by a self-update, which waits for us
+	}
+#ifdef _WIN32
+	// An interrupted self-update is completed or reversed before anything
+	// else, unless an update is running right now (its lock is held).
+	if (!confirmUpdate) {
+		const fs::path root = paths::exeDir();
+		HANDLE lock = CreateFileW((root / L".arcadia-update.lock").c_str(), GENERIC_WRITE | DELETE, 0,
+				nullptr, OPEN_ALWAYS, FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+		if (lock != INVALID_HANDLE_VALUE) {
+			bool relaunch = false;
+			std::string error;
+			const auto result = launcher_update::recover(root, relaunch, error);
+			if (result == launcher_update::Recovery::None)
+				launcher_update::removeStaleStages(root);
+			CloseHandle(lock);
+			if (result == launcher_update::Recovery::Failed)
+				SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Arcadia",
+						("An interrupted update couldn't be undone: " + error).c_str(), nullptr);
+			if (relaunch) {
+				Process previous;
+				if (previous.start(root / "arcadia.exe", {}, root, error))
+					return 0;
+			}
+		}
+	}
+#endif
 
 #ifdef _WIN32
 	SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "101");
@@ -79,6 +115,9 @@ int main(int argc, char *argv[])
 
 	App app;
 	app.init();
+	// The window, OpenGL and the library are up: this version works.
+	if (confirmUpdate)
+		launcher_update::confirm(paths::exeDir());
 
 	bool quit = false;
 	bool wasRunning = false;

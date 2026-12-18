@@ -5,6 +5,7 @@
 #else
 #include <cerrno>
 #include <cstring>
+#include <signal.h>
 #include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -98,6 +99,24 @@ unsigned long Process::id() const
 #else
 	return pid_ > 0 ? static_cast<unsigned long>(pid_) : 0;
 #endif
+}
+
+void Process::terminate()
+{
+#ifdef _WIN32
+	if (handle_) {
+		TerminateProcess((HANDLE)handle_, 1);
+		WaitForSingleObject((HANDLE)handle_, 10000);
+	}
+#else
+	if (pid_ >= 0) {
+		::kill(pid_, SIGKILL);
+		int status = 0;
+		waitpid(pid_, &status, 0);
+		pid_ = -1;
+	}
+#endif
+	running();
 }
 
 bool Process::running()

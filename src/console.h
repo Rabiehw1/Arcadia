@@ -26,6 +26,9 @@ struct Console
 	std::string description;
 	// libretro-thumbnails system folder ("Microsoft - Xbox"); empty for none.
 	std::string thumbnails;
+	// Releases carry manifest.json.sig, checked against Arcadia's trusted keys
+	// (release-signature.h). Set for Arcadia's own updates.
+	bool signedReleases = false;
 };
 
 // Loads every consoles/*.json; problems go to errors (one line each).

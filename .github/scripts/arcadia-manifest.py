@@ -46,6 +46,7 @@ manifest = {
     "release_url": f"https://github.com/{repo}/releases/tag/{tag}",
     "assets": {
         "windows-x86_64": {
+            "platform": "windows-x86_64",
             "name": name,
             "url": f"{base}/{name}",
             "size": (out / name).stat().st_size,
