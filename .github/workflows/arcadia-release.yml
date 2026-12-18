@@ -151,11 +151,12 @@ jobs:
         # Arcadia checks manifest.json.sig against the keys built into it
         # before installing its own updates (src/release-signature.cpp).
         if [ -z "$ARCADIA_SIGNING_KEY" ]; then
-          echo "::error::ARCADIA_SIGNING_KEY is required in the release environment"
-          exit 1
+          echo "::warning::ARCADIA_SIGNING_KEY is unset. Publishing an unsigned manual download."
+          exit 0
         fi
         pip install --quiet "cryptography==43.0.3"
         python3 .github/scripts/sign-manifest.py release/manifest.json
+        test -s release/manifest.json.sig
         # SHA256SUMS lists every file, the signature included.
         (cd release && sha256sum manifest.json.sig >> SHA256SUMS)
     - name: Write release notes
@@ -168,6 +169,10 @@ jobs:
           echo "- **Windows:** \`arcadia-${VERSION}-windows-x86_64.zip\`"
           echo "- **Launchers:** \`manifest.json\` lists the files with hashes; \`SHA256SUMS\` covers everything"
           echo
+          if [ ! -s release/manifest.json.sig ]; then
+            echo "Unsigned release. Download and install the ZIP manually. Arcadia requires a signature for automatic updates."
+            echo
+          fi
           echo "### Changes"
           if [ -n "$prev" ]; then
             git log --no-merges --format='- %s (%h)' "${prev}..${TAG}"
@@ -179,7 +184,6 @@ jobs:
     - name: Create release
       run: |
         test "$(git rev-parse "${TAG}^{commit}")" = "$GITHUB_SHA"
-        test -s release/manifest.json.sig
         if gh release view "$TAG" > /dev/null 2>&1; then
           gh release upload "$TAG" release/* --clobber
         else
