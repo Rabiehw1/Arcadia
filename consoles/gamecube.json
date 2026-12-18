@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "gamecube",
+  "name": "GameCube",
+  "emulator": "Gekko",
+  "description": "Nintendo GameCube, with Gekko (from Dolphin).",
+  "thumbnails": "Nintendo - GameCube",
+  "repo": "Rabiehw1/Gamecube-and-Wii",
+  "package": "gekko-windows-x86_64",
+  "exe": "gekko.exe",
+  "extensions": [".iso", ".gcm", ".ciso", ".gcz", ".rvz", ".wia"],
+  "args": ["-u", "{data}"],
+  "game_args": ["-b", "-e", "{game}"],
+  "initial_files": {
+    "Config/Dolphin.ini": "[Display]\nFullscreen = True\n[Interface]\nConfirmStop = False\n"
+  }
+}

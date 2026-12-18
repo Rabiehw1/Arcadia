@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "library.h"
+#include "nintendo-disc.h"
 #include "xbe.h"
 #include <algorithm>
 #include <cstdio>
@@ -138,6 +139,13 @@ std::vector<Game> Library::scan(const Console& c) const
 			std::string ext = lower(paths::toUtf8(it->path().extension()));
 			if (std::find(c.extensions.begin(), c.extensions.end(), ext) == c.extensions.end())
 				continue;
+			// GameCube and Wii games share file types: each lists only its own,
+			// by what the file's header says.
+			if (c.id == "gamecube" || c.id == "wii") {
+				const NintendoDisc kind = nintendoDiscKind(it->path());
+				if (kind != (c.id == "wii" ? NintendoDisc::Wii : NintendoDisc::GameCube))
+					continue;
+			}
 			Game g;
 			g.path = it->path();
 			if (!seen.insert(g.path.lexically_normal()).second) continue;

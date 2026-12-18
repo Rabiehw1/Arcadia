@@ -11,10 +11,14 @@ Arcadia at your games and press Play.
 | Saturn    | Titan      | [Rabiehw1/Titan](https://github.com/Rabiehw1/Titan) |
 | Nintendo 64 | Reality  | [Rabiehw1/Reality](https://github.com/Rabiehw1/Reality) |
 | PlayStation | Scarab   | [Rabiehw1/Playstation-1](https://github.com/Rabiehw1/Playstation-1) |
+| GameCube  | Gekko      | [Rabiehw1/Gamecube-and-Wii](https://github.com/Rabiehw1/Gamecube-and-Wii) |
+| Wii       | Broadway   | [Rabiehw1/Gamecube-and-Wii](https://github.com/Rabiehw1/Gamecube-and-Wii) |
 
 Reality needs no BIOS or firmware files: the N64 boots from code on each cartridge. It plays `.z64`, `.n64` and `.v64` games. Its settings cover full screen, vertical sync, internal resolution, the console's video filters, volume, the pak in each of the four controller ports (chosen per game by default, so games with rumble get a Rumble Pak), and button remapping, including the triggers. On a controller, Back + Start returns to Arcadia and Back + LB / RB saves or loads a state.
 
 Scarab runs the Beetle PSX HW core and needs no BIOS files: games boot on Scarab BIOS, built in, which is Scarab's version of OpenBIOS, the open-source PlayStation BIOS by the PCSX-Redux authors (a few games that depend on Sony's BIOS do not start). It plays `.cue`/`.bin`, `.chd`, `.pbp`, `.ccd`, `.toc` and `.m3u` (multi-disc) games. Its settings cover full screen, vertical sync, internal resolution, volume, the controller in each of the two ports (DualShock by default) and button remapping, including Select and the triggers; every Beetle PSX option is also listed. In a game, the Guide button (or Select + Start held for a second) opens the Arcadia game menu.
+
+Gekko (GameCube) and Broadway (Wii) are two apps built from one codebase, which started from a clean copy of Dolphin; one release carries both, and Arcadia installs each on its own. GameCube and Wii games share file types (`.iso`, `.ciso`, `.gcz`, `.rvz`, `.wia`), so Arcadia reads each file's header and lists it under the right console; `.gcm` is GameCube only, `.wbfs` and `.wad` Wii only. Gekko needs no BIOS, firmware or keys. Broadway needs no firmware either, but encrypted Wii discs and WADs need the Wii common key from your own Wii (BootMii's `keys.bin`, or a `keys.txt`, in the `Wii` folder of Broadway's data folder); see the Gekko and Broadway README.
 
 Titan's clean-room Saturn firmware is still being written. Until it is ready, Titan installs and starts, but it needs a Saturn IPL (BIOS) ROM to boot games.
 

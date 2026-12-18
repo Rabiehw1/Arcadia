@@ -80,6 +80,8 @@ jobs:
         test -f artifact/consoles/saturn.json
         test -f artifact/consoles/n64.json
         test -f artifact/consoles/ps1.json
+        test -f artifact/consoles/gamecube.json
+        test -f artifact/consoles/wii.json
         test -s artifact/assets/branding/power-on.mp4
         test -s artifact/assets/interface.bmp
         test -s artifact/assets/game-catalog.json

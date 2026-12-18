@@ -66,6 +66,7 @@ add_executable(arcadia WIN32
     src/install.cpp
     src/cpu.cpp
     src/library.cpp
+    src/nintendo-disc.cpp
     src/xbe.cpp
     src/covers.cpp
     src/catalog.cpp
