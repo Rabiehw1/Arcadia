@@ -203,7 +203,6 @@ GPL-2.0-or-later, the same as Holly. See `LICENSE`.
 
 ## Credits
 
-Open **Settings → Credits** for the emulator and artwork acknowledgements.
 Coppermine builds on xemu and QEMU, Holly on Flycast and reicast, Titan on Ymir,
 and Gekko and Broadway on Dolphin. Reality uses Mupen64Plus, ParaLLEl-RDP and
 cxd4. Scarab uses Beetle PSX HW (Mednafen) and OpenBIOS from PCSX-Redux.
