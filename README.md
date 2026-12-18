@@ -48,7 +48,7 @@ The bookmark beside **Play** saves the selected game to **Bookmarks** in the sid
 
 Xbox discs name themselves. Arcadia reads the title and title ID from each disc's `default.xbe`, for `.xiso` files and full disc images, also when they are compressed as CHD (`chdman createdvd`), and uses the game's own title image when you haven't chosen a thumbnail. Copies of the same game appear once. The `.xiso` is preferred, because some games (Broken Sword: The Sleeping Dragon, for one) pass their disc check only from it. Other copies are listed under **··· → Disc information**, where each can be played. Disc details are cached in `consoles/xbox/disc-titles.json` and refresh when a file changes.
 
-The game information panel uses the bundled offline Xbox and Dreamcast catalog. Arcadia matches titles and regional aliases within each console, and preserves disc numbers and local version suffixes. A general release year is labeled **First release** when a console-specific date is unavailable. Missing fields show a dash.
+The game information panel uses a bundled offline catalog for Xbox, Dreamcast, Saturn, PlayStation, Nintendo 64, GameCube and Wii. Arcadia matches names and aliases within each console. It hides region, language and verification tags in the library while retaining disc numbers, revisions and local versions. It leaves the original files alone. **First release** identifies a general date when a console-specific date is unavailable. Player counts use play modes when exact numbers are unknown. Some descriptions are short summaries generated from credits and genres. Missing fields show a dash.
 
 For a homebrew game, an unmatched filename, or a correction, put a UTF-8 file such as `Game.arcadia.json` beside `Game.iso` and rescan the game folder. Each field is optional. For example:
 
@@ -56,7 +56,7 @@ For a homebrew game, an unmatched filename, or a correction, put a UTF-8 file su
 {"title":"My Game","year":2026,"developer":"My Studio","genre":"Puzzle","players":"1","description":"A tile puzzle for Dreamcast."}
 ```
 
-The sidecar also accepts `publisher`. Asset credits and the catalog source are in [SOURCES.md](assets/SOURCES.md).
+The sidecar also accepts `publisher` and `release_date` (YYYY-MM or YYYY-MM-DD with a matching `year`). Asset credits and the catalog source are in [SOURCES.md](assets/SOURCES.md).
 
 New emulator profiles start games in fullscreen. Arcadia keeps existing profiles unchanged. To change an existing profile, set **Start in fullscreen** under **Video** and save. The **Play Power On animation before games** option controls the intro independently. With the animation off, Start still launches the selected game once you release the button.
 
@@ -93,12 +93,15 @@ current one, which Arcadia always keeps.
 
 ## Adding a console
 
+**Required for every console, including future additions.** Include game information alongside artwork. Set `wikidata_platform` in the console definition, regenerate the offline catalog following [the source notes](assets/SOURCES.md), and review real filenames, regional aliases and disc sets. Check release date, developer, publisher, genre, players and description. Record verified exceptions in `tools/catalog-notes.json`. Add a representative complete game and a coverage floor to `tests/catalog.cpp`, then run `ctest --test-dir build -R game-catalog -V` before shipping. The test checks every console definition automatically.
+
 A console is one JSON file in `consoles/`, shipped next to `arcadia.exe`:
 
 ```json
 {
   "schema": 1,
   "id": "dreamcast",
+  "wikidata_platform": "Q184198",
   "name": "Dreamcast",
   "emulator": "Holly",
   "description": "Sega Dreamcast, with Holly.",
@@ -115,6 +118,7 @@ A console is one JSON file in `consoles/`, shipped next to `arcadia.exe`:
 
 | Field | Meaning |
 |-------|---------|
+| `wikidata_platform` | Wikidata platform item used to generate offline game information |
 | `id` | Folder name under `consoles\`; no slashes, dots or colons |
 | `repo` | GitHub repository whose releases carry a `manifest.json` |
 | `package` | Key in the manifest's `assets` to install |

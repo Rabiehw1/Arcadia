@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "id": "saturn",
+  "wikidata_platform": "Q200912",
   "name": "Saturn",
   "emulator": "Titan",
   "description": "Sega Saturn, with Titan.",

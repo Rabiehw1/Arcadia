@@ -75,6 +75,26 @@ jobs:
       with:
         persist-credentials: false
         ref: ${{ needs.tag.outputs.tag }}
+    - name: Fetch game metadata
+      id: metadata
+      continue-on-error: true
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      with:
+        repository: focalnull/focalnull-data
+        ref: main
+        path: metadata-source
+        sparse-checkout: sources/wikidata-details
+        persist-credentials: false
+    - name: Refresh offline catalog for every console
+      if: steps.metadata.outcome == 'success'
+      shell: pwsh
+      run: |
+        $revision = git -C metadata-source rev-parse HEAD
+        "Wikidata snapshot $revision" >> $env:GITHUB_STEP_SUMMARY
+        python tools/import_catalog.py metadata-source/sources/wikidata-details
+    - name: Report offline fallback
+      if: steps.metadata.outcome != 'success'
+      run: echo "::warning::Metadata unavailable. Testing and packaging the bundled catalog."
     - name: Build
       run: |
         cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=artifact -DARCADIA_VERSION=${{ needs.tag.outputs.version }}
@@ -97,6 +117,8 @@ jobs:
         done
         test -s artifact/assets/interface.bmp
         test -s artifact/assets/game-catalog.json
+        test -s artifact/assets/game-catalog-ps1.json
+        test -s artifact/assets/GameDB-LICENSE.txt
         test -s artifact/assets/xbox-settings.json
         test -s artifact/assets/dreamcast-settings.json
         test -s artifact/assets/n64-settings.json

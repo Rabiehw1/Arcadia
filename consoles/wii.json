@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "id": "wii",
+  "wikidata_platform": "Q8079",
   "name": "Wii",
   "emulator": "Broadway",
   "description": "Nintendo Wii, with Broadway.",

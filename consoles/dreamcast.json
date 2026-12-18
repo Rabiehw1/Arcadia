@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "id": "dreamcast",
+  "wikidata_platform": "Q184198",
   "name": "Dreamcast",
   "emulator": "Holly",
   "description": "Sega Dreamcast, with Holly.",
