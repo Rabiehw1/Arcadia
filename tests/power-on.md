@@ -4,7 +4,7 @@ Use a matching emulator build with the startup marker. Run check-power-on.ps1 fo
 xbox, saturn, dreamcast, ps1, n64, gamecube and wii. Expect 4 seconds of Power On
 and 5 seconds of the matching console in the same window. Check the cut at 4s,
 the final fade, game audio and input using a display and speaker recording.
-Test holding Start at launch, releasing and pressing during each segment, then skipping with Esc.
+Test Start and A separately. Hold the button at launch, release it and press it again during each segment on separate runs. Repeat with Esc.
 With the console MP4 removed the original 4s film should
 play alone. Older builds ignore the extra assets. Update the timings below to
 9s when checking the full sequence.
@@ -15,7 +15,7 @@ Run this on Windows when changing the launcher, controller polling, emulator sta
 
 1. Set the emulator to fullscreen. Record the monitor with speaker loopback and sample which process owns the center and bottom edge of the screen. A window-only recording can miss desktop flashes.
 2. Click Play. Compare the four-second opening and sound with `assets/branding/power-on.mp4`. Check the handoff frame by frame for desktop, taskbar, helper console, or library exposure. Include a fullscreen run where the game changes display resolution and one where it briefly opens a smaller window.
-3. Hold controller Start through launch. The sting should continue until its natural end. Repeat, releasing Start and pressing it again during playback. Hold through the cut to black. The emulator should wait for release. Check that the game receives no launch or skip press. Repeat with Escape for the skip.
+3. Run this check with Start and again with A. Hold the button through launch. The sting should continue until its natural end. Repeat, releasing the button and pressing it again during playback. Hold through the cut to black. The emulator should wait for release. Check that the game receives no launch or skip press. Repeat with Escape for the skip.
 4. For legacy installs without the marker, check `consoles/<id>/logs/power-on.log` against the recording. Times are Windows uptime in milliseconds. Expect one film start, one end or skip, audio closed, controls released, one emulator process start, visibility for the same PID, then cover removal. Confirm speaker output from the sting ends before game startup. Verify that exiting the game restores the library.
 5. Repeat in windowed mode. The desktop can be visible around a window once the game appears. It should never replace the game area during handoff.
 6. Close Arcadia and add `"power_on": {"gamecube": false, "wii": false, "saturn": false, "dreamcast": false, "n64": false, "ps1": false, "xbox": false}` and `"saturn_power_on": false` to the test library’s `arcadia.json`. Restart Arcadia and launch a game on each system. All seven openings should play automatically. Verify the old keys disappear on the next library save. Launching without a game or opening settings should bypass playback.
@@ -26,7 +26,7 @@ Run this on Windows when changing the launcher, controller polling, emulator sta
 For each current package, check that `data/arcadia-startup-v1` sits under the
 installation containing the executable. Arcadia passes the movie and the
 temporary cover window handle only for game launches.
-Launch the selected game while holding Start. Release Start after 850 ms.
+Launch the selected game while holding Start or A. Release the button after 850 ms.
 Check the latest completed launches with PowerShell.
 
 ```powershell
@@ -38,7 +38,7 @@ boot. `power-on.log` records the launcher, and `startup.log` records the
 emulator events with the same process ID. Reality uses `reality.log`.
 The log check rejects an accidental skip, early audio handoff, duplicate
 movie or process mismatch. Confirm actual video, controller behavior and
-system audio separately. Repeat with a deliberately fresh Start press and
+system audio separately. Repeat with a fresh press of Start or A and
 check for one skip, then release before the first game action. Check a
 cold save and a previously initialized one. Some games boot longer on
 first use.

@@ -402,7 +402,8 @@ void PowerOn::draw(App& app, SDL_Window* window)
 	auto* draw = ImGui::GetBackgroundDrawList();
 	draw->AddRectFilled({0,0}, size, IM_COL32_BLACK);
 	ImGui::SetMouseCursor(ImGuiMouseCursor_None);
-	const bool held = ImGui::IsKeyDown(ImGuiKey_GamepadStart) || ImGui::IsKeyDown(ImGuiKey_Escape);
+	const bool held = ImGui::IsKeyDown(ImGuiKey_GamepadStart) || ImGui::IsKeyDown(ImGuiKey_GamepadFaceDown) ||
+	                  ImGui::IsKeyDown(ImGuiKey_Escape);
 	if (state_ == State::Idle) {
 		since_ = now;
 		armed_ = false;
@@ -456,7 +457,7 @@ void PowerOn::draw(App& app, SDL_Window* window)
 			stop();
 			return;
 		}
-		if (held || ImGui::IsKeyDown(ImGuiKey_GamepadFaceDown) || ImGui::IsKeyDown(ImGuiKey_Enter))
+		if (held || ImGui::IsKeyDown(ImGuiKey_Enter))
 			neutral_ = 0;
 		else if (!neutral_)
 			neutral_ = now;

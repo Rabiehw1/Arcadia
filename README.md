@@ -60,7 +60,7 @@ The sidecar also accepts `publisher`. Asset credits and the catalog source are i
 
 New emulator profiles start games in fullscreen. Arcadia keeps existing profiles unchanged. To change an existing profile, set **Start in fullscreen** under **Video** and save.
 
-On Windows, Arcadia automatically starts the opening sequence for every game. Current versions of Broadway, Coppermine, Gekko, Holly, Reality, Scarab and Titan play Power On followed by the console video inside the game window. Arcadia waits for the launch button to be released and passes the original movie to the selected installation. The game boots while the movie plays. Press Start again or Escape to skip, then release the button. Slow boots, including first-time save initialization, can outlast the opening.
+On Windows, Arcadia automatically starts the opening sequence for every game. Current versions of Broadway, Coppermine, Gekko, Holly, Reality, Scarab and Titan play Power On followed by the console video inside the game window. Arcadia waits for the launch button to be released and passes the original movie to the selected installation. The game boots while the movie plays. Press Start or A on the controller or Escape on the keyboard to skip, then release the button. Slow boots, including first-time save initialization, can outlast the opening.
 
 The launcher's compatibility check uses `data/arcadia-startup-v1` in the selected install. Older packages use launcher playback automatically. See [Power On regression checks](tests/power-on.md) for the Windows test procedure.
 
