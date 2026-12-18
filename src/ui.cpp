@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified by Arcadia contributors on 2026-12-18 for product settings and credits.
 #include "ui.h"
 #include "browser.h"
 #include "emulator-settings.h"
@@ -253,6 +254,20 @@ static void settings(App& app)
 				ImGui::EndDisabled();
 			}
 			ImGui::PopID();
+			ImGui::EndTabItem();
+		}
+		if (ImGui::BeginTabItem("Credits")) {
+			ImGui::SeparatorText("Arcadia");
+			ImGui::TextWrapped("Arcadia %s is free software under GPL-2.0 or later. See LICENSE.txt for terms and warranty information.", ARCADIA_VERSION);
+			ImGui::SeparatorText("Emulators and contributors");
+			ImGui::TextWrapped("Coppermine is based on xemu and QEMU.");
+			ImGui::TextWrapped("Holly is based on Flycast by flyinghead and contributors, and on reicast.");
+			ImGui::TextWrapped("Titan is based on Ymir by StrikerX3 and contributors.");
+			ImGui::TextWrapped("Gekko and Broadway are based on Dolphin by the Dolphin Team.");
+			ImGui::TextWrapped("Reality uses Mupen64Plus, ParaLLEl-RDP and cxd4.");
+			ImGui::TextWrapped("Scarab uses Beetle PSX HW (Mednafen) and a BIOS based on OpenBIOS from PCSX-Redux.");
+			ImGui::SeparatorText("Box art");
+			ImGui::TextWrapped("Optional artwork comes from libretro-thumbnails. Artwork belongs to the respective rights holders.");
 			ImGui::EndTabItem();
 		}
 		ImGui::EndTabBar();

@@ -3,7 +3,7 @@
   "id": "ps1",
   "name": "PlayStation",
   "emulator": "Scarab",
-  "description": "PlayStation, with Scarab (based on Beetle PSX HW).",
+  "description": "PlayStation, with Scarab.",
   "thumbnails": "Sony - PlayStation",
   "repo": "Rabiehw1/Playstation-1",
   "package": "windows-x86_64",

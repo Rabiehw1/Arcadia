@@ -3,7 +3,7 @@
   "id": "n64",
   "name": "Nintendo 64",
   "emulator": "Reality",
-  "description": "Nintendo 64, with Reality (Mupen64Plus core, ParaLLEl-RDP graphics).",
+  "description": "Nintendo 64, with Reality.",
   "thumbnails": "Nintendo - Nintendo 64",
   "repo": "Rabiehw1/Reality",
   "package": "windows-x86_64",
@@ -23,6 +23,6 @@
     "{game}"
   ],
   "initial_files": {
-    "mupen64plus.cfg": "[Video-Reality]\nFullscreen = True\n"
+    "reality.cfg": "[Video-Reality]\nFullscreen = True\n"
   }
 }

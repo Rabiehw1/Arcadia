@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Run with Arcadia and the emulator repositories checked out as siblings."""
+import json
+from pathlib import Path
+import re
+
+root = Path(__file__).resolve().parents[1]
+common = root.parent / "Gamecube-and-Wii/Source/Core/Common"
+reality = root.parent / "Reality/external/mupen64plus-core/src/api/config.c"
+scarab = root.parent / "Playstation-1/external/beetle-psx"
+
+
+def definition(path, key):
+    match = re.search(r'^#define\s+' + key + r'\s+"([^"]+)"', path.read_text(), re.M)
+    assert match, (path, key)
+    return match.group(1)
+
+
+def profile(console):
+    return json.loads((root / "consoles" / f"{console}.json").read_text())["initial_files"]
+
+
+main = definition(common / "CommonPaths.h", "DOLPHIN_CONFIG")
+assert '{System::Main, "' + Path(main).stem + '"}' in (common / "Config/Config.cpp").read_text()
+for system in ("wii", "gamecube"):
+    assert "[Display]" in profile(system)["Config/" + main]
+
+editor = (root / "src/emulator-settings.cpp").read_text()
+filename = definition(reality, "MUPEN64PLUS_CFG_NAME")
+assert "[Video-Reality]" in profile("n64")[filename] and filename in editor
+
+prefix = definition(scarab / "libretro_options.h", "BEETLE_OPT_PREFIX")
+options = (scarab / "libretro_core_options.h").read_text()
+available = {prefix + name for name in re.findall(r"BEETLE_OPT\((\w+)\)", options)}
+rows = json.loads((root / "assets/ps1-settings.json").read_text())
+keys = set()
+for row in rows:
+    if row["section"] != "Core-Scarab":
+        continue
+    key = row["key"]
+    assert key in available and key not in keys, key
+    keys.add(key)
+    for field in ("title", "hint"):
+        assert not re.search("mednafen|libretro|beetle", row.get(field, ""), re.I), key
+assert prefix + "internal_resolution" in keys and prefix + "internal_resolution" in editor
+print(f"Matched {main}, {filename}, and {len(keys)} unique Scarab options.")

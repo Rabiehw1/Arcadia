@@ -3,7 +3,7 @@
   "id": "dreamcast",
   "name": "Dreamcast",
   "emulator": "Holly",
-  "description": "Sega Dreamcast, with Holly (based on Flycast).",
+  "description": "Sega Dreamcast, with Holly.",
   "thumbnails": "Sega - Dreamcast",
   "repo": "Rabiehw1/Holly",
   "package": "windows-x86_64",

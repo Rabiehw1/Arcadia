@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified by Arcadia contributors on 2026-12-18 for product settings and credits.
 #include "emulator-settings.h"
 #include "settings-config.h"
 #include "desk.h"
@@ -34,6 +35,8 @@ struct Field {
   std::string page, group, title, hint;
   std::string name() const { return section + "." + key; }
   std::string label() const {
+    if (key == "scarab_use_mednafen_memcard0_method")
+      return "Memory Card Method";
     const bool scarab = section.size() > 7 && section.compare(section.size() - 7, 7, "-Scarab") == 0;
     if ((section == "Video-Reality" || scarab) && !title.empty())
       return title + "  (" + name() + ")";
@@ -50,15 +53,21 @@ struct Field {
         {"Video-Reality.Upscale", "Internal resolution"},
         {"Video-Reality.VSync", "Vertical sync"},
         {"Audio-Reality.Volume", "Audio volume"},
-        {"Core-Scarab.beetle_psx_hw_internal_resolution", "Internal resolution"},
+        {"Core-Scarab.scarab_internal_resolution", "Internal resolution"},
         {"Audio-Scarab.Volume", "Audio volume"}};
     auto it = labels.find(name());
     return it == labels.end() ? name() : it->second + "  (" + name() + ")";
   }
   std::string choiceLabel(const std::string &option) const {
+    if (key == "scarab_use_mednafen_memcard0_method") {
+      if (option == "libretro") return "Standard (.srm)";
+      if (option == "mednafen") return "Scarab (.mcr)";
+    }
+    if (key == "scarab_cpu_dynarec" && option == "disabled")
+      return "Disabled (Scarab Interpreter)";
     if (section == "Video-Reality" && key == "Upscale")
       return option + "x" + (option == "1" ? " (native)" : "");
-    if (key == "beetle_psx_hw_internal_resolution" && option == "1x(native)")
+    if (key == "scarab_internal_resolution" && option == "1x(native)")
       return "1x (native)";
     if (key == "pvr.rend") {
       static const char *renderers[] = {"OpenGL",
@@ -174,7 +183,7 @@ const CommonProfile &commonProfile(const std::string &id) {
          {"Video-Scarab", "Smooth", "bool", "true", {}, "", "", "Smooth scaling"}},
         {{"Audio-Scarab", "Mute", "bool", "false", {}, "", "", "Start muted"}}};
     profile.videoChoices.push_back({
-        {"Core-Scarab", "beetle_psx_hw_internal_resolution", "enum", "1x(native)",
+        {"Core-Scarab", "scarab_internal_resolution", "enum", "1x(native)",
          {"1x(native)", "2x", "4x", "8x"}, "", "", "Internal resolution"},
         {"Native (320x240)", "2x", "4x", "8x"}});
     for (int port = 1; port <= 2; ++port) {
@@ -215,7 +224,7 @@ std::string jsonText(const Json &j) {
 
 struct Editor {
   bool xbox = false, tomlFormat = false, loaded = false, raw = false, dirty = false;
-  // Reality's mupen64plus.cfg and Scarab's scarab.cfg: INI with true/false and quoted strings.
+  // Reality's reality.cfg and Scarab's scarab.cfg: INI with true/false and quoted strings.
   bool mupen = false;
   bool baseExists = false;
   int frame = -2, selected = -1;
@@ -272,7 +281,7 @@ struct Editor {
     tomlFormat = xbox || saturn;
     file = paths::consoleRoot(c.id) / "data" /
            (xbox ? "coppermine.toml" : saturn ? "Titan.toml" : ps1 ? "scarab.cfg"
-            : mupen ? "mupen64plus.cfg" : "emu.cfg");
+            : mupen ? "reality.cfg" : "emu.cfg");
   }
   // Read the same first-run defaults for Settings and the Power On cover.
   // App::startEmulator writes initial_files only after the intro ends.
@@ -347,7 +356,7 @@ struct Editor {
       if (selected < 0) {
         const auto first =
             std::find_if(fields.begin(), fields.end(), [&](const Field &f) {
-              return f.key == (xbox ? "mem_limit" : ps1 ? "beetle_psx_hw_internal_resolution"
+              return f.key == (xbox ? "mem_limit" : ps1 ? "scarab_internal_resolution"
                                : mupen ? "Upscale" : "pvr.rend");
             });
         selected = first == fields.end() ? 0 : int(first - fields.begin());
@@ -1160,9 +1169,9 @@ static bool xboxRow(const Field& f,std::string& value) {
     changed=ImGui::Checkbox("##enabled",&enabled);
     if(changed)value=enabled?"true":"false";
   } else if(!f.choices.empty()) {
-    if(ImGui::BeginCombo("##choice",value.c_str())){
+    if(ImGui::BeginCombo("##choice",f.choiceLabel(value).c_str())){
       for(const auto& option:f.choices)
-        if(ImGui::Selectable(option.c_str(),option==value)){value=option;changed=true;}
+        if(ImGui::Selectable(f.choiceLabel(option).c_str(),option==value)){value=option;changed=true;}
       ImGui::EndCombo();
     }
   } else if(f.key=="volume_limit") {

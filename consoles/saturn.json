@@ -3,7 +3,7 @@
   "id": "saturn",
   "name": "Saturn",
   "emulator": "Titan",
-  "description": "Sega Saturn, with Titan (based on Ymir).",
+  "description": "Sega Saturn, with Titan.",
   "thumbnails": "Sega - Saturn",
   "repo": "Rabiehw1/Titan",
   "package": "windows-x86_64",

@@ -16,9 +16,9 @@ Arcadia at your games and press Play.
 
 Reality needs no BIOS or firmware files: the N64 boots from code on each cartridge. It plays `.z64`, `.n64` and `.v64` games. Its settings cover full screen, vertical sync, internal resolution, the console's video filters, volume, the pak in each of the four controller ports (chosen per game by default, so games with rumble get a Rumble Pak), and button remapping, including the triggers. On a controller, Back + Start returns to Arcadia and Back + LB / RB saves or loads a state.
 
-Scarab runs the Beetle PSX HW core and needs no BIOS files: games boot on Scarab BIOS, built in, which is Scarab's version of OpenBIOS, the open-source PlayStation BIOS by the PCSX-Redux authors (a few games that depend on Sony's BIOS do not start). It plays `.cue`/`.bin`, `.chd`, `.pbp`, `.ccd`, `.toc` and `.m3u` (multi-disc) games. Its settings cover full screen, vertical sync, internal resolution, volume, the controller in each of the two ports (DualShock by default) and button remapping, including Select and the triggers; every Beetle PSX option is also listed. In a game, the Guide button (or Select + Start held for a second) opens the Arcadia game menu.
+Scarab starts games with its built-in BIOS (a few games that depend on Sony's BIOS do not start). It plays `.cue`/`.bin`, `.chd`, `.pbp`, `.ccd`, `.toc` and `.m3u` (multi-disc) games. Its settings cover full screen, vertical sync, internal resolution, volume, the controller in each of the two ports (DualShock by default) and button remapping, including Select and the triggers; every core option is also listed. In a game, the Guide button (or Select + Start held for a second) opens the Arcadia game menu.
 
-Gekko (GameCube) and Broadway (Wii) are two apps built from one codebase, which started from a clean copy of Dolphin; one release carries both, and Arcadia installs each on its own. GameCube and Wii games share file types (`.iso`, `.ciso`, `.gcz`, `.rvz`, `.wia`), so Arcadia reads each file's header and lists it under the right console; `.gcm` is GameCube only, `.wbfs` and `.wad` Wii only. Gekko needs no BIOS, firmware or keys. Broadway needs no firmware either, but encrypted Wii discs and WADs need the Wii common key from your own Wii (BootMii's `keys.bin`, or a `keys.txt`, in the `Wii` folder of Broadway's data folder); see the Gekko and Broadway README.
+Gekko (GameCube) and Broadway (Wii) are two apps built from one codebase; one release carries both, and Arcadia installs each on its own. GameCube and Wii games share file types (`.iso`, `.ciso`, `.gcz`, `.rvz`, `.wia`), so Arcadia reads each file's header and lists it under the right console; `.gcm` is GameCube only, `.wbfs` and `.wad` Wii only. Gekko needs no BIOS, firmware or keys. Broadway needs no firmware either, but encrypted Wii discs and WADs need the Wii common key from your own Wii (BootMii's `keys.bin`, or a `keys.txt`, in the `Wii` folder of Broadway's data folder); see the Gekko and Broadway README.
 
 Titan's clean-room Saturn firmware is still being written. Until it is ready, Titan installs and starts, but it needs a Saturn IPL (BIOS) ROM to boot games.
 
@@ -64,7 +64,7 @@ On Windows, compatible versions of Coppermine, Holly, Reality, Scarab and Titan 
 
 The launcher's compatibility check uses `data/arcadia-startup-v1` in the selected install. Older packages use launcher playback automatically. See [Power On regression checks](tests/power-on.md) for the Windows test procedure.
 
-Under **Settings**, select a console and open its emulator configuration. Original Xbox settings are grouped into General, Input, Display, Audio, Network, Snapshots, System and About: filter a page, change settings across pages and select **Save changes** once. For Dreamcast, Saturn, Nintendo 64 and PlayStation, filter by name and select a setting to edit; the PlayStation list covers Scarab's own settings and every Beetle PSX option. For example, select **Xbox memory (MiB)** to switch between 64 and 128 MiB, or turn off **Fast disc loading** (Original Xbox → System) to have Coppermine read discs at a real DVD drive's speed. Arcadia reads and writes the profile used by **Play**. The configuration file editor also accepts advanced settings. If another program edits the file, reload before saving.
+Under **Settings**, select a console and open its emulator configuration. Original Xbox settings are grouped into General, Input, Display, Audio, Network, Snapshots, System and About: filter a page, change settings across pages and select **Save changes** once. For Dreamcast, Saturn, Nintendo 64 and PlayStation, filter by name and select a setting to edit; the PlayStation list covers Scarab's own settings and every core option. For example, select **Xbox memory (MiB)** to switch between 64 and 128 MiB, or turn off **Fast disc loading** (Original Xbox → System) to have Coppermine read discs at a real DVD drive's speed. Arcadia reads and writes the profile used by **Play**. The configuration file editor also accepts advanced settings. If another program edits the file, reload before saving.
 
 On Windows, **All emulator settings and controller bindings** opens the installed emulator inside Arcadia. Choose **Settings** in the embedded emulator for device detection, controller mapping and version-specific options. Apply the settings and select **Return to Arcadia**. Game launches still use their own window.
 
@@ -99,7 +99,7 @@ A console is one JSON file in `consoles/`, shipped next to `arcadia.exe`:
   "id": "dreamcast",
   "name": "Dreamcast",
   "emulator": "Holly",
-  "description": "Sega Dreamcast, with Holly (based on Flycast).",
+  "description": "Sega Dreamcast, with Holly.",
   "thumbnails": "Sega - Dreamcast",
   "repo": "Rabiehw1/Holly",
   "package": "windows-x86_64",
@@ -200,3 +200,11 @@ OpenGL development packages and are for development only.
 ## Licence
 
 GPL-2.0-or-later, the same as Holly. See `LICENSE`.
+
+## Credits
+
+Open **Settings → Credits** for the emulator and artwork acknowledgements.
+Coppermine builds on xemu and QEMU, Holly on Flycast and reicast, Titan on Ymir,
+and Gekko and Broadway on Dolphin. Reality uses Mupen64Plus, ParaLLEl-RDP and
+cxd4. Scarab uses Beetle PSX HW (Mednafen) and OpenBIOS from PCSX-Redux.
+Optional box art comes from libretro-thumbnails.

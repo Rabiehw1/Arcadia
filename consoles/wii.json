@@ -3,7 +3,7 @@
   "id": "wii",
   "name": "Wii",
   "emulator": "Broadway",
-  "description": "Nintendo Wii, with Broadway (from Dolphin).",
+  "description": "Nintendo Wii, with Broadway.",
   "thumbnails": "Nintendo - Wii",
   "repo": "Rabiehw1/Gamecube-and-Wii",
   "package": "broadway-windows-x86_64",
@@ -12,6 +12,6 @@
   "args": ["-u", "{data}"],
   "game_args": ["-b", "-e", "{game}"],
   "initial_files": {
-    "Config/Dolphin.ini": "[Display]\nFullscreen = True\n[Interface]\nConfirmStop = False\n"
+    "Config/Gekko.ini": "[Display]\nFullscreen = True\n[Interface]\nConfirmStop = False\n"
   }
 }
