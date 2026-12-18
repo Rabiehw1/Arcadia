@@ -1261,6 +1261,18 @@ static void xboxPages(const Console& console, Editor& e, App* app, size_t index)
 } // namespace
 
 bool emulatorStartsFullscreen(const Console &c) {
+  if (c.id == "gamecube" || c.id == "wii") {
+    std::string contents;
+    if (!paths::readFile(paths::consoleRoot(c.id) / "data" / "Config" / "Gekko.ini", contents))
+      return true; // Both console definitions initialize Fullscreen = True.
+    const auto entries = iniEntries(contents);
+    auto it = entries.find(settings_config::iniKey("Display", "Fullscreen", false));
+    if (it == entries.end()) return false;
+    auto value = it->second.value;
+    std::transform(value.begin(), value.end(), value.begin(),
+                   [](unsigned char ch) { return char(std::tolower(ch)); });
+    return value == "true" || value == "1";
+  }
   // Read the saved setting, without loading the UI catalog or applying draft edits.
   Editor profile;
   profile.configure(c);

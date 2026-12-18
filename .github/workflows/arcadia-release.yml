@@ -93,6 +93,9 @@ jobs:
         test -f artifact/consoles/gamecube.json
         test -f artifact/consoles/wii.json
         test -s artifact/assets/branding/power-on.mp4
+        for app in titan coppermine reality scarab holly gekko broadway; do
+          test -s "artifact/assets/branding/openings/$app.mp4" || exit 1
+        done
         test -s artifact/assets/interface.bmp
         test -s artifact/assets/game-catalog.json
         test -s artifact/assets/xbox-settings.json
