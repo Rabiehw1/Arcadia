@@ -224,11 +224,6 @@ static void settings(App& app)
 				continue;
 			ImGui::PushID(v.console.id.c_str());
 			emulatorPanel(app, i);
-#ifdef _WIN32
-			bool enabled = app.library().powerOn(v.console.id);
-			if (ImGui::Checkbox("Play Power On animation before games", &enabled))
-				app.library().setPowerOn(v.console.id, enabled);
-#endif
 			ImGui::Separator();
 			ImGui::BeginDisabled(app.emulatorRunning());
 			emulatorSettings(v.console, &app, i);

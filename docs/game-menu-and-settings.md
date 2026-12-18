@@ -190,7 +190,6 @@ works with `iniEntries(..., false)`.
 Arcadia's **Settings** page has one tab per console (`src/ui.cpp`, `settings()`). Each tab shows:
 
 - the install panel;
-- **Play Power On animation before games**;
 - **Emulator configuration** (`src/emulator-settings.cpp`, `emulatorSettings()`), made up of:
   - common settings: full screen, volume, video and audio switches, and the controller in each
     port;

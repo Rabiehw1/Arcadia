@@ -414,8 +414,7 @@ void PowerOn::draw(App& app, SDL_Window* window)
 		// Delegated launches still wait for neutral input and protect the
 		// desktop until the emulator owns a stable window. No local decoder.
 		if (!cover_->hwnd || app.opening() != App::Opening::Launcher) {
-			trace(app.opening() == App::Opening::Disabled ? "intro-disabled" :
-			      app.opening() == App::Opening::Emulator ? "intro-delegated" : "cover-unavailable");
+			trace(app.opening() == App::Opening::Emulator ? "intro-delegated" : "cover-unavailable");
 			state_ = State::Release;
 			neutral_ = 0;
 			return;

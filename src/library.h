@@ -53,12 +53,6 @@ public:
 	bool setBookmarked(const std::string& path, bool value);
 	int sortOrder() const { return sortOrder_; }
 	bool gridView() const { return grid_; }
-	bool powerOn(const std::string& consoleId) const
-	{
-		auto it = powerOn_.find(consoleId);
-		return it == powerOn_.end() || it->second;
-	}
-	void setPowerOn(const std::string& consoleId, bool enabled) { powerOn_[consoleId] = enabled; save(); }
 	bool downloadCovers() const { return downloadCovers_; }
 	void setDownloadCovers(bool value);
 	void setView(int sort, bool grid);
@@ -80,7 +74,6 @@ private:
 	int sortOrder_ = 0;
 	bool grid_ = false;
 	bool downloadCovers_ = true;
-	std::map<std::string, bool> powerOn_;
 	std::map<std::string, std::vector<std::string>> folders_;
 	std::map<std::string, std::string> covers_;
 	std::map<std::string, std::string> thumbnails_;

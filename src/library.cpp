@@ -68,12 +68,6 @@ void Library::load()
 		bookmarks_ = j.value("bookmarks", decltype(bookmarks_){});
 		sortOrder_ = j.value("sort_order", 0);
 		grid_ = j.value("grid_view", false);
-		// Carry over the initial Saturn preview preference.
-		if (j.contains("saturn_power_on") && j["saturn_power_on"].is_boolean())
-			powerOn_["saturn"] = j["saturn_power_on"].get<bool>();
-		if (j.contains("power_on") && j["power_on"].is_object())
-			for (const auto& [id, value] : j["power_on"].items())
-				if (value.is_boolean()) powerOn_[id] = value.get<bool>();
 		downloadCovers_ = j.value("download_covers", true);
 	} catch (...) {
 	}
@@ -83,8 +77,7 @@ bool Library::save() const
 {
 	json j{ { "thumbnails", thumbnails_ }, { "covers", covers_ }, { "folders", folders_ },
 		{ "last_game", lastGame_ }, { "played_at", played_ }, { "bookmarks", bookmarks_ },
-		{ "sort_order", sortOrder_ }, { "grid_view", grid_ }, { "download_covers", downloadCovers_ },
-		{ "power_on", powerOn_ } };
+		{ "sort_order", sortOrder_ }, { "grid_view", grid_ }, { "download_covers", downloadCovers_ } };
 	return paths::writeFileAtomic(libraryPath(), j.dump(2) + "\n");
 }
 

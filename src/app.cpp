@@ -356,10 +356,7 @@ void App::play(size_t index, const Game *game, bool settings)
 		// build also restores launcher playback without passing unknown flags.
 		std::error_code ec;
 		const auto marker = installDir(v.console, *v.installed.current) / "data" / "arcadia-startup-v1";
-		// The same release and window checks also protect direct launches.
-		Opening opening = Opening::Disabled;
-		if (library_.powerOn(v.console.id))
-			opening = fs::is_regular_file(marker, ec) ? Opening::Emulator : Opening::Launcher;
+		const Opening opening = fs::is_regular_file(marker, ec) ? Opening::Emulator : Opening::Launcher;
 		pending_ = PendingGame{index, *game, opening};
 		return;
 	}

@@ -66,7 +66,7 @@ public:
 	void play(size_t index, const Game *game, bool settings = false);
 	bool introPending() const { return pending_.has_value(); }
 	const Console& introConsole() const { return consoles_.at(pending_.value().index).console; }
-	enum class Opening { Disabled, Launcher, Emulator };
+	enum class Opening { Launcher, Emulator };
 	Opening opening() const { return pending_.value().opening; }
 	void finishIntro(uintptr_t cover);
 	void cancelIntro() { pending_.reset(); }
