@@ -59,7 +59,7 @@ bool Process::start(const fs::path& exe, const std::vector<std::string>& args, c
 	STARTUPINFOW si{};
 	si.cb = sizeof(si);
 	PROCESS_INFORMATION pi{};
-	if (!CreateProcessW(exe.c_str(), &cmd[0], nullptr, nullptr, FALSE, 0, nullptr,
+	if (!CreateProcessW(exe.c_str(), &cmd[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr,
 			workDir.c_str(), &si, &pi))
 	{
 		error = "starting " + paths::toUtf8(exe.filename()) + " failed (error " +

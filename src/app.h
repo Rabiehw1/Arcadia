@@ -63,6 +63,10 @@ public:
 	// Fills each game's box art from the cover cache and queues missing downloads.
 	void refreshCovers(size_t index, bool download);
 	void play(size_t index, const Game *game, bool settings = false);
+	bool introPending() const { return pending_.has_value(); }
+	const Console& introConsole() const { return consoles_.at(pending_.value().index).console; }
+	void finishIntro();
+	void cancelIntro() { pending_.reset(); }
 	bool editingEmulator() const { return settingsSession_; }
 	unsigned long emulatorPid() const { return process_.id(); }
 	void openLogs(size_t index);
@@ -84,6 +88,9 @@ public:
 	static std::string pickFolder();
 
 private:
+	struct PendingGame { size_t index; Game game; };
+	std::optional<PendingGame> pending_;
+	void startEmulator(size_t index, const Game *game, bool settings);
 	bool updateLauncher();
 	void runJob(std::function<void()> job);
 	void post(std::function<void()> fn);

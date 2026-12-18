@@ -334,7 +334,7 @@ std::string App::runningName() const
 
 void App::play(size_t index, const Game *game, bool settings)
 {
-	if (running_ >= 0 || busy_)
+	if (running_ >= 0 || busy_ || pending_)
 		return;
 	ConsoleView& v = consoles_[index];
 	if (!v.installed.current)
@@ -348,6 +348,27 @@ void App::play(size_t index, const Game *game, bool settings)
 				" is the AVX2 build, which this processor can't run. Install the standard build from Settings.");
 		return;
 	}
+#ifdef _WIN32
+	if (game && !settings && library_.powerOn(v.console.id)) {
+		// Disc information may pass a temporary Game, so own the selection.
+		pending_ = PendingGame{index, *game};
+		return;
+	}
+#endif
+	startEmulator(index, game, settings);
+}
+
+void App::finishIntro()
+{
+	if (!pending_) return;
+	auto launch = std::move(*pending_);
+	pending_.reset();
+	startEmulator(launch.index, &launch.game, false);
+}
+
+void App::startEmulator(size_t index, const Game *game, bool settings)
+{
+	ConsoleView& v = consoles_[index];
 	fs::path dir = installDir(v.console, *v.installed.current);
 	fs::path exe = dir / paths::fromUtf8(v.console.exe);
 	fs::path root = paths::consoleRoot(v.console.id);

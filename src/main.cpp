@@ -5,6 +5,7 @@
 #include "ui.h"
 #include "desk.h"
 #include "settings-host.h"
+#include "power-on.h"
 #include <SDL.h>
 #include <SDL_opengl.h>
 #include <imgui.h>
@@ -71,6 +72,10 @@ int main(int argc, char *argv[])
 	SDL_SetWindowMinimumSize(window, (int)(850 * scale), (int)(540 * scale));
 	ImGui_ImplSDL2_InitForOpenGL(window, gl);
 	ImGui_ImplOpenGL3_Init("#version 150");
+#ifdef _WIN32
+	// A connected but idle controller must not hide a second player's Start.
+	ImGui_ImplSDL2_SetGamepadMode(ImGui_ImplSDL2_GamepadMode_AutoAll);
+#endif
 
 	App app;
 	app.init();
@@ -79,12 +84,14 @@ int main(int argc, char *argv[])
 	bool wasRunning = false;
 	bool quitAfterSettings = false;
 	SettingsHost settingsHost;
+	PowerOn intro;
 	int frames = 0;
 	while (!quit)
 	{
 		// While an emulator runs Arcadia stays minimised and wakes rarely.
 		SDL_Event ev;
-		bool got = SDL_WaitEventTimeout(&ev, app.emulatorRunning() && !app.editingEmulator() ? 250 : 50);
+		bool got = SDL_WaitEventTimeout(&ev, intro.starting() ? 4 : (app.introPending() || intro.active()) ? 0 :
+				(app.emulatorRunning() && !app.editingEmulator() ? 250 : 50));
 		while (got)
 		{
 			ImGui_ImplSDL2_ProcessEvent(&ev);
@@ -103,7 +110,8 @@ int main(int argc, char *argv[])
 			if (quitAfterSettings)
 				break;
 		}
-		const bool playing = app.emulatorRunning() && !app.editingEmulator();
+		if (quit) break;
+		const bool playing = app.emulatorRunning() && !app.editingEmulator() && !intro.active();
 		const bool returnedToLibrary = wasRunning && !playing;
 		if (playing != wasRunning)
 		{
@@ -123,11 +131,17 @@ int main(int argc, char *argv[])
 		ImGui_ImplSDL2_NewFrame();
 		desk::adaptToWidth(io.DisplaySize.x);
 		ImGui::NewFrame();
-		if (app.editingEmulator())
+		if (app.introPending() || intro.active())
+			intro.draw(app, window);
+		else if (app.editingEmulator())
 			settingsHost.draw(app, window);
 		else
 			drawUi(app, returnedToLibrary);
 		ImGui::Render();
+		// The native cover is already black. Swapping the obscured launcher
+		// while the child changes display modes can stall window processing.
+		if (intro.starting())
+			continue;
 		int w, h;
 		SDL_GL_GetDrawableSize(window, &w, &h);
 		glViewport(0, 0, w, h);
@@ -151,6 +165,7 @@ int main(int argc, char *argv[])
 		SDL_GL_SwapWindow(window);
 	}
 
+	intro.stop();
 	ImGui_ImplOpenGL3_Shutdown();
 	ImGui_ImplSDL2_Shutdown();
 	desk::shutdown();

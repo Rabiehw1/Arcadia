@@ -240,8 +240,15 @@ void gameDetails(App& app, size_t index, const Game& game, const std::string& pa
 	ImGui::PushID(path.c_str());
 	const float height = px(47), square = px(52), space = px(9);
 	ImGui::BeginDisabled(!canPlay(app, console));
+	bool launch = false;
+#ifdef _WIN32
+	// A held launch press must be released before it can skip Power On.
+	launch = library.powerOn(console.console.id) && canPlay(app, console) &&
+		!ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup) &&
+		ImGui::IsKeyPressed(ImGuiKey_GamepadStart, false);
+#endif
 	if (button("Play", Icon::Play, "Play", ImVec2(std::max(px(90), w - 2 * (square + space)), height),
-			   Surface::Primary))
+			   Surface::Primary) || launch)
 		app.play(index, &game);
 	ImGui::EndDisabled();
 	ImGui::SameLine(0, space);

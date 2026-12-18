@@ -264,7 +264,7 @@ struct Editor {
     value = fields.empty() ? "" : current(fields[i]);
     dirty = false;
   }
-  void load(const Console &c) {
+  void configure(const Console &c) {
     xbox = c.id == "xbox";
     const bool saturn = c.id == "saturn";
     const bool ps1 = c.id == "ps1";
@@ -273,6 +273,11 @@ struct Editor {
     file = paths::consoleRoot(c.id) / "data" /
            (xbox ? "coppermine.toml" : saturn ? "Titan.toml" : ps1 ? "scarab.cfg"
             : mupen ? "mupen64plus.cfg" : "emu.cfg");
+  }
+  void load(const Console &c) {
+    configure(c);
+    const bool ps1 = c.id == "ps1";
+    const bool saturn = c.id == "saturn";
     loaded = false;
     error.clear();
     try {
@@ -1240,6 +1245,25 @@ static void xboxPages(const Console& console, Editor& e, App* app, size_t index)
 }
 
 } // namespace
+
+bool emulatorStartsFullscreen(const Console &c) {
+  // Read the saved setting, without loading the UI catalog or applying draft edits.
+  Editor profile;
+  profile.configure(c);
+  std::string source;
+  if (!paths::readFile(profile.file, source))
+    return false;
+  try {
+    if (profile.tomlFormat)
+      profile.table = toml::parse(source);
+    else
+      profile.ini = iniEntries(source, profile.mupen);
+    const auto value = profile.current(commonProfile(c.id).fullscreen);
+    return value == "true" || value == "yes" || value == "on" || value == "1";
+  } catch (const std::exception &) {
+    return false;
+  }
+}
 
 void emulatorSettings(const Console &c, App* app, size_t index) {
   if (c.id != "xbox" && c.id != "dreamcast" && c.id != "saturn" && c.id != "n64" && c.id != "ps1")

@@ -4,3 +4,4 @@
 #include <cstddef>
 class App;
 void emulatorSettings(const Console& console, App* app = nullptr, size_t index = 0);
+bool emulatorStartsFullscreen(const Console& console);
