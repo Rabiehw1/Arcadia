@@ -11,7 +11,80 @@
   "extensions": [".gdi", ".chd", ".cdi", ".cue"],
   "args": ["-config_path", "{data}", "-logs_path", "{logs}"],
   "game_args": ["{game}"],
-  "initial_files": {
-    "emu.cfg": "[window]\nfullscreen = yes\n"
+  "initial_files": {"emu.cfg": "[window]\nfullscreen = yes\n"},
+  "settings": {
+    "file": "emu.cfg",
+    "format": "ini",
+    "catalog": "dreamcast-settings.json",
+    "first": "config.pvr.rend",
+    "fullscreen": {"section": "window", "key": "fullscreen", "kind": "bool", "default": "no"},
+    "volume": {"section": "config", "key": "aica.Volume", "kind": "integer", "default": 100, "scale": 100},
+    "video": [{"section": "config", "key": "rend.vsync", "kind": "bool", "default": "yes", "title": "Vertical sync"}],
+    "audio": [
+      {
+        "section": "config",
+        "key": "aica.DSPEnabled",
+        "kind": "bool",
+        "default": "no",
+        "title": "Real-time DSP processing"
+      },
+      {"section": "audio", "key": "VmuSound", "kind": "bool", "default": "no", "title": "VMU sounds"}
+    ],
+    "ports": {
+      "count": 4,
+      "section": "input",
+      "key": "device{n}",
+      "kind": "enum",
+      "title": "Port {letter}",
+      "defaults": ["0", "10", "10", "10"],
+      "choices": ["10", "0", "18", "4", "5", "6", "7", "8", "12", "13", "15"],
+      "labels": [
+        "Disconnected",
+        "Dreamcast Controller",
+        "Dreamcast Controller XL",
+        "Arcade Stick",
+        "Keyboard",
+        "Mouse",
+        "Light Gun",
+        "Twin Stick",
+        "Maracas",
+        "Fishing Controller",
+        "Racing Controller"
+      ]
+    },
+    "labels": {
+      "config.pvr.rend": "Graphics renderer",
+      "config.rend.Resolution": "Render resolution",
+      "config.rend.vsync": "Vertical sync",
+      "config.aica.Volume": "Audio volume"
+    },
+    "choice_labels": {
+      "config.pvr.rend": {
+        "0": "OpenGL",
+        "1": "DirectX 9",
+        "2": "DirectX 11",
+        "3": "OpenGL (per-pixel sorting)",
+        "4": "Vulkan",
+        "5": "Vulkan (per-pixel sorting)",
+        "6": "DirectX 11 (per-pixel sorting)"
+      }
+    },
+    "remap": {
+      "storage": "holly",
+      "note": "Per-game Holly mappings take precedence.",
+      "actions": [
+        {"label": "A", "key": "btn_a"},
+        {"label": "B", "key": "btn_b"},
+        {"label": "C", "key": "btn_c"},
+        {"label": "X", "key": "btn_x"},
+        {"label": "Y", "key": "btn_y"},
+        {"label": "Z", "key": "btn_z"},
+        {"label": "Start", "key": "btn_start"},
+        {"label": "Up", "key": "btn_dpad1_up"},
+        {"label": "Down", "key": "btn_dpad1_down"},
+        {"label": "Left", "key": "btn_dpad1_left"},
+        {"label": "Right", "key": "btn_dpad1_right"}
+      ]
+    }
   }
 }

@@ -12,7 +12,75 @@
   "extensions": [".chd", ".cue", ".ccd", ".mds", ".iso"],
   "args": ["-config_path", "{data}", "-logs_path", "{logs}"],
   "game_args": ["--disc", "{game}"],
-  "initial_files": {
-    "Titan.toml": "[Video]\nFullScreen = true\n"
+  "initial_files": {"Titan.toml": "[Video]\nFullScreen = true\n"},
+  "settings": {
+    "file": "Titan.toml",
+    "format": "toml",
+    "fullscreen": {"section": "Video", "key": "FullScreen", "kind": "bool", "default": false},
+    "volume": {"section": "Audio", "key": "Volume", "kind": "number", "default": 0.8, "scale": 1},
+    "video": [
+      {
+        "section": "Video",
+        "key": "SyncInWindowedMode",
+        "kind": "bool",
+        "default": false,
+        "title": "Vertical sync in a window"
+      },
+      {
+        "section": "Video",
+        "key": "SyncInFullscreenMode",
+        "kind": "bool",
+        "default": true,
+        "title": "Vertical sync in fullscreen"
+      }
+    ],
+    "audio": [
+      {"section": "Audio", "key": "Mute", "kind": "bool", "default": false, "title": "Mute"},
+      {
+        "section": "Audio",
+        "key": "InterpolationMode",
+        "kind": "enum",
+        "default": "Linear",
+        "choices": ["Linear", "Nearest"],
+        "labels": ["Linear", "Nearest neighbor"],
+        "title": "Sample interpolation"
+      }
+    ],
+    "ports": {
+      "count": 2,
+      "section": "Input.Port{n}",
+      "key": "PeripheralType",
+      "kind": "enum",
+      "defaults": ["ControlPad", "None"],
+      "choices": ["None", "ControlPad", "AnalogPad", "ArcadeRacer", "MissionStick", "VirtuaGun", "ShuttleMouse"],
+      "labels": [
+        "Disconnected",
+        "Control Pad",
+        "3D Control Pad",
+        "Arcade Racer",
+        "Mission Stick",
+        "Virtua Gun",
+        "Shuttle Mouse"
+      ]
+    },
+    "remap": {
+      "storage": "titan",
+      "ports": 2,
+      "actions": [
+        {"label": "A", "key": "A"},
+        {"label": "B", "key": "B"},
+        {"label": "C", "key": "C"},
+        {"label": "X", "key": "X"},
+        {"label": "Y", "key": "Y"},
+        {"label": "Z", "key": "Z"},
+        {"label": "L", "key": "L"},
+        {"label": "R", "key": "R"},
+        {"label": "Start", "key": "Start"},
+        {"label": "Up", "key": "Up"},
+        {"label": "Down", "key": "Down"},
+        {"label": "Left", "key": "Left"},
+        {"label": "Right", "key": "Right"}
+      ]
+    }
   }
 }

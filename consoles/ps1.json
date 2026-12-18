@@ -8,24 +8,76 @@
   "repo": "Rabiehw1/Playstation-1",
   "package": "windows-x86_64",
   "exe": "scarab.exe",
-  "extensions": [
-    ".cue",
-    ".chd",
-    ".pbp",
-    ".m3u",
-    ".ccd",
-    ".toc"
-  ],
-  "args": [
-    "-config_path",
-    "{data}",
-    "-logs_path",
-    "{logs}"
-  ],
-  "game_args": [
-    "{game}"
-  ],
-  "initial_files": {
-    "scarab.cfg": "[Video-Scarab]\nFullscreen = True\n"
+  "extensions": [".cue", ".chd", ".pbp", ".m3u", ".ccd", ".toc"],
+  "args": ["-config_path", "{data}", "-logs_path", "{logs}"],
+  "game_args": ["{game}"],
+  "initial_files": {"scarab.cfg": "[Video-Scarab]\nFullscreen = True\n"},
+  "settings": {
+    "file": "scarab.cfg",
+    "format": "mupen-ini",
+    "catalog": "ps1-settings.json",
+    "first": "Core-Scarab.scarab_internal_resolution",
+    "in_arcadia": true,
+    "fullscreen": {"section": "Video-Scarab", "key": "Fullscreen", "kind": "bool", "default": false},
+    "volume": {"section": "Audio-Scarab", "key": "Volume", "kind": "integer", "default": 80, "scale": 100},
+    "video": [
+      {"section": "Video-Scarab", "key": "VSync", "kind": "bool", "default": true, "title": "Vertical sync"},
+      {"section": "Video-Scarab", "key": "Smooth", "kind": "bool", "default": true, "title": "Smooth scaling"},
+      {
+        "section": "Core-Scarab",
+        "key": "scarab_internal_resolution",
+        "kind": "enum",
+        "default": "1x(native)",
+        "choices": ["1x(native)", "2x", "4x", "8x"],
+        "labels": ["Native (320x240)", "2x", "4x", "8x"],
+        "title": "Internal resolution"
+      }
+    ],
+    "audio": [{"section": "Audio-Scarab", "key": "Mute", "kind": "bool", "default": false, "title": "Start muted"}],
+    "ports": {
+      "count": 2,
+      "section": "Input-Scarab",
+      "key": "Port{n}",
+      "kind": "enum",
+      "default": "dualshock",
+      "choices": ["dualshock", "pad", "analog", "joystick", "none"],
+      "labels": [
+        "DualShock",
+        "PlayStation Controller (digital)",
+        "Analog Controller (dual analog)",
+        "Analog Joystick",
+        "Disconnected"
+      ]
+    },
+    "choice_labels": {
+      "Core-Scarab.scarab_use_mednafen_memcard0_method": {"libretro": "Standard (.srm)", "mednafen": "Scarab (.mcr)"},
+      "Core-Scarab.scarab_cpu_dynarec": {"disabled": "Disabled (Scarab Interpreter)"},
+      "Core-Scarab.scarab_internal_resolution": {"1x(native)": "1x (native)"}
+    },
+    "remap": {
+      "storage": "sdl-names",
+      "section": "Input-Scarab-Port{n}",
+      "ports": 2,
+      "back_is_game_button": true,
+      "note": "The sticks are the DualShock's sticks. The Guide button opens Scarab's game menu.",
+      "actions": [
+        {"label": "Cross", "key": "Cross", "default": "a"},
+        {"label": "Circle", "key": "Circle", "default": "b"},
+        {"label": "Square", "key": "Square", "default": "x"},
+        {"label": "Triangle", "key": "Triangle", "default": "y"},
+        {"label": "L1", "key": "L1", "default": "leftshoulder"},
+        {"label": "R1", "key": "R1", "default": "rightshoulder"},
+        {"label": "L2", "key": "L2", "default": "lefttrigger"},
+        {"label": "R2", "key": "R2", "default": "righttrigger"},
+        {"label": "L3", "key": "L3", "default": "leftstick"},
+        {"label": "R3", "key": "R3", "default": "rightstick"},
+        {"label": "Select", "key": "Select", "default": "back"},
+        {"label": "Start", "key": "Start", "default": "start"},
+        {"label": "D-pad Up", "key": "DUp", "default": "dpup"},
+        {"label": "D-pad Down", "key": "DDown", "default": "dpdown"},
+        {"label": "D-pad Left", "key": "DLeft", "default": "dpleft"},
+        {"label": "D-pad Right", "key": "DRight", "default": "dpright"}
+      ]
+    }
   }
 }

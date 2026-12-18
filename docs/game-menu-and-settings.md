@@ -13,7 +13,7 @@ Status (December 2026):
 | Titan | `saturn` | Yes | Titan's settings window | Common settings only, no catalogue |
 | Reality | `n64` | Yes | Every setting, built in | Catalogue, as a list |
 | Scarab | `ps1` | Yes | Every setting, built in | Catalogue from `--list-settings` |
-| Gekko / Broadway | `gamecube` / `wii` | No | No | No; Arcadia only reads `Fullscreen` |
+| Gekko / Broadway | `gamecube` / `wii` | No | No | Full screen and volume only |
 
 Reality and Scarab are the model for new work. Each has every setting in its game menu and a
 generated catalogue for Arcadia, and has no separate settings window.
@@ -198,8 +198,8 @@ Arcadia's **Settings** page has one tab per console (`src/ui.cpp`, `settings()`)
     Audio, Network, Snapshots, System and About;
   - a configuration file view for anything else;
 - **Open <Emulator> settings**, which embeds the emulator's own window (`src/settings-host.cpp`).
-  Hide this once the emulator has every setting in its menu and in the catalogue
-  (`settingsInArcadia` in `ui.cpp`: today `n64` and `ps1`).
+  Hide it once the emulator has every setting in its menu and in the catalogue, with
+  `"in_arcadia": true` (today `n64` and `ps1`).
 
 ### The settings catalogue
 
@@ -229,23 +229,23 @@ Use that only when an emulator can't print its own.
 
 ### What a new console needs in Arcadia
 
-Today the console list in `emulator-settings.cpp` is hard-coded. For a new id (`gamecube`, `wii`):
+Everything is data in the console's description, `consoles/<id>.json`, under `settings`. README,
+"Settings in a console description", lists every field. For a new emulator:
 
-1. **`Editor::configure`:** the settings file's name and format.
-2. **`commonProfile`:** its full-screen, volume, video, audio and port fields. Unknown ids fall back
-   to the Dreamcast profile, so this step is not optional.
-3. **The remap action table** (the second `id == "xbox" ? ...` chain): the console's buttons, if
-   Arcadia should remap them.
-4. **`emulatorSettings`:** add the id to the allow-list at the top.
-5. **`emulatorStartsFullscreen`:** remove any special case once the profile covers it (Gekko and
-   Broadway have one today).
-6. **`ui.cpp`:** add the id to `settingsInArcadia` once the emulator's menu holds every setting.
-7. **Catalogue and release check:** as above.
-8. **README:** the Settings paragraph.
+1. **File and format:** `file`, `format`, and `booleans` if its INI writes something other than
+   `yes`/`no` (Gekko writes `True`/`False`).
+2. **Common settings:** `fullscreen` and `volume` (both required), then any `video` and `audio`
+   switches or lists, and `ports`.
+3. **Full list:** `catalog`, naming the file copied from `--list-settings` into `assets\`, and add
+   `test -s artifact/assets/<file>` to `arcadia-release.yml`.
+4. **Remapping:** `remap` with the game buttons. If the emulator keeps its bindings as SDL
+   controller names in its settings file, like Reality and Scarab, that is all. Only a new way of
+   storing bindings needs code, in `ButtonMapping` (`src/emulator-settings.cpp`).
+5. **`in_arcadia`:** set it once the emulator's game menu and the catalogue cover every setting.
+6. **README:** the Settings paragraph.
 
-A follow-up worth doing is to move these per-console tables into the `consoles/<id>.json`
-descriptions (settings file, format, common fields), so a new emulator needs no code changes in
-Arcadia.
+`tests/console-settings.cpp` reads every shipped description; add checks there for the new
+console's file and fields.
 
 ## Checklist for a new emulator
 
@@ -256,7 +256,7 @@ Arcadia.
 - [ ] Settings shows every setting on pages; LB / RB change page; captures release on Guide / Escape.
 - [ ] Changes are saved to the settings file and unknown entries are kept.
 - [ ] `--list-settings` prints the catalogue; CI checks it.
-- [ ] Arcadia has the catalogue, the console's profile, the allow-list entry and the release check.
+- [ ] The console description has a complete `settings` block, the catalogue and the release check.
 - [ ] "Open <Emulator> settings" is hidden once the menu and catalogue cover everything.
 - [ ] Tested with an Xbox controller, a keyboard and a mouse, at 100% and 150% display scale.
 

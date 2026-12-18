@@ -34,175 +34,39 @@ struct Field {
   std::vector<std::string> choices;
   std::string page, group, title, hint;
   std::string name() const { return section + "." + key; }
-  std::string label() const {
-    if (key == "scarab_use_mednafen_memcard0_method")
-      return "Memory Card Method";
-    const bool scarab = section.size() > 7 && section.compare(section.size() - 7, 7, "-Scarab") == 0;
-    if ((section == "Video-Reality" || scarab) && !title.empty())
-      return title + "  (" + name() + ")";
-    static const std::map<std::string, std::string> labels{
-        {"sys.mem_limit", "Xbox memory (MiB)"},
-        {"display.renderer", "Graphics renderer"},
-        {"config.pvr.rend", "Graphics renderer"},
-        {"config.rend.Resolution", "Render resolution"},
-        {"display.quality.surface_scale", "Render resolution scale"},
-        {"display.window.vsync", "Vertical sync"},
-        {"config.rend.vsync", "Vertical sync"},
-        {"config.aica.Volume", "Audio volume"},
-        {"audio.volume_limit", "Audio volume limit"},
-        {"Video-Reality.Upscale", "Internal resolution"},
-        {"Video-Reality.VSync", "Vertical sync"},
-        {"Audio-Reality.Volume", "Audio volume"},
-        {"Core-Scarab.scarab_internal_resolution", "Internal resolution"},
-        {"Audio-Scarab.Volume", "Audio volume"}};
-    auto it = labels.find(name());
-    return it == labels.end() ? name() : it->second + "  (" + name() + ")";
-  }
-  std::string choiceLabel(const std::string &option) const {
-    if (key == "scarab_use_mednafen_memcard0_method") {
-      if (option == "libretro") return "Standard (.srm)";
-      if (option == "mednafen") return "Scarab (.mcr)";
-    }
-    if (key == "scarab_cpu_dynarec" && option == "disabled")
-      return "Disabled (Scarab Interpreter)";
-    if (section == "Video-Reality" && key == "Upscale")
-      return option + "x" + (option == "1" ? " (native)" : "");
-    if (key == "scarab_internal_resolution" && option == "1x(native)")
-      return "1x (native)";
-    if (key == "pvr.rend") {
-      static const char *renderers[] = {"OpenGL",
-                                        "DirectX 9",
-                                        "DirectX 11",
-                                        "OpenGL (per-pixel sorting)",
-                                        "Vulkan",
-                                        "Vulkan (per-pixel sorting)",
-                                        "DirectX 11 (per-pixel sorting)"};
-      if (option.size() == 1 && option[0] >= '0' && option[0] <= '6')
-        return renderers[option[0] - '0'];
-    }
-    return option;
-  }
-};
-struct CommonChoice {
-  Field field;
-  std::vector<std::string> labels;
 };
 
-struct CommonProfile {
-  Field fullscreen;
-  Field volume;
-  int volumeScale = 1;
-  std::vector<Field> video;
-  std::vector<Field> audio;
-  std::vector<CommonChoice> audioChoices;
-  std::vector<CommonChoice> ports;
-  std::vector<CommonChoice> videoChoices;
-};
-
-const CommonProfile &commonProfile(const std::string &id) {
-  static const CommonProfile xbox = [] {
-    CommonProfile profile{
-        {"display.window", "fullscreen_on_startup", "bool", "false", {}},
-        {"audio", "volume_limit", "number", "1", {}}, 1,
-        {{"display.window", "vsync", "bool", "true", {}, "", "", "Vertical sync"}},
-        {{"audio", "use_dsp", "bool", "false", {}, "", "", "Real-time DSP processing"}}};
-    for (int port = 1; port <= 4; ++port) {
-      const auto number = std::to_string(port);
-      profile.ports.push_back({
-          {"input.bindings", "port" + number + "_driver", "enum", "",
-           {"", "usb-xbox-gamepad", "usb-xbox-gamepad-s"}, "", "", "Port " + number},
-          {"Xbox Duke (default)", "Xbox Duke", "Xbox Controller S"}});
-    }
-    return profile;
-  }();
-  static const CommonProfile saturn = [] {
-    CommonProfile profile{
-        {"Video", "FullScreen", "bool", "false", {}},
-        {"Audio", "Volume", "number", "0.8", {}}, 1,
-        {{"Video", "SyncInWindowedMode", "bool", "false", {}, "", "", "Vertical sync in a window"},
-         {"Video", "SyncInFullscreenMode", "bool", "true", {}, "", "", "Vertical sync in fullscreen"}},
-        {{"Audio", "Mute", "bool", "false", {}, "", "", "Mute"}},
-        {{{"Audio", "InterpolationMode", "enum", "Linear", {"Linear", "Nearest"},
-           "", "", "Sample interpolation"}, {"Linear", "Nearest neighbor"}}}};
-    for (int port = 1; port <= 2; ++port) {
-      const auto number = std::to_string(port);
-      profile.ports.push_back({
-          {"Input.Port" + number, "PeripheralType", "enum", port == 1 ? "ControlPad" : "None",
-           {"None", "ControlPad", "AnalogPad", "ArcadeRacer", "MissionStick", "VirtuaGun", "ShuttleMouse"},
-           "", "", "Port " + number},
-          {"Disconnected", "Control Pad", "3D Control Pad", "Arcade Racer",
-           "Mission Stick", "Virtua Gun", "Shuttle Mouse"}});
-    }
-    return profile;
-  }();
-  static const CommonProfile dreamcast = [] {
-    CommonProfile profile{
-        {"window", "fullscreen", "bool", "no", {}},
-        {"config", "aica.Volume", "integer", "100", {}}, 100,
-        {{"config", "rend.vsync", "bool", "yes", {}, "", "", "Vertical sync"}},
-        {{"config", "aica.DSPEnabled", "bool", "no", {}, "", "", "Real-time DSP processing"},
-         {"audio", "VmuSound", "bool", "no", {}, "", "", "VMU sounds"}}};
-    for (int port = 1; port <= 4; ++port) {
-      const auto number = std::to_string(port);
-      profile.ports.push_back({
-          {"input", "device" + number, "enum", port == 1 ? "0" : "10",
-           {"10", "0", "18", "4", "5", "6", "7", "8", "12", "13", "15"},
-           "", "", std::string("Port ") + char('A' + port - 1)},
-          {"Disconnected", "Dreamcast Controller", "Dreamcast Controller XL", "Arcade Stick",
-           "Keyboard", "Mouse", "Light Gun", "Twin Stick", "Maracas", "Fishing Controller",
-           "Racing Controller"}});
-    }
-    return profile;
-  }();
-  static const CommonProfile n64 = [] {
-    CommonProfile profile{
-        {"Video-Reality", "Fullscreen", "bool", "false", {}},
-        {"Audio-Reality", "Volume", "integer", "80", {}}, 100,
-        {{"Video-Reality", "VSync", "bool", "true", {}, "", "", "Vertical sync"},
-         {"Video-Reality", "VIFilters", "bool", "true", {}, "", "", "Console video filters (anti-aliasing)"},
-         {"Video-Reality", "CropOverscan", "bool", "false", {}, "", "", "Crop the overscan border"}},
-        {{"Audio-Reality", "Mute", "bool", "false", {}, "", "", "Start muted"}}};
-    profile.videoChoices.push_back({
-        {"Video-Reality", "Upscale", "enum", "1", {"1", "2", "4", "8"}, "", "", "Internal resolution"},
-        {"Native (320x240)", "2x", "4x", "8x"}});
-    for (int port = 1; port <= 4; ++port) {
-      const auto number = std::to_string(port);
-      profile.ports.push_back({
-          {"Input-Reality", "Port" + number, "enum", "auto",
-           {"auto", "controller-pak", "rumble-pak", "no-pak", "disconnected"}, "", "", "Port " + number},
-          {"Controller (pak chosen per game)", "Controller with Controller Pak",
-           "Controller with Rumble Pak", "Controller without a pak", "Disconnected"}});
-    }
-    return profile;
-  }();
-  static const CommonProfile ps1 = [] {
-    CommonProfile profile{
-        {"Video-Scarab", "Fullscreen", "bool", "false", {}},
-        {"Audio-Scarab", "Volume", "integer", "80", {}}, 100,
-        {{"Video-Scarab", "VSync", "bool", "true", {}, "", "", "Vertical sync"},
-         {"Video-Scarab", "Smooth", "bool", "true", {}, "", "", "Smooth scaling"}},
-        {{"Audio-Scarab", "Mute", "bool", "false", {}, "", "", "Start muted"}}};
-    profile.videoChoices.push_back({
-        {"Core-Scarab", "scarab_internal_resolution", "enum", "1x(native)",
-         {"1x(native)", "2x", "4x", "8x"}, "", "", "Internal resolution"},
-        {"Native (320x240)", "2x", "4x", "8x"}});
-    for (int port = 1; port <= 2; ++port) {
-      const auto number = std::to_string(port);
-      profile.ports.push_back({
-          {"Input-Scarab", "Port" + number, "enum", "dualshock",
-           {"dualshock", "pad", "analog", "joystick", "none"}, "", "", "Port " + number},
-          {"DualShock", "PlayStation Controller (digital)", "Analog Controller (dual analog)",
-           "Analog Joystick", "Disconnected"}});
-    }
-    return profile;
-  }();
-  return id == "xbox" ? xbox : id == "saturn" ? saturn : id == "n64" ? n64 : id == "ps1" ? ps1 : dreamcast;
+Field fieldOf(const SettingField &setting) {
+  return {setting.section, setting.key, setting.kind, setting.initial, setting.choices,
+          "", "", setting.title, ""};
 }
 
-// Reality (Nintendo 64) and Scarab (PlayStation) keep their settings in a
-// Mupen64Plus-style INI and each port's buttons, as SDL controller names, in
-// [Input-<emulator>-PortN].
-bool sdlNamedBindings(const std::string &id) { return id == "n64" || id == "ps1"; }
+// What the full list calls a setting: the console's own label, else the
+// catalogue's title, followed by the stored name so it can be searched.
+std::string fieldLabel(const ConsoleSettings &settings, const Field &field) {
+  const auto label = settings.labels.find(field.name());
+  const std::string &text = label != settings.labels.end() ? label->second : field.title;
+  return text.empty() ? field.name() : text + "  (" + field.name() + ")";
+}
+
+std::string choiceLabel(const ConsoleSettings &settings, const Field &field, const std::string &option) {
+  const auto labels = settings.choiceLabels.find(field.name());
+  if (labels != settings.choiceLabels.end()) {
+    const auto label = labels->second.find(option);
+    if (label != labels->second.end())
+      return label->second;
+  }
+  return option;
+}
+
+// Emulators spell switches differently: true, True, yes, on, 1.
+bool isOn(std::string value) {
+  std::transform(value.begin(), value.end(), value.begin(),
+                 [](unsigned char ch) { return char(std::tolower(ch)); });
+  return value == "true" || value == "yes" || value == "on" || value == "1";
+}
+
+bool sdlNamedBindings(const Console &c) { return c.settings.bindings == BindingStorage::SdlNames; }
 
 size_t offset(const std::string &s, toml::source_position p) {
   size_t i = 0;
@@ -223,9 +87,10 @@ std::string jsonText(const Json &j) {
 }
 
 struct Editor {
-  bool xbox = false, tomlFormat = false, loaded = false, raw = false, dirty = false;
-  // Reality's reality.cfg and Scarab's scarab.cfg: INI with true/false and quoted strings.
+  bool paged = false, tomlFormat = false, loaded = false, raw = false, dirty = false;
+  // Mupen64Plus INI (Reality, Scarab): True/False and quoted strings.
   bool mupen = false;
+  std::string trueText = "yes", falseText = "no";
   bool baseExists = false;
   int frame = -2, selected = -1;
   fs::path file;
@@ -265,23 +130,20 @@ struct Editor {
     return lower == "true" || lower == "false" ? lower : v;
   }
   // Text for a boolean in this file's format.
-  const char *boolText(bool on) const {
-    return tomlFormat || mupen ? (on ? "true" : "false") : (on ? "yes" : "no");
-  }
+  const std::string &boolText(bool on) const { return on ? trueText : falseText; }
   void select(int i) {
     selected = i;
     value = fields.empty() ? "" : current(fields[i]);
     dirty = false;
   }
   void configure(const Console &c) {
-    xbox = c.id == "xbox";
-    const bool saturn = c.id == "saturn";
-    const bool ps1 = c.id == "ps1";
-    mupen = c.id == "n64" || ps1;
-    tomlFormat = xbox || saturn;
-    file = paths::consoleRoot(c.id) / "data" /
-           (xbox ? "coppermine.toml" : saturn ? "Titan.toml" : ps1 ? "scarab.cfg"
-            : mupen ? "reality.cfg" : "emu.cfg");
+    const auto &settings = c.settings;
+    paged = !settings.pages.empty();
+    mupen = settings.format == SettingsFormat::MupenIni;
+    tomlFormat = settings.format == SettingsFormat::Toml;
+    trueText = settings.trueText;
+    falseText = settings.falseText;
+    file = paths::consoleRoot(c.id) / "data" / paths::fromUtf8(settings.file);
   }
   // Read the same first-run defaults for Settings and the Power On cover.
   // App::startEmulator writes initial_files only after the intro ends.
@@ -292,48 +154,40 @@ struct Editor {
       throw std::runtime_error("Could not read the profile.");
     draft = base;
     if (!baseExists) {
-      auto it = c.initialFiles.find(paths::toUtf8(file.filename()));
+      auto it = c.initialFiles.find(c.settings.file);
       if (it != c.initialFiles.end())
         draft = it->second;
     }
   }
   void load(const Console &c) {
     configure(c);
-    const bool ps1 = c.id == "ps1";
-    const bool saturn = c.id == "saturn";
+    const auto &settings = c.settings;
     loaded = false;
     error.clear();
     try {
       readProfile(c);
       fields.clear();
-      if (!saturn) {
+      if (!settings.catalog.empty()) {
         std::string schema;
-        if (!paths::readFile(paths::exeDir() / "assets" / (c.id + "-settings.json"), schema))
+        if (!paths::readFile(paths::exeDir() / "assets" / paths::fromUtf8(settings.catalog), schema))
           throw std::runtime_error("The settings catalog is missing.");
         for (const auto &j : Json::parse(schema))
           fields.push_back({j.at("section"), j.at("key"), j.at("kind"),
                             jsonText(j.at("default")), j.at("choices"),
                             j.value("page",""), j.value("group",""), j.value("title",""), j.value("hint","")});
       }
-      const auto &profile = commonProfile(c.id);
-      auto addField = [&](const Field &field) {
+      auto addField = [&](const SettingField &setting) {
+        const auto field = fieldOf(setting);
         if (std::none_of(fields.begin(), fields.end(), [&](const Field &f) {
               return f.name() == field.name();
             }))
           fields.push_back(field);
       };
-      addField(profile.fullscreen);
-      addField(profile.volume);
-      for (const auto &field : profile.video)
-        addField(field);
-      for (const auto &field : profile.audio)
-        addField(field);
-      for (const auto &choice : profile.audioChoices)
-        addField(choice.field);
-      for (const auto &choice : profile.videoChoices)
-        addField(choice.field);
-      for (const auto &choice : profile.ports)
-        addField(choice.field);
+      addField(settings.fullscreen);
+      addField(settings.volume);
+      for (const auto *group : {&settings.video, &settings.audio, &settings.ports})
+        for (const auto &setting : *group)
+          addField(setting);
       if (tomlFormat) {
         try {
           table = toml::parse(draft);
@@ -356,8 +210,7 @@ struct Editor {
       if (selected < 0) {
         const auto first =
             std::find_if(fields.begin(), fields.end(), [&](const Field &f) {
-              return f.key == (xbox ? "mem_limit" : ps1 ? "scarab_internal_resolution"
-                               : mupen ? "Upscale" : "pvr.rend");
+              return f.name() == settings.first;
             });
         selected = first == fields.end() ? 0 : int(first - fields.begin());
       }
@@ -438,8 +291,9 @@ struct Editor {
       }
       if (mupen && raw) {
         const auto updated = iniEntries(result, true);
+        const auto &checked = c.settings.checkRawChoices;
         for (const auto &field : fields)
-          if (field.section == "Video-Reality" && field.key == "DownscaleSteps")
+          if (std::find(checked.begin(), checked.end(), field.name()) != checked.end())
             settings_config::validateMupenChoiceEdit(ini, updated, field.section, field.key,
                                                      field.choices);
       }
@@ -454,45 +308,6 @@ struct Editor {
     }
   }
 };
-struct RemapAction {
-  const char *label;
-  const char *key;
-  int defaultButton = -1;
-};
-
-const std::vector<RemapAction> &remapActions(const std::string &id) {
-  static const std::vector<RemapAction> xbox{
-      {"A", "a", 0}, {"B", "b", 1}, {"X", "x", 2}, {"Y", "y", 3},
-      {"Start", "start", 6}, {"Left stick click", "lstick_btn", 7},
-      {"Right stick click", "rstick_btn", 8}, {"White", "lshoulder", 9},
-      {"Black", "rshoulder", 10}, {"Up", "dpad_up", 11},
-      {"Down", "dpad_down", 12}, {"Left", "dpad_left", 13}, {"Right", "dpad_right", 14}};
-  static const std::vector<RemapAction> saturn{
-      {"A", "A"}, {"B", "B"}, {"C", "C"}, {"X", "X"},
-      {"Y", "Y"}, {"Z", "Z"}, {"L", "L"}, {"R", "R"}, {"Start", "Start"},
-      {"Up", "Up"}, {"Down", "Down"}, {"Left", "Left"}, {"Right", "Right"}};
-  static const std::vector<RemapAction> dreamcast{
-      {"A", "btn_a"}, {"B", "btn_b"}, {"C", "btn_c"}, {"X", "btn_x"},
-      {"Y", "btn_y"}, {"Z", "btn_z"}, {"Start", "btn_start"},
-      {"Up", "btn_dpad1_up"}, {"Down", "btn_dpad1_down"},
-      {"Left", "btn_dpad1_left"}, {"Right", "btn_dpad1_right"}};
-  // Reality: keys in [Input-Reality-PortN]; defaults as Reality registers them.
-  static const std::vector<RemapAction> n64{
-      {"A", "A", 0}, {"B", "B", 2}, {"Z", "Z", 15}, {"Start", "Start", 6},
-      {"L", "L", 9}, {"R", "R", 10}, {"D-pad Up", "DUp", 11}, {"D-pad Down", "DDown", 12},
-      {"D-pad Left", "DLeft", 13}, {"D-pad Right", "DRight", 14},
-      {"C-Up", "CUp", 3}, {"C-Down", "CDown"}, {"C-Left", "CLeft"}, {"C-Right", "CRight"}};
-  // Scarab: keys in [Input-Scarab-PortN]; defaults as Scarab registers them
-  // (15 and 16 are the triggers).
-  static const std::vector<RemapAction> ps1{
-      {"Cross", "Cross", 0}, {"Circle", "Circle", 1}, {"Square", "Square", 2},
-      {"Triangle", "Triangle", 3}, {"L1", "L1", 9}, {"R1", "R1", 10}, {"L2", "L2", 15},
-      {"R2", "R2", 16}, {"L3", "L3", 7}, {"R3", "R3", 8}, {"Select", "Select", 4},
-      {"Start", "Start", 6}, {"D-pad Up", "DUp", 11}, {"D-pad Down", "DDown", 12},
-      {"D-pad Left", "DLeft", 13}, {"D-pad Right", "DRight", 14}};
-  return id == "xbox" ? xbox : id == "saturn" ? saturn : id == "n64" ? n64 : id == "ps1" ? ps1 : dreamcast;
-}
-
 // SDL's standardized button numbers 0–14 agree with Coppermine's SDL3 mapping.
 constexpr const char *buttonNames[] = {
     "A", "B", "X", "Y", "View", "Guide", "Start", "Left stick click",
@@ -527,6 +342,10 @@ int realityBinding(const std::string &name) {
     return rightTrigger;
   const int button = SDL_GameControllerGetButtonFromString(name.c_str());
   return button >= 0 && button < buttonCount ? button : -1;
+}
+
+int defaultBinding(const RemapAction &action) {
+  return action.defaultControl.empty() ? -1 : realityBinding(action.defaultControl);
 }
 
 std::string titanButton(int button, int port) {
@@ -617,7 +436,8 @@ struct ButtonMapping {
   ButtonMapping(const Console &c, Editor &e, SDL_GameController *controller, int player)
       : console(c), editor(e), pad(controller), port(player) {
     auto *joystick = SDL_GameControllerGetJoystick(pad);
-    if (console.id == "xbox") {
+    const auto storage = console.settings.bindings;
+    if (storage == BindingStorage::Coppermine) {
       if (const auto *devices = editor.table.at_path("input.gamepad_mappings").as_array())
         xboxDevices = *devices;
       const auto guid = editor.table.at_path("input.bindings.port" + std::to_string(port + 1))
@@ -651,7 +471,7 @@ struct ButtonMapping {
       xboxMap = (*device)["controller_mapping"].as_table();
       if (!xboxMap)
         throw std::runtime_error("The Coppermine controller mapping is invalid.");
-    } else if (console.id == "saturn") {
+    } else if (storage == BindingStorage::Titan) {
       const std::string root = "Input.Port" + std::to_string(port + 1);
       const auto peripheral = editor.table.at_path(root + ".PeripheralType").value_or(std::string{});
       if (peripheral != "ControlPad" && peripheral != "AnalogPad")
@@ -659,10 +479,10 @@ struct ButtonMapping {
       titanTable = root + "." + peripheral + ".Binds";
       if (!editor.table.at_path(titanTable).is_table())
         throw std::runtime_error("Start Titan once to create its default controller bindings.");
-    } else if (sdlNamedBindings(console.id)) {
-      // Reality and Scarab keep each port's buttons in their INI, read through the editor.
+    } else if (storage == BindingStorage::SdlNames) {
+      // Each port's buttons are in the settings file, read through the editor.
       (void)joystick;
-    } else {
+    } else if (storage == BindingStorage::Holly) {
       const auto custom = editor.ini.find({"config", "Dreamcast.MappingsPath"});
       if (custom != editor.ini.end() && !custom->second.value.empty())
         throw std::runtime_error("Open Holly settings to edit a controller map in a custom folder.");
@@ -684,10 +504,12 @@ struct ButtonMapping {
       const auto version = hollyEntries.find({"emulator", "version"});
       if (version == hollyEntries.end() || (version->second.value != "3" && version->second.value != "4"))
         throw std::runtime_error("Open and save this legacy controller map in Holly first.");
+    } else {
+      throw std::runtime_error("Arcadia can't remap this emulator's buttons.");
     }
   }
 
-  const Entry *hollyEntry(const char *action) const {
+  const Entry *hollyEntry(const std::string &action) const {
     for (int i = 0;; ++i) {
       const auto it = hollyEntries.find({"digital", "bind" + std::to_string(i)});
       if (it == hollyEntries.end())
@@ -699,20 +521,20 @@ struct ButtonMapping {
   }
 
   Field realityField(const RemapAction &action) const {
-    return {(console.id == "ps1" ? "Input-Scarab-Port" : "Input-Reality-Port") + std::to_string(port + 1),
-            action.key, "string",
-            action.defaultButton >= 0 ? realityName(action.defaultButton) : "none", {}};
+    const int binding = defaultBinding(action);
+    return {portText(console.settings.bindingSection, port + 1), action.key, "string",
+            binding >= 0 ? realityName(binding) : "none", {}};
   }
 
   int current(const RemapAction &action) const {
-    if (sdlNamedBindings(console.id)) {
+    if (sdlNamedBindings(console)) {
       const auto field = realityField(action);
       auto it = editor.pending.find(field.name());
       return realityBinding(it == editor.pending.end() ? editor.current(field) : it->second);
     }
     if (xboxMap)
-      return (*xboxMap)[action.key].value_or(action.defaultButton);
-    if (console.id == "saturn") {
+      return (*xboxMap)[action.key].value_or(defaultBinding(action));
+    if (console.settings.bindings == BindingStorage::Titan) {
       const auto *inputs = editor.table.at_path(titanTable + "." + action.key).as_array();
       if (inputs)
         for (const auto &entry : *inputs)
@@ -733,17 +555,17 @@ struct ButtonMapping {
     if (previous == button)
       return;
     const RemapAction *swap = nullptr;
-    for (const auto &other : remapActions(console.id)) {
+    for (const auto &other : console.settings.actions) {
       if (&other == &action || current(other) != button)
         continue;
-      // Back is a game button on the PlayStation (Select); elsewhere it is a hotkey.
-      if (swap || previous < 0 || (previous >= buttonCount && !sdlNamedBindings(console.id)) ||
-          (previous == SDL_CONTROLLER_BUTTON_BACK && console.id != "ps1") ||
+      // Back is a game button on some consoles (PlayStation Select); elsewhere it is a hotkey.
+      if (swap || previous < 0 || (previous >= buttonCount && !sdlNamedBindings(console)) ||
+          (previous == SDL_CONTROLLER_BUTTON_BACK && !console.settings.backIsGameButton) ||
           previous == SDL_CONTROLLER_BUTTON_GUIDE)
         throw std::runtime_error("That button is already in use. Choose an unused button.");
       swap = &other;
     }
-    if (sdlNamedBindings(console.id)) {
+    if (sdlNamedBindings(console)) {
       Editor updated(editor);
       auto assign = [&](const RemapAction &item, int binding) {
         updated.value = realityName(binding);
@@ -767,7 +589,7 @@ struct ButtonMapping {
       literal << toml::toml_formatter(xboxDevices);
       editor.value = literal.str();
       writeConfig(editor.change(field));
-    } else if (console.id == "saturn") {
+    } else if (console.settings.bindings == BindingStorage::Titan) {
       Editor updated(editor);
       updated.table = toml::parse(updated.draft); // Restore source ranges after copying the tree.
       auto replace = [&](const RemapAction &item, int from, int to) {
@@ -924,8 +746,8 @@ static void buttonRemapping(const Console &console, Editor &editor) {
   }
 
   if (capture.pad) {
-    if (console.id == "saturn" || console.id == "xbox" || console.id == "n64" || console.id == "ps1") {
-      const int ports = console.id == "saturn" || console.id == "ps1" ? 2 : 4;
+    const int ports = console.settings.bindingPorts;
+    if (ports > 1) {
       for (int port = 0; port < ports; ++port) {
         if (port != 0)
           ImGui::SameLine();
@@ -936,11 +758,12 @@ static void buttonRemapping(const Console &console, Editor &editor) {
         }
       }
     }
-    const auto &actions = remapActions(console.id);
+    const auto &actions = console.settings.actions;
     ImGui::SetNextItemWidth(desk::px(280));
-    if (ImGui::BeginCombo("Game button", actions[capture.action].label)) {
+    capture.action = std::min(capture.action, int(actions.size()) - 1);
+    if (ImGui::BeginCombo("Game button", actions[capture.action].label.c_str())) {
       for (int i = 0; i < int(actions.size()); ++i)
-        if (ImGui::Selectable(actions[i].label, capture.action == i)) {
+        if (ImGui::Selectable(actions[i].label.c_str(), capture.action == i)) {
           capture.action = i;
           capture.armed = false;
           capture.captured = capture.pressed = -1;
@@ -955,12 +778,8 @@ static void buttonRemapping(const Console &console, Editor &editor) {
       const int current = mapping.current(action);
       ImGui::Text("Current binding: %s", current >= 0 && current < buttonCount + 2
                   ? bindingLabel(current) : "No standard button");
-      if (console.id == "n64")
-        ImGui::TextDisabled("The right stick always works as the C buttons. Back is Reality's hotkey button.");
-      if (console.id == "ps1")
-        ImGui::TextDisabled("The sticks are the DualShock's sticks. The Guide button opens Scarab's game menu.");
-      if (console.id == "dreamcast")
-        ImGui::TextDisabled("Per-game Holly mappings take precedence.");
+      if (!console.settings.bindingNote.empty())
+        ImGui::TextDisabled("%s", console.settings.bindingNote.c_str());
       constexpr int waitingForNeutral = -2;
       if (ImGui::Button("Capture button")) {
         capture.armed = true;
@@ -976,7 +795,7 @@ static void buttonRemapping(const Console &console, Editor &editor) {
                        ? SDL_CONTROLLER_AXIS_TRIGGERLEFT : SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16000;
           return SDL_GameControllerGetButton(capture.pad.get(), SDL_GameControllerButton(binding)) != 0;
         };
-        const int bindings = sdlNamedBindings(console.id) ? buttonCount + 2 : buttonCount;
+        const int bindings = sdlNamedBindings(console) ? buttonCount + 2 : buttonCount;
         int down = -1;
         for (int i = 0; i < bindings; ++i)
           if (pressed(i)) {
@@ -987,14 +806,14 @@ static void buttonRemapping(const Console &console, Editor &editor) {
           if (down < 0)
             capture.pressed = -1;
         } else if (capture.pressed < 0 && down >= 0) {
-          if ((down != SDL_CONTROLLER_BUTTON_BACK || console.id == "ps1") &&
+          if ((down != SDL_CONTROLLER_BUTTON_BACK || console.settings.backIsGameButton) &&
               down != SDL_CONTROLLER_BUTTON_GUIDE)
             capture.pressed = down;
         } else if (capture.pressed >= 0 && !pressed(capture.pressed)) {
           capture.captured = capture.pressed;
           capture.armed = false;
         }
-        ImGui::TextUnformatted(sdlNamedBindings(console.id) ? "Press and release a controller button or trigger."
+        ImGui::TextUnformatted(sdlNamedBindings(console) ? "Press and release a controller button or trigger."
                                                             : "Press and release a controller button.");
       }
       if (capture.captured >= 0) {
@@ -1022,7 +841,7 @@ static void buttonRemapping(const Console &console, Editor &editor) {
 }
 
 static void commonSettings(const Console &c, Editor &editor) {
-  const auto &profile = commonProfile(c.id);
+  const auto &profile = c.settings;
   auto value = [&](const Field &field) {
     auto it = editor.pending.find(field.name());
     return it == editor.pending.end() ? editor.current(field) : it->second;
@@ -1039,14 +858,14 @@ static void commonSettings(const Console &c, Editor &editor) {
   ImGui::PushID("Common settings");
   ImGui::BeginDisabled(editor.dirty && editor.pending.empty());
   ImGui::SeparatorText("Video");
-  auto checkbox = [&](const Field &field, const char *label) {
-    const auto current = value(field);
-    bool enabled = current == "true" || current == "yes" || current == "on" || current == "1";
+  auto checkbox = [&](const SettingField &setting, const char *label) {
+    const auto field = fieldOf(setting);
+    bool enabled = isOn(value(field));
     if (ImGui::Checkbox(label, &enabled))
       edit(field, editor.boolText(enabled));
   };
-  auto combo = [&](const CommonChoice &choice) {
-    const auto &field = choice.field;
+  auto combo = [&](const SettingField &choice) {
+    const auto field = fieldOf(choice);
     const auto current = value(field);
     const auto selected = std::find(field.choices.begin(), field.choices.end(), current);
     const auto label = selected == field.choices.end() ? "Custom (" + current + ")"
@@ -1063,14 +882,20 @@ static void commonSettings(const Console &c, Editor &editor) {
       ImGui::EndCombo();
     }
   };
+  // Switches first, then lists, in the order the console description gives.
+  auto controls = [&](const std::vector<SettingField> &settings) {
+    for (const auto &setting : settings)
+      if (setting.choices.empty())
+        checkbox(setting, setting.title.c_str());
+    for (const auto &setting : settings)
+      if (!setting.choices.empty())
+        combo(setting);
+  };
   checkbox(profile.fullscreen, "Start in fullscreen");
-  for (const auto &field : profile.video)
-    checkbox(field, field.title.c_str());
-  for (const auto &choice : profile.videoChoices)
-    combo(choice);
+  controls(profile.video);
 
   ImGui::SeparatorText("Audio");
-  const auto volumeText = value(profile.volume);
+  const auto volumeText = value(fieldOf(profile.volume));
   double volume = 0;
   std::istringstream volumeInput(volumeText);
   volumeInput.imbue(std::locale::classic());
@@ -1078,26 +903,25 @@ static void commonSettings(const Console &c, Editor &editor) {
     volume = 0;
   int percent = int(std::lround(std::clamp(volume * 100 / profile.volumeScale, 0.0, 100.0)));
   ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x * .58f, desk::px(330)));
-  if (ImGui::SliderInt(c.id == "xbox" ? "Volume limit" : "Volume", &percent, 0, 100, "%d%%")) {
+  if (ImGui::SliderInt(profile.volumeLabel.c_str(), &percent, 0, 100, "%d%%")) {
     if (profile.volumeScale == 100)
-      edit(profile.volume, std::to_string(percent));
+      edit(fieldOf(profile.volume), std::to_string(percent));
     else {
       std::ostringstream out;
       out.imbue(std::locale::classic());
       out << std::fixed << std::setprecision(2) << percent / 100.0;
-      edit(profile.volume, out.str());
+      edit(fieldOf(profile.volume), out.str());
     }
   }
 
-  for (const auto &field : profile.audio)
-    checkbox(field, field.title.c_str());
-  for (const auto &choice : profile.audioChoices)
-    combo(choice);
+  controls(profile.audio);
 
-  ImGui::SeparatorText(c.id == "xbox" ? "Controller models" : "Controller ports");
+  if (!profile.ports.empty() || profile.bindings != BindingStorage::None)
+    ImGui::SeparatorText(profile.portsHeading.c_str());
   for (const auto &port : profile.ports)
     combo(port);
-  buttonRemapping(c, editor);
+  if (profile.bindings != BindingStorage::None)
+    buttonRemapping(c, editor);
 
   ImGui::BeginDisabled(editor.pending.empty());
   if (ImGui::Button("Save changes"))
@@ -1116,18 +940,22 @@ static void commonSettings(const Console &c, Editor &editor) {
   ImGui::PopID();
 }
 
-static void xboxAbout(const Console& console, const Editor& editor) {
-  static std::string version, system, session;
-  static int frame = -2;
-  if (frame != ImGui::GetFrameCount()-1) {
+// The About page: installed version, the last run's commit and the lines of
+// the emulator's log the console description names.
+static void aboutPage(const Console& console, const Editor& editor) {
+  static std::map<std::string, std::string> versions, systems, sessions;
+  static std::map<std::string, int> frames;
+  auto &version = versions[console.id], &system = systems[console.id], &session = sessions[console.id];
+  auto frame = frames.try_emplace(console.id, -2).first;
+  const auto logs = paths::consoleRoot(console.id) / "logs";
+  if (frame->second != ImGui::GetFrameCount()-1) {
     auto state = loadState(console);
     version = state.current ? state.current->tag : "Not installed";
     system.clear(); session.clear();
-    auto logs = paths::consoleRoot(console.id) / "logs";
-    std::ifstream in(logs / "coppermine.log");
+    std::ifstream in(logs / paths::fromUtf8(console.settings.aboutLog));
     std::string line;
     for(int n=0;n<35 && std::getline(in,line);++n)
-      for(auto prefix:{"CPU:","OS_Version:","GL_RENDERER:","GL_VERSION:"})
+      for(const auto& prefix:console.settings.aboutLines)
         if(line.rfind(prefix,0)==0) system+=line+"\n";
     std::string contents;
     if(paths::readFile(logs/"last-session.json", contents)){
@@ -1136,20 +964,20 @@ static void xboxAbout(const Console& console, const Editor& editor) {
         session=j["commit"].get<std::string>();
     }
   }
-  frame = ImGui::GetFrameCount();
+  frame->second = ImGui::GetFrameCount();
   ImGui::SeparatorText("Build information");
-  ImGui::Text("Coppermine %s",version.c_str());
+  ImGui::Text("%s %s",console.emulator.c_str(),version.c_str());
   if(!session.empty()) ImGui::TextWrapped("Last run commit: %s",session.c_str());
   ImGui::SeparatorText("System information");
   ImGui::TextWrapped("%s",system.empty()?"System information appears after the first run.":system.c_str());
   ImGui::SeparatorText("Configuration");
   ImGui::TextWrapped("%s",paths::toUtf8(editor.file).c_str());
-  if(ImGui::Button("Open logs")) paths::openFolder(paths::consoleRoot(console.id)/"logs");
+  if(ImGui::Button("Open logs")) paths::openFolder(logs);
   ImGui::SameLine();
-  if(ImGui::Button("Project on GitHub")) SDL_OpenURL("https://github.com/Rabiehw1/Original-Xbox");
+  if(ImGui::Button("Project on GitHub")) SDL_OpenURL(("https://github.com/" + console.repo).c_str());
 }
 
-static bool xboxRow(const Field& f,std::string& value) {
+static bool pageRow(const ConsoleSettings& settings, const Editor& editor, const Field& f, std::string& value) {
   const bool folder=f.key=="games_dir" || f.key=="screenshot_dir";
   const bool file=f.section=="sys.files" || f.key=="gamecontrollerdb_path";
   ImGui::PushID(f.name().c_str());
@@ -1165,16 +993,16 @@ static bool xboxRow(const Field& f,std::string& value) {
   bool changed=false;
   ImGui::SetNextItemWidth(-1);
   if(f.kind=="bool") {
-    bool enabled=value=="true";
+    bool enabled=isOn(value);
     changed=ImGui::Checkbox("##enabled",&enabled);
-    if(changed)value=enabled?"true":"false";
+    if(changed)value=editor.boolText(enabled);
   } else if(!f.choices.empty()) {
-    if(ImGui::BeginCombo("##choice",f.choiceLabel(value).c_str())){
+    if(ImGui::BeginCombo("##choice",choiceLabel(settings,f,value).c_str())){
       for(const auto& option:f.choices)
-        if(ImGui::Selectable(f.choiceLabel(option).c_str(),option==value)){value=option;changed=true;}
+        if(ImGui::Selectable(choiceLabel(settings,f,option).c_str(),option==value)){value=option;changed=true;}
       ImGui::EndCombo();
     }
-  } else if(f.key=="volume_limit") {
+  } else if(f.name()==settings.volume.section+"."+settings.volume.key && settings.volumeScale==1) {
     int percent=int(std::clamp(std::strtod(value.c_str(),nullptr),0.,1.)*100+.5);
     if(ImGui::SliderInt("##volume",&percent,0,100,"%d%%")){
       value=std::to_string(percent/100.);changed=true;
@@ -1197,9 +1025,16 @@ static bool xboxRow(const Field& f,std::string& value) {
   return changed;
 }
 
-static void xboxPages(const Console& console, Editor& e, App* app, size_t index) {
-  static const char* pages[]={"General","Input","Display","Audio","Network","Snapshots","System","About"};
-  static int page=0;
+// The full list as pages, by each catalogue entry's "page", with an About page
+// when the console description names a log.
+static void settingsPages(const Console& console, Editor& e, App* app, size_t index) {
+  const auto& settings = console.settings;
+  std::vector<std::string> pages = settings.pages;
+  if(!settings.aboutLog.empty()) pages.push_back("About");
+  static std::map<std::string,int> pageByConsole;
+  int& page=pageByConsole[console.id];
+  page=std::clamp(page,0,int(pages.size())-1);
+  const bool about=!settings.aboutLog.empty() && page==int(pages.size())-1;
   ImGui::BeginDisabled(e.pending.empty());
   if(ImGui::Button("Save changes")) e.save(console);
   ImGui::EndDisabled();
@@ -1213,23 +1048,23 @@ static void xboxPages(const Console& console, Editor& e, App* app, size_t index)
   ImGui::EndDisabled();
   if(!e.notice.empty()) ImGui::TextWrapped("%s",e.notice.c_str());
   float height=std::clamp(ImGui::GetContentRegionAvail().y-desk::px(90),desk::px(220),desk::px(620));
-  ImGui::BeginChild("Xbox categories",ImVec2(desk::px(116),height),ImGuiChildFlags_Borders);
-  for(int i=0;i<8;++i)
-    if(ImGui::Selectable(pages[i],page==i,0,ImVec2(0,desk::px(26))))page=i;
+  ImGui::BeginChild("Settings pages",ImVec2(desk::px(116),height),ImGuiChildFlags_Borders);
+  for(int i=0;i<int(pages.size());++i)
+    if(ImGui::Selectable(pages[i].c_str(),page==i,0,ImVec2(0,desk::px(26))))page=i;
   ImGui::EndChild();ImGui::SameLine();
-  ImGui::PushID(pages[page]);
-  ImGui::BeginChild("Xbox controls",ImVec2(0,height),ImGuiChildFlags_Borders);
-  if(page==7)xboxAbout(console,e);
+  const auto& name=pages[page];
+  ImGui::PushID(name.c_str());
+  ImGui::BeginChild("Settings page",ImVec2(0,height),ImGuiChildFlags_Borders);
+  if(about)aboutPage(console,e);
   else {
     e.filter.Draw("Filter this page");
     auto visible = [&](const Field& f) {
-      return f.page == pages[page] && e.filter.PassFilter((f.title + " " + f.name() + " " + f.group).c_str());
+      return f.page == name && e.filter.PassFilter((f.title + " " + f.name() + " " + f.group).c_str());
     };
     std::vector<std::string> groups;
-    if(page==0)groups={"Updates","Log upload","Performance","Miscellaneous","Startup","Advanced"};
-    if(page==3)groups={"Volume","Quality"};
+    if(auto order=settings.groupOrder.find(name);order!=settings.groupOrder.end())groups=order->second;
     for(const auto& f:e.fields)
-      if(f.page==pages[page] && std::find(groups.begin(),groups.end(),f.group)==groups.end())groups.push_back(f.group);
+      if(f.page==name && std::find(groups.begin(),groups.end(),f.group)==groups.end())groups.push_back(f.group);
     for(const auto& group:groups) {
       if (std::none_of(e.fields.begin(),e.fields.end(),[&](const Field& f){return visible(f) && f.group==group;})) continue;
       ImGui::SeparatorText(group.c_str());
@@ -1241,7 +1076,7 @@ static void xboxPages(const Console& console, Editor& e, App* app, size_t index)
           auto it=e.pending.find(f.name());
           auto current=e.current(f);
           auto value=it==e.pending.end()?current:it->second;
-          if(xboxRow(f,value)){
+          if(pageRow(settings,e,f,value)){
             if(value==current)e.pending.erase(f.name());else e.pending[f.name()]=value;
             e.dirty=!e.pending.empty();e.notice.clear();
           }
@@ -1249,9 +1084,12 @@ static void xboxPages(const Console& console, Editor& e, App* app, size_t index)
         ImGui::EndTable();
       }
     }
-    if(app && (page==1 || page==5)) {
+    const auto action=settings.pageActions.find(name);
+    if(app && action!=settings.pageActions.end()) {
+      std::string label=action->second;
+      if(const auto at=label.find("{emulator}");at!=std::string::npos)label.replace(at,10,console.emulator);
       ImGui::BeginDisabled(e.dirty || !desk::canPlay(*app,app->consoles()[index]));
-      if(ImGui::Button(page==1?"Launch Coppermine for controller mapping":"Launch Coppermine for live snapshots"))app->play(index,nullptr,true);
+      if(ImGui::Button(label.c_str()))app->play(index,nullptr,true);
       ImGui::EndDisabled();
     }
   }
@@ -1261,18 +1099,9 @@ static void xboxPages(const Console& console, Editor& e, App* app, size_t index)
 } // namespace
 
 bool emulatorStartsFullscreen(const Console &c) {
-  if (c.id == "gamecube" || c.id == "wii") {
-    std::string contents;
-    if (!paths::readFile(paths::consoleRoot(c.id) / "data" / "Config" / "Gekko.ini", contents))
-      return true; // Both console definitions initialize Fullscreen = True.
-    const auto entries = iniEntries(contents);
-    auto it = entries.find(settings_config::iniKey("Display", "Fullscreen", false));
-    if (it == entries.end()) return false;
-    auto value = it->second.value;
-    std::transform(value.begin(), value.end(), value.begin(),
-                   [](unsigned char ch) { return char(std::tolower(ch)); });
-    return value == "true" || value == "1";
-  }
+  // New profiles start games in fullscreen (README, "Using it").
+  if (!c.settings.present)
+    return true;
   // Read the saved setting, without loading the UI catalog or applying draft edits.
   Editor profile;
   profile.configure(c);
@@ -1282,15 +1111,14 @@ bool emulatorStartsFullscreen(const Console &c) {
       profile.table = toml::parse(profile.draft);
     else
       profile.ini = iniEntries(profile.draft, profile.mupen);
-    const auto value = profile.current(commonProfile(c.id).fullscreen);
-    return value == "true" || value == "yes" || value == "on" || value == "1";
+    return isOn(profile.current(fieldOf(c.settings.fullscreen)));
   } catch (const std::exception &) {
     return false;
   }
 }
 
 void emulatorSettings(const Console &c, App* app, size_t index) {
-  if (c.id != "xbox" && c.id != "dreamcast" && c.id != "saturn" && c.id != "n64" && c.id != "ps1")
+  if (!c.settings.present)
     return;
   if (!ImGui::CollapsingHeader("Emulator configuration",
                                ImGuiTreeNodeFlags_DefaultOpen))
@@ -1308,8 +1136,8 @@ void emulatorSettings(const Console &c, App* app, size_t index) {
     if (!ImGui::CollapsingHeader("Advanced configuration"))
       return;
   }
-  if (e.loaded && e.xbox && !e.raw) {
-    xboxPages(c,e,app,index);
+  if (e.loaded && e.paged && !e.raw) {
+    settingsPages(c,e,app,index);
     return;
   }
   if (e.loaded) {
@@ -1317,9 +1145,9 @@ void emulatorSettings(const Console &c, App* app, size_t index) {
       e.filter.Draw("Filter settings");
       const auto &f = e.fields[e.selected];
       ImGui::BeginDisabled(e.dirty);
-      if (ImGui::BeginCombo("Setting", f.label().c_str())) {
+      if (ImGui::BeginCombo("Setting", fieldLabel(c.settings, f).c_str())) {
         for (int i = 0; i < int(e.fields.size()); ++i) {
-          auto label = e.fields[i].label();
+          auto label = fieldLabel(c.settings, e.fields[i]);
           if (e.filter.PassFilter(label.c_str()) &&
               ImGui::Selectable(label.c_str(), i == e.selected))
             e.select(i);
@@ -1328,16 +1156,15 @@ void emulatorSettings(const Console &c, App* app, size_t index) {
       }
       ImGui::EndDisabled();
       if (f.kind == "bool") {
-        bool enabled = e.value == "true" || e.value == "yes" ||
-                       e.value == "1" || e.value == "on";
+        bool enabled = isOn(e.value);
         if (ImGui::Checkbox("Enabled", &enabled)) {
           e.value = e.boolText(enabled);
           e.dirty = true;
         }
       } else if (!f.choices.empty()) {
-        if (ImGui::BeginCombo("Value", f.choiceLabel(e.value).c_str())) {
+        if (ImGui::BeginCombo("Value", choiceLabel(c.settings, f, e.value).c_str())) {
           for (const auto &opt : f.choices)
-            if (ImGui::Selectable(f.choiceLabel(opt).c_str(), e.value == opt)) {
+            if (ImGui::Selectable(choiceLabel(c.settings, f, opt).c_str(), e.value == opt)) {
               e.value = opt;
               e.dirty = true;
             }

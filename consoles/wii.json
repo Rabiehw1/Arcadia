@@ -11,7 +11,12 @@
   "extensions": [".iso", ".wbfs", ".ciso", ".gcz", ".rvz", ".wia", ".wad"],
   "args": ["-u", "{data}"],
   "game_args": ["-b", "-e", "{game}"],
-  "initial_files": {
-    "Config/Gekko.ini": "[Display]\nFullscreen = True\n[Interface]\nConfirmStop = False\n"
+  "initial_files": {"Config/Gekko.ini": "[Display]\nFullscreen = True\n[Interface]\nConfirmStop = False\n"},
+  "settings": {
+    "file": "Config/Gekko.ini",
+    "format": "ini",
+    "booleans": ["True", "False"],
+    "fullscreen": {"section": "Display", "key": "Fullscreen", "kind": "bool", "default": "False"},
+    "volume": {"section": "DSP", "key": "Volume", "kind": "integer", "default": 100, "scale": 100}
   }
 }

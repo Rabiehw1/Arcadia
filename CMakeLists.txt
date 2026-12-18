@@ -63,6 +63,7 @@ add_executable(arcadia WIN32
     src/main.cpp
     src/app.cpp
     src/console.cpp
+    src/console-settings.cpp
     src/install.cpp
     src/archive.cpp
     src/download-limits.cpp
@@ -124,6 +125,9 @@ if(BUILD_TESTING)
     target_link_libraries(arcadia-config-tests PRIVATE nlohmann_json::nlohmann_json)
     add_test(NAME reality-video-config
         COMMAND arcadia-config-tests "${CMAKE_CURRENT_SOURCE_DIR}/assets/n64-settings.json")
+    add_executable(arcadia-console-settings-tests tests/console-settings.cpp src/console-settings.cpp)
+    target_link_libraries(arcadia-console-settings-tests PRIVATE nlohmann_json::nlohmann_json)
+    add_test(NAME console-settings COMMAND arcadia-console-settings-tests "${CMAKE_CURRENT_SOURCE_DIR}")
     add_executable(arcadia-download-tests tests/download-limits.cpp src/download-limits.cpp
         src/archive.cpp src/paths.cpp)
     target_link_libraries(arcadia-download-tests PRIVATE miniz)

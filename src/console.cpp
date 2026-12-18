@@ -52,6 +52,8 @@ std::vector<Console> loadConsoles(std::vector<std::string>& errors)
 			if (j.contains("initial_files"))
 				for (const auto& [name, body] : j.at("initial_files").items())
 					c.initialFiles[name] = body.get<std::string>();
+			if (j.contains("settings"))
+				c.settings = parseConsoleSettings(j.at("settings"));
 			if (c.id.empty() || c.id.find_first_of("/\\.:") != std::string::npos)
 				throw std::runtime_error("bad id");
 			if (c.exe.find_first_of("/\\") != std::string::npos)

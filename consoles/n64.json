@@ -8,21 +8,85 @@
   "repo": "Rabiehw1/Reality",
   "package": "windows-x86_64",
   "exe": "reality.exe",
-  "extensions": [
-    ".z64",
-    ".n64",
-    ".v64"
-  ],
-  "args": [
-    "-config_path",
-    "{data}",
-    "-logs_path",
-    "{logs}"
-  ],
-  "game_args": [
-    "{game}"
-  ],
-  "initial_files": {
-    "reality.cfg": "[Video-Reality]\nFullscreen = True\n"
+  "extensions": [".z64", ".n64", ".v64"],
+  "args": ["-config_path", "{data}", "-logs_path", "{logs}"],
+  "game_args": ["{game}"],
+  "initial_files": {"reality.cfg": "[Video-Reality]\nFullscreen = True\n"},
+  "settings": {
+    "file": "reality.cfg",
+    "format": "mupen-ini",
+    "catalog": "n64-settings.json",
+    "first": "Video-Reality.Upscale",
+    "in_arcadia": true,
+    "fullscreen": {"section": "Video-Reality", "key": "Fullscreen", "kind": "bool", "default": false},
+    "volume": {"section": "Audio-Reality", "key": "Volume", "kind": "integer", "default": 80, "scale": 100},
+    "video": [
+      {"section": "Video-Reality", "key": "VSync", "kind": "bool", "default": true, "title": "Vertical sync"},
+      {
+        "section": "Video-Reality",
+        "key": "VIFilters",
+        "kind": "bool",
+        "default": true,
+        "title": "Console video filters (anti-aliasing)"
+      },
+      {
+        "section": "Video-Reality",
+        "key": "CropOverscan",
+        "kind": "bool",
+        "default": false,
+        "title": "Crop the overscan border"
+      },
+      {
+        "section": "Video-Reality",
+        "key": "Upscale",
+        "kind": "enum",
+        "default": "1",
+        "choices": ["1", "2", "4", "8"],
+        "labels": ["Native (320x240)", "2x", "4x", "8x"],
+        "title": "Internal resolution"
+      }
+    ],
+    "audio": [{"section": "Audio-Reality", "key": "Mute", "kind": "bool", "default": false, "title": "Start muted"}],
+    "ports": {
+      "count": 4,
+      "section": "Input-Reality",
+      "key": "Port{n}",
+      "kind": "enum",
+      "default": "auto",
+      "choices": ["auto", "controller-pak", "rumble-pak", "no-pak", "disconnected"],
+      "labels": [
+        "Controller (pak chosen per game)",
+        "Controller with Controller Pak",
+        "Controller with Rumble Pak",
+        "Controller without a pak",
+        "Disconnected"
+      ]
+    },
+    "choice_labels": {
+      "Video-Reality.Upscale": {"1": "1x (native)", "2": "2x", "4": "4x", "8": "8x"}
+    },
+    "check_file_choices": ["Video-Reality.DownscaleSteps"],
+    "remap": {
+      "storage": "sdl-names",
+      "section": "Input-Reality-Port{n}",
+      "ports": 4,
+      "note": "The right stick always works as the C buttons. Back is Reality's hotkey button.",
+      "actions": [
+        {"label": "A", "key": "A", "default": "a"},
+        {"label": "B", "key": "B", "default": "x"},
+        {"label": "Z", "key": "Z", "default": "lefttrigger"},
+        {"label": "Start", "key": "Start", "default": "start"},
+        {"label": "L", "key": "L", "default": "leftshoulder"},
+        {"label": "R", "key": "R", "default": "rightshoulder"},
+        {"label": "D-pad Up", "key": "DUp", "default": "dpup"},
+        {"label": "D-pad Down", "key": "DDown", "default": "dpdown"},
+        {"label": "D-pad Left", "key": "DLeft", "default": "dpleft"},
+        {"label": "D-pad Right", "key": "DRight", "default": "dpright"},
+        {"label": "C-Up", "key": "CUp", "default": "y"},
+        {"label": "C-Down", "key": "CDown"},
+        {"label": "C-Left", "key": "CLeft"},
+        {"label": "C-Right", "key": "CRight"}
+      ]
+    }
   }
 }

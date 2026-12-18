@@ -13,5 +13,78 @@
   "game_args": ["-dvd_path", "{game}"],
   "initial_files": {
     "coppermine.toml": "[general]\nshow_welcome = false\n\n[general.updates]\ncheck = false\n\n[display.window]\nfullscreen_on_startup = true\n"
+  },
+  "settings": {
+    "file": "coppermine.toml",
+    "format": "toml",
+    "catalog": "xbox-settings.json",
+    "first": "sys.mem_limit",
+    "pages": {
+      "list": ["General", "Input", "Display", "Audio", "Network", "Snapshots", "System"],
+      "group_order": {
+        "General": ["Updates", "Log upload", "Performance", "Miscellaneous", "Startup", "Advanced"],
+        "Audio": ["Volume", "Quality"]
+      },
+      "actions": {
+        "Input": "Launch {emulator} for controller mapping",
+        "Snapshots": "Launch {emulator} for live snapshots"
+      },
+      "about": {"log": "coppermine.log", "lines": ["CPU:", "OS_Version:", "GL_RENDERER:", "GL_VERSION:"]}
+    },
+    "fullscreen": {"section": "display.window", "key": "fullscreen_on_startup", "kind": "bool", "default": false},
+    "volume": {
+      "section": "audio",
+      "key": "volume_limit",
+      "kind": "number",
+      "default": 1,
+      "scale": 1,
+      "label": "Volume limit"
+    },
+    "video": [{"section": "display.window", "key": "vsync", "kind": "bool", "default": true, "title": "Vertical sync"}],
+    "audio": [
+      {
+        "section": "audio",
+        "key": "use_dsp",
+        "kind": "bool",
+        "default": false,
+        "title": "Real-time DSP processing"
+      }
+    ],
+    "ports": {
+      "count": 4,
+      "heading": "Controller models",
+      "section": "input.bindings",
+      "key": "port{n}_driver",
+      "kind": "enum",
+      "default": "",
+      "choices": ["", "usb-xbox-gamepad", "usb-xbox-gamepad-s"],
+      "labels": ["Xbox Duke (default)", "Xbox Duke", "Xbox Controller S"]
+    },
+    "labels": {
+      "sys.mem_limit": "Xbox memory (MiB)",
+      "display.renderer": "Graphics renderer",
+      "display.quality.surface_scale": "Render resolution scale",
+      "display.window.vsync": "Vertical sync",
+      "audio.volume_limit": "Audio volume limit"
+    },
+    "remap": {
+      "storage": "coppermine",
+      "ports": 4,
+      "actions": [
+        {"label": "A", "key": "a", "default": "a"},
+        {"label": "B", "key": "b", "default": "b"},
+        {"label": "X", "key": "x", "default": "x"},
+        {"label": "Y", "key": "y", "default": "y"},
+        {"label": "Start", "key": "start", "default": "start"},
+        {"label": "Left stick click", "key": "lstick_btn", "default": "leftstick"},
+        {"label": "Right stick click", "key": "rstick_btn", "default": "rightstick"},
+        {"label": "White", "key": "lshoulder", "default": "leftshoulder"},
+        {"label": "Black", "key": "rshoulder", "default": "rightshoulder"},
+        {"label": "Up", "key": "dpad_up", "default": "dpup"},
+        {"label": "Down", "key": "dpad_down", "default": "dpdown"},
+        {"label": "Left", "key": "dpad_left", "default": "dpleft"},
+        {"label": "Right", "key": "dpad_right", "default": "dpright"}
+      ]
+    }
   }
 }

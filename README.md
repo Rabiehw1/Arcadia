@@ -64,7 +64,7 @@ On Windows, compatible versions of Coppermine, Holly, Reality, Scarab and Titan 
 
 The launcher's compatibility check uses `data/arcadia-startup-v1` in the selected install. Older packages use launcher playback automatically. See [Power On regression checks](tests/power-on.md) for the Windows test procedure.
 
-Under **Settings**, select a console and open its emulator configuration. Original Xbox settings are grouped into General, Input, Display, Audio, Network, Snapshots, System and About: filter a page, change settings across pages and select **Save changes** once. For Dreamcast, Saturn, Nintendo 64 and PlayStation, filter by name and select a setting to edit; the PlayStation list covers Scarab's own settings and every core option. For example, select **Xbox memory (MiB)** to switch between 64 and 128 MiB, or turn off **Fast disc loading** (Original Xbox → System) to have Coppermine read discs at a real DVD drive's speed. Arcadia reads and writes the profile used by **Play**. The configuration file editor also accepts advanced settings. If another program edits the file, reload before saving.
+Under **Settings**, select a console and open its emulator configuration. Original Xbox settings are grouped into General, Input, Display, Audio, Network, Snapshots, System and About: filter a page, change settings across pages and select **Save changes** once. For Dreamcast, Saturn, Nintendo 64 and PlayStation, filter by name and select a setting to edit; the PlayStation list covers Scarab's own settings and every core option. GameCube and Wii have **Start in fullscreen** and **Volume**; everything else is in Gekko's and Broadway's own settings. For example, select **Xbox memory (MiB)** to switch between 64 and 128 MiB, or turn off **Fast disc loading** (Original Xbox → System) to have Coppermine read discs at a real DVD drive's speed. Arcadia reads and writes the profile used by **Play**. The configuration file editor also accepts advanced settings. If another program edits the file, reload before saving.
 
 To add the shared game menu and settings to an emulator, see [Building the Arcadia game menu and emulator settings](docs/game-menu-and-settings.md).
 
@@ -128,6 +128,43 @@ A console is one JSON file in `consoles/`, shipped next to `arcadia.exe`:
 
 Arguments may use `{data}`, `{logs}`, `{game}` and `{install}`. The emulator
 starts with its install folder as the working directory.
+
+### Settings in a console description
+
+An optional `settings` block gives the console an **Emulator configuration** section in Arcadia's
+Settings. Arcadia needs no code changes for it unless the emulator stores controller bindings in a
+new way. The shipped `consoles/*.json` files are complete examples; `gamecube.json` is the smallest.
+
+```json
+"settings": {
+  "file": "Config/Gekko.ini",
+  "format": "ini",
+  "booleans": ["True", "False"],
+  "fullscreen": {"section": "Display", "key": "Fullscreen", "kind": "bool", "default": "False"},
+  "volume": {"section": "DSP", "key": "Volume", "kind": "integer", "default": 100, "scale": 100}
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `file` | The emulator's settings file, inside `{data}` |
+| `format` | `toml`, `ini`, or `mupen-ini` (Mupen64Plus conventions: `True`/`False`, quoted strings) |
+| `booleans` | For `ini`: the words the emulator writes for on and off. Default `yes`, `no` |
+| `catalog` | File in `assets\` listing every setting (see below); without it, the list shows what the file holds |
+| `first` | `section.key` selected first in the full list |
+| `in_arcadia` | `true` when Arcadia and the emulator's game menu cover every setting: hides **Open \<emulator\> settings** and **Start without a game** |
+| `fullscreen`, `volume` | Required. `volume.scale` is the stored value for 100% (`1` or `100`); `volume.label` renames the slider |
+| `video`, `audio` | Switches (`"kind": "bool"`) and lists (`choices` with matching `labels`) shown under Video and Audio |
+| `ports` | One template for every controller port: `count`, `section`, `key`, `title`, `choices`, `labels`, and `default` or per-port `defaults`. `{n}` becomes the port number, `{letter}` A, B... `heading` renames the section |
+| `labels` | Names for settings in the full list, by `section.key` |
+| `choice_labels` | Names for a setting's values, by `section.key`, then value |
+| `check_file_choices` | `mupen-ini` settings whose value is checked against its choices when the file is edited directly |
+| `pages` | Show the full list as pages: `list` (page names, from each catalogue entry's `page`), `group_order`, `actions` (a page's launch button; `{emulator}` is replaced), and `about` (`log` and the `lines` of it to show) |
+| `remap` | **Remap buttons**: `storage` (`sdl-names`, `coppermine`, `titan` or `holly`), `ports`, `actions` (`label`, `key`, and `default` as an SDL controller name such as `a` or `lefttrigger`), `note`, and for `sdl-names` the `section` (with `{n}`) and `back_is_game_button` |
+
+A setting is `{"section", "key", "kind", "default", "title"}`, with `choices` and `labels` for lists.
+The catalogue in `assets\` is a JSON array of settings that may also carry `page`, `group` and
+`hint`; emulators can print it themselves (for example `scarab --list-settings`).
 
 ## What an emulator must do
 

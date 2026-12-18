@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Reads every shipped console description's "settings" block and checks it
+// describes the files, fields and bindings each emulator really uses.
+#include "../src/console-settings.h"
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <nlohmann/json.hpp>
+#include <sstream>
+
+namespace fs = std::filesystem;
+using nlohmann::json;
+
+static int failures = 0;
+
+static void check(bool ok, const std::string &what) {
+  if (!ok) {
+    std::cerr << "FAIL: " << what << "\n";
+    ++failures;
+  }
+}
+
+static ConsoleSettings load(const fs::path &dir, const std::string &id) {
+  std::ifstream in(dir / (id + ".json"));
+  std::stringstream text;
+  text << in.rdbuf();
+  return parseConsoleSettings(json::parse(text.str()).at("settings"));
+}
+
+static bool throws(const std::string &block) {
+  try {
+    parseConsoleSettings(json::parse(block));
+  } catch (const std::exception &) {
+    return true;
+  }
+  return false;
+}
+
+int main(int argc, char **argv) {
+  const fs::path root = argc > 1 ? argv[1] : ".";
+  const auto consoles = root / "consoles";
+  const auto assets = root / "assets";
+
+  for (const auto &id : {"xbox", "dreamcast", "saturn", "n64", "ps1", "gamecube", "wii"}) {
+    try {
+      const auto s = load(consoles, id);
+      check(s.present && !s.file.empty(), std::string(id) + ": settings file");
+      if (!s.catalog.empty())
+        check(fs::is_regular_file(assets / s.catalog), std::string(id) + ": catalogue " + s.catalog + " exists");
+      for (const auto *group : {&s.video, &s.audio, &s.ports})
+        for (const auto &f : *group)
+          check(f.choices.size() == f.labels.size(), std::string(id) + ": " + f.key + " labels");
+      if (s.bindings == BindingStorage::SdlNames)
+        check(s.bindingSection.find("{n}") != std::string::npos, std::string(id) + ": binding section per port");
+    } catch (const std::exception &e) {
+      check(false, std::string(id) + ": " + e.what());
+    }
+  }
+
+  const auto xbox = load(consoles, "xbox");
+  check(xbox.format == SettingsFormat::Toml && xbox.file == "coppermine.toml", "xbox file");
+  check(xbox.pages.size() == 7 && xbox.aboutLog == "coppermine.log", "xbox pages");
+  check(xbox.ports.size() == 4 && xbox.ports[3].key == "port4_driver" && xbox.ports[0].title == "Port 1", "xbox ports");
+  check(xbox.bindings == BindingStorage::Coppermine && xbox.actions.size() == 13, "xbox remap");
+  check(xbox.actions[7].label == "White" && xbox.actions[7].defaultControl == "leftshoulder", "xbox White");
+
+  const auto dreamcast = load(consoles, "dreamcast");
+  check(dreamcast.format == SettingsFormat::Ini && dreamcast.trueText == "yes", "dreamcast switches");
+  check(dreamcast.ports.size() == 4 && dreamcast.ports[1].title == "Port B" && dreamcast.ports[1].key == "device2",
+        "dreamcast ports");
+  check(dreamcast.ports[0].initial == "0" && dreamcast.ports[3].initial == "10", "dreamcast port defaults");
+  check(dreamcast.choiceLabels.at("config.pvr.rend").at("4") == "Vulkan", "dreamcast renderer names");
+  check(dreamcast.bindings == BindingStorage::Holly && dreamcast.bindingPorts == 1, "dreamcast remap");
+
+  const auto saturn = load(consoles, "saturn");
+  check(saturn.catalog.empty() && saturn.volumeScale == 1 && saturn.volume.initial == "0.8", "saturn volume");
+  check(saturn.ports[0].section == "Input.Port1" && saturn.ports[0].initial == "ControlPad" &&
+            saturn.ports[1].initial == "None", "saturn ports");
+  check(saturn.bindings == BindingStorage::Titan && saturn.bindingPorts == 2, "saturn remap");
+
+  const auto n64 = load(consoles, "n64");
+  check(n64.format == SettingsFormat::MupenIni && n64.trueText == "true" && n64.inArcadia, "n64 file");
+  check(n64.video.back().key == "Upscale" && n64.video.back().labels[0] == "Native (320x240)", "n64 upscale");
+  check(n64.checkRawChoices.size() == 1, "n64 file checks");
+  check(n64.actions[1].defaultControl == "x" && !n64.backIsGameButton, "n64 B button and Back");
+
+  const auto ps1 = load(consoles, "ps1");
+  check(ps1.backIsGameButton && ps1.bindingPorts == 2 && ps1.actions.size() == 16, "ps1 remap");
+  check(ps1.actions[10].label == "Select" && ps1.actions[10].defaultControl == "back", "ps1 Select");
+
+  for (const auto &id : {"gamecube", "wii"}) {
+    const auto gekko = load(consoles, id);
+    check(gekko.file == "Config/Gekko.ini" && gekko.trueText == "True", std::string(id) + " file");
+    check(gekko.fullscreen.section == "Display" && gekko.volume.section == "DSP", std::string(id) + " fields");
+    check(gekko.bindings == BindingStorage::None && !gekko.inArcadia, std::string(id) + " remap");
+  }
+
+  check(portText("Input-Reality-Port{n}", 3) == "Input-Reality-Port3", "port number");
+  check(portText("Port {letter}", 2) == "Port B", "port letter");
+
+  const std::string minimal = R"("fullscreen": {"section": "a", "key": "b"}, "volume": {"section": "c", "key": "d"})";
+  check(!throws(R"({"file": "x.ini", "format": "ini", )" + minimal + "}"), "minimal block");
+  check(throws(R"({"file": "../x.ini", "format": "ini", )" + minimal + "}"), "file outside data folder");
+  check(throws(R"({"file": "x.ini", "format": "yaml", )" + minimal + "}"), "unknown format");
+  check(throws(R"({"file": "x.toml", "format": "toml", "booleans": ["on", "off"], )" + minimal + "}"),
+        "booleans outside ini");
+  check(throws(R"({"file": "x.ini", "format": "ini", "remap": {"storage": "sdl-names", "actions": [{"label": "A", "key": "A"}]}, )" +
+               minimal + "}"), "sdl-names without a section");
+
+  if (failures)
+    return 1;
+  std::cout << "console settings: all checks passed\n";
+  return 0;
+}

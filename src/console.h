@@ -2,6 +2,7 @@
 // A console Arcadia can run, read from consoles/<id>.json next to arcadia.exe.
 // The format is described in README.md, "Console descriptions".
 #pragma once
+#include "console-settings.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -29,6 +30,9 @@ struct Console
 	// Releases carry manifest.json.sig, checked against Arcadia's trusted keys
 	// (release-signature.h). Set for Arcadia's own updates.
 	bool signedReleases = false;
+	// Optional "settings" block; settings.present is false without one, and the
+	// console then has no emulator configuration in Arcadia.
+	ConsoleSettings settings;
 };
 
 // Loads every consoles/*.json; problems go to errors (one line each).
