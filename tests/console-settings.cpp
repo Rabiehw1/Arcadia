@@ -93,10 +93,14 @@ int main(int argc, char **argv) {
     check(gekko.file == "Config/Gekko.ini" && gekko.trueText == "True", std::string(id) + " file");
     check(gekko.fullscreen.section == "Display" && gekko.volume.section == "DSP", std::string(id) + " fields");
     check(gekko.bindings == BindingStorage::None && !gekko.inArcadia, std::string(id) + " remap");
+    check(gekko.ports.size() == 4 && gekko.ports[0].key == "SIDevice0" && gekko.ports[3].key == "SIDevice3" &&
+              gekko.ports[0].initial == "6" && gekko.ports[1].initial == "0" && gekko.ports[2].title == "Port 3",
+          std::string(id) + " GameCube ports");
   }
 
   check(portText("Input-Reality-Port{n}", 3) == "Input-Reality-Port3", "port number");
   check(portText("Port {letter}", 2) == "Port B", "port letter");
+  check(portText("SIDevice{index}", 1) == "SIDevice0", "port index");
 
   const std::string minimal = R"("fullscreen": {"section": "a", "key": "b"}, "volume": {"section": "c", "key": "d"})";
   check(!throws(R"({"file": "x.ini", "format": "ini", )" + minimal + "}"), "minimal block");

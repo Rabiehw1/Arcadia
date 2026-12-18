@@ -16,7 +16,29 @@
     "file": "Config/Gekko.ini",
     "format": "ini",
     "booleans": ["True", "False"],
+    "catalog": "wii-settings.json",
+    "first": "Core.GFXBackend",
     "fullscreen": {"section": "Display", "key": "Fullscreen", "kind": "bool", "default": "False"},
-    "volume": {"section": "DSP", "key": "Volume", "kind": "integer", "default": 100, "scale": 100}
+    "volume": {"section": "DSP", "key": "Volume", "kind": "integer", "default": 100, "scale": 100},
+    "audio": [{"section": "DSP", "key": "Muted", "kind": "bool", "default": "False", "title": "Mute"}],
+    "ports": {
+      "count": 4,
+      "heading": "GameCube controller ports",
+      "section": "Core",
+      "key": "SIDevice{index}",
+      "kind": "enum",
+      "title": "Port {n}",
+      "defaults": ["6", "0", "0", "0"],
+      "choices": ["0", "6", "12", "8", "9", "10", "7"],
+      "labels": [
+        "Disconnected",
+        "Standard Controller",
+        "GameCube Adapter for Wii U",
+        "Steering Wheel",
+        "Dance Mat",
+        "DK Bongos",
+        "Keyboard"
+      ]
+    }
   }
 }

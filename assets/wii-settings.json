@@ -1,0 +1,16 @@
+[
+  {"section": "Display", "key": "Fullscreen", "kind": "bool", "default": false, "choices": [], "title": "Start in full screen", "page": "Video", "group": "", "hint": "Open games in full screen. Alt + Enter switches while playing."},
+  {"section": "Core", "key": "GFXBackend", "kind": "enum", "default": "D3D", "choices": ["D3D", "D3D12", "Vulkan", "OGL"], "title": "Graphics renderer", "page": "Video", "group": "", "hint": "Try another renderer if a game shows graphics problems."},
+  {"section": "DSP", "key": "Volume", "kind": "integer", "default": 100, "choices": [], "title": "Volume", "page": "Audio", "group": "", "hint": ""},
+  {"section": "DSP", "key": "Muted", "kind": "bool", "default": false, "choices": [], "title": "Mute", "page": "Audio", "group": "", "hint": ""},
+  {"section": "Core", "key": "DSPHLE", "kind": "bool", "default": true, "choices": [], "title": "Fast sound processing", "page": "Audio", "group": "", "hint": "Turn off if a game's sound is wrong. Slower when off."},
+  {"section": "Core", "key": "SIDevice0", "kind": "enum", "default": "6", "choices": ["0", "6", "12", "8", "9", "10", "7"], "title": "GameCube port 1", "page": "Controllers", "group": "", "hint": "Buttons are set under Configure buttons."},
+  {"section": "Core", "key": "SIDevice1", "kind": "enum", "default": "0", "choices": ["0", "6", "12", "8", "9", "10", "7"], "title": "GameCube port 2", "page": "Controllers", "group": "", "hint": ""},
+  {"section": "Core", "key": "SIDevice2", "kind": "enum", "default": "0", "choices": ["0", "6", "12", "8", "9", "10", "7"], "title": "GameCube port 3", "page": "Controllers", "group": "", "hint": ""},
+  {"section": "Core", "key": "SIDevice3", "kind": "enum", "default": "0", "choices": ["0", "6", "12", "8", "9", "10", "7"], "title": "GameCube port 4", "page": "Controllers", "group": "", "hint": ""},
+  {"section": "Core", "key": "FastDiscSpeed", "kind": "bool", "default": false, "choices": [], "title": "Fast disc loading", "page": "System", "group": "", "hint": "Read discs faster than a real drive. A few games need it off."},
+  {"section": "Core", "key": "CPUThread", "kind": "bool", "default": false, "choices": [], "title": "Dual core", "page": "System", "group": "", "hint": "Faster on most computers. Turn off if a game freezes or crashes."},
+  {"section": "Core", "key": "EnableCheats", "kind": "bool", "default": false, "choices": [], "title": "Cheats", "page": "System", "group": "", "hint": "Apply the cheat codes set for each game."},
+  {"section": "Interface", "key": "OnScreenDisplayMessages", "kind": "bool", "default": true, "choices": [], "title": "On-screen messages", "page": "Interface", "group": "", "hint": "Notes such as \"State saved\" in the corner."},
+  {"section": "Interface", "key": "ConfirmStop", "kind": "bool", "default": true, "choices": [], "title": "Confirm before stopping", "page": "Interface", "group": "", "hint": ""}
+]

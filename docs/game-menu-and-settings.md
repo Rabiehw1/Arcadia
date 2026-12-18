@@ -13,7 +13,7 @@ Status (December 2026):
 | Titan | `saturn` | Yes | Titan's settings window | Common settings only, no catalogue |
 | Reality | `n64` | Yes | Every setting, built in | Catalogue, as a list |
 | Scarab | `ps1` | Yes | Every setting, built in | Catalogue from `--list-settings` |
-| Gekko / Broadway | `gamecube` / `wii` | No | No | Full screen and volume only |
+| Gekko / Broadway | `gamecube` / `wii` | Yes | Curated pages, then **More settings** | Catalogue from `--list-settings` (`Config/Gekko.ini` only) |
 
 Reality and Scarab are the model for new work. Each has every setting in its game menu and a
 generated catalogue for Arcadia, and has no separate settings window.
@@ -267,6 +267,10 @@ Leave these as they are, or align them on purpose:
   title opens game options; the footer reads "Close game" when a game was opened from Holly's own
   library.
 - **Titan:** Material Symbols icons instead of Font Awesome.
+- **Gekko and Broadway:** Settings shows curated pages (Video, Audio, Controllers, System,
+  Interface) rather than every setting, with **Configure buttons** and **More settings** opening
+  Dolphin's own windows. Manage saves deletes save states only; memory card and Wii system saves
+  are left to Tools with the game closed.
 - **Coppermine:** the Settings tile opens a short list (volume, full screen, display mode, aspect
   ratio, snapshots, **All settings...** and **Exit Coppermine**). **All settings...** opens the full
   main menu instead of pages inside the game menu.

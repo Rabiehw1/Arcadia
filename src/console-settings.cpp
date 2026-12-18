@@ -134,6 +134,7 @@ std::string portText(const std::string &tmpl, int port) {
       out.replace(at, token.size(), value);
   };
   replace("{n}", std::to_string(port));
+  replace("{index}", std::to_string(port - 1));
   replace("{letter}", std::string(1, char('A' + port - 1)));
   return out;
 }

@@ -84,5 +84,5 @@ struct ConsoleSettings
 // Reads a "settings" block; throws std::exception with a short reason.
 ConsoleSettings parseConsoleSettings(const nlohmann::json &block);
 
-// {n} -> port number, {letter} -> A, B... in a port template.
+// {n} -> port number, {index} -> port number - 1, {letter} -> A, B... in a port template.
 std::string portText(const std::string &tmpl, int port);

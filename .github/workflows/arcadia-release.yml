@@ -101,6 +101,8 @@ jobs:
         test -s artifact/assets/dreamcast-settings.json
         test -s artifact/assets/n64-settings.json
         test -s artifact/assets/ps1-settings.json
+        test -s artifact/assets/gamecube-settings.json
+        test -s artifact/assets/wii-settings.json
         test -s artifact/assets/thumbnail-placeholder.png
         test -s artifact/assets/detail-placeholder.png
         grep -a -q "Arcadia/${{ needs.tag.outputs.version }}" artifact/arcadia.exe
