@@ -1,0 +1,273 @@
+# Building the Arcadia game menu and emulator settings
+
+How to give an emulator the game menu that Arcadia's other emulators share, and how to make its
+settings available in two places: the menu's own **Settings** tile in the emulator, and Arcadia's
+**Settings** tab for that console.
+
+Status (December 2026):
+
+| Emulator | Console id | Game menu | Settings in the menu | Settings in Arcadia |
+|---|---|---|---|---|
+| Coppermine | `xbox` | Yes, the reference | Short list, then **All settings** | Catalogue, in pages |
+| Holly | `dreamcast` | Yes | Holly's settings window | Catalogue, as a list |
+| Titan | `saturn` | Yes | Titan's settings window | Common settings only, no catalogue |
+| Reality | `n64` | Yes | Every setting, built in | Catalogue, as a list |
+| Scarab | `ps1` | Yes | Every setting, built in | Catalogue from `--list-settings` |
+| Gekko / Broadway | `gamecube` / `wii` | No | No | No; Arcadia only reads `Fullscreen` |
+
+Reality and Scarab are the model for new work. Each has every setting in its game menu and a
+generated catalogue for Arcadia, and has no separate settings window.
+
+## Part 1: the game menu
+
+### Reference code
+
+Copy the layout and behaviour from these, in this order of authority:
+
+1. Coppermine, `ui/xui/popup-menu.cc`, class `RootPopupMenu`: the original.
+2. Reality, `src/video/game_menu.cpp` and `.h`: the same menu as a self-contained class that
+   knows nothing about windows or controllers. This is the easiest one to port.
+3. Scarab, `src/menu.cpp` and `.h`: Reality's design, on OpenGL.
+
+Holly (`core/ui/gui.cpp`, `gui_display_game_menu`) and Titan
+(`apps/ymir-sdl3/src/app/app.cpp`) also have it. Each differs slightly from Coppermine (see "Known
+differences").
+
+### Opening and closing
+
+- **Open:** the controller's Guide (Xbox) button and Escape, once per press. Holding the key or
+  button must not reopen the menu. All five emulators now use these.
+- **Extra pad combination for controllers with no usable Guide button:** Reality uses Back + Start;
+  Scarab uses Select + Start held for one second.
+- **Reserved:** Guide and Escape always belong to the menu. A key-binding capture that sees one
+  of them is cancelled, and an older profile that assigns Escape to another action loses it.
+- **Close:** B, Guide or Escape closes the menu, or goes back one page from a sub-page. The small
+  `x` button next to the title closes it too. Leave the `x` out of controller navigation
+  (`ImGuiItemFlags_NoNav`).
+- **The game pauses while the menu is open.** The paused picture stays behind the card,
+  letterboxed and dimmed with black at alpha 90.
+
+### Layout
+
+One card, centred:
+
+| Element | Value |
+|---|---|
+| Card width | 720 px × interface scale, never wider than the window minus 16 px |
+| Card colour (paper) | `IM_COL32(249, 246, 241, 255)` |
+| Text (ink) | `IM_COL32(24, 24, 25, 255)` |
+| Accent (blue) | `IM_COL32(15, 35, 173, 255)` |
+| Tile border | 1 px, `IM_COL32(179, 174, 165, 255)` |
+| Tile hover | `IM_COL32(226, 231, 252, 255)` |
+| Focused tile | Blue fill, white text |
+| Title | "Game menu", Roboto Condensed 26, `x` button at the right |
+| Caption | `ARCADIA / <EMULATOR>` in grey (0.4, 0.4, 0.4), or just `<EMULATOR>` when not started by Arcadia |
+| Tile text | Roboto Condensed 34 with Font Awesome 6 icons, two spaces between the icon and the label |
+| Tile height | 1.85 × the tile font's line height with spacing |
+| Interface scale | The display's DPI ÷ 96, at least 1 |
+
+The fonts are Roboto Condensed, Roboto Medium and Font Awesome 6, as Coppermine ships them. Ship
+them in the emulator's `data/fonts`, as Reality does.
+
+### Tiles
+
+Same tiles, same order, same icons in every emulator:
+
+| Row | Left | Right |
+|---|---|---|
+| 1 (full width) | `ICON_FA_CIRCLE_PLAY` Resume game | |
+| 2 | `ICON_FA_DOWNLOAD` Save state | `ICON_FA_CLOCK_ROTATE_LEFT` Load state |
+| 3 | `ICON_FA_GAMEPAD` Controllers | `ICON_FA_GEARS` Settings |
+| 4 | `ICON_FA_COMPACT_DISC` Change disc | `ICON_FA_CAMERA` Screenshot |
+| 5 | `ICON_FA_ARROWS_ROTATE` Restart game | `ICON_FA_FLOPPY_DISK` Manage saves |
+| Below a rule (full width) | `ICON_FA_ARROW_LEFT` Return to library | |
+
+- **Keep every tile, even when it doesn't apply.** Grey out a tile the console can't use instead of
+  removing it, so the grid never moves. Reality greys out Change disc (cartridges); Scarab enables
+  it only for multi-disc games.
+- **Footer tile:** no border, blue text. Its label is "Return to library" when Arcadia started the
+  emulator, otherwise "Quit <Emulator>". Return to library exits the emulator process; Arcadia
+  waits for that exit.
+- **Navigation:** D-pad, left stick, arrow keys or mouse. A or Enter chooses. Moving left or right
+  across the two columns, and up or down past a greyed-out tile, follows Reality's `move()` rules.
+- **When the menu opens,** focus goes to Resume game.
+
+What each tile does:
+
+| Tile | Action |
+|---|---|
+| Resume game | Close the menu and unpause. |
+| Save state | Save to the current slot, close, and show a short notice. |
+| Load state | Open a page listing slots 0-9 with their dates; A loads one. |
+| Controllers | Open Settings at the controller group. |
+| Settings | Open the emulator's settings (Part 2). |
+| Change disc | Open the disc picker (multi-disc games, `.m3u`). |
+| Screenshot | Save a screenshot and close. |
+| Restart game | Reset the console and close. |
+| Manage saves | List this game's saves (memory cards or cartridge saves, and save states); A, then A again, deletes one. |
+| Return to library | Exit to Arcadia. |
+
+### Knowing Arcadia started it
+
+Arcadia starts every emulator with the console's `args` from `consoles/<id>.json` (for example
+`-config_path {data} -logs_path {logs}`) and then `game_args`. Treat "started by Arcadia" as: those
+arguments were given and a game was named, as Titan does (`launchedByArcadia` in
+`apps/ymir-sdl3/src/main.cpp`). Use it only for the caption and the footer label.
+
+### Structure
+
+Follow Reality's split so the menu can be tested without a window:
+
+- **`MenuInput`** is one frame of input as edges: directions, accept, cancel, menu, page left and
+  right, and the captured pad control, key or text.
+- **`MenuState`** is what the tiles show: the slot, whether Arcadia started the emulator, and the
+  interface scale.
+- **`update(input, state, width, height, seconds)`** lays out a frame and returns a `MenuAction`.
+- **`draw(...)`** records the frame.
+
+The emulator's own loop carries out the returned action.
+
+## Part 2: settings in the emulator (the Settings tile)
+
+The goal is that every setting lives behind the menu's **Settings** tile, so players never need
+a separate settings window and Arcadia doesn't have to embed one.
+
+### Model
+
+Keep one settings registry that owns every setting, the emulator's own and the core's. Scarab's
+`src/settings.h` is the template:
+
+```cpp
+struct Setting {
+    std::string section, key;   // where it is stored
+    std::string label, help;    // what the player sees
+    std::string page;           // "Video", "Audio", "Controllers", "Port 1 buttons"...
+    Kind kind;                  // Bool, Int, Float, String, Choice
+    Control control;            // Automatic, Range, PadButton, Key, ReadOnly
+    Choices choices;            // value + label pairs
+    std::string fallback;       // default
+    double min, max, step;
+    bool live;                  // applies now, or from the next game
+    bool visible;
+    std::string value;
+};
+```
+
+Reality gets the same information from Mupen64Plus's configuration API, plus a small catalogue that
+gives the well-known settings a proper label and control.
+
+### Page behaviour
+
+Match Reality and Scarab:
+
+- **Pages:** one per group (Video, Audio, Controllers, Port N buttons, Emulation, Hotkeys, then the
+  core's own categories). The title shows "Video (1 of 8)". LB / RB, or Page Up / Page Down,
+  change page.
+- **Rows:** up and down move. Left and right change a value. A toggles a switch, picks the next
+  choice, or starts a button or key capture. Number and text settings take typed input.
+- **Each row** shows its description, and whether it applies now or from the next game.
+- **Capture:** while waiting for a button or key, plain directions and B or Escape are input, not
+  navigation. Guide and Escape always cancel the capture.
+- **Saving:** a change is applied straight away if it is live, and written to the settings file
+  so Arcadia sees it. Keep entries you don't recognise in the file, and keep comments.
+
+### Settings file
+
+Use one plain-text file in the data folder Arcadia passes, in a format Arcadia already edits:
+
+| Format | Used by | Arcadia's reader |
+|---|---|---|
+| Mupen64Plus INI (`[Section]`, `Key = value`, `True`/`False`, quoted strings) | Reality, Scarab | `settings_config::iniEntries(..., mupen = true)` |
+| INI | Holly (`emu.cfg`) | `iniEntries(..., false)` |
+| TOML | Coppermine, Titan | toml++ |
+
+For a new emulator, prefer the Mupen64Plus INI, with sections named `<Area>-<Emulator>`, for
+example `Video-Gekko`. Gekko and Broadway currently keep Dolphin's `Config/*.ini`; that format also
+works with `iniEntries(..., false)`.
+
+## Part 3: settings in Arcadia (the console's Settings tab)
+
+Arcadia's **Settings** page has one tab per console (`src/ui.cpp`, `settings()`). Each tab shows:
+
+- the install panel;
+- **Play Power On animation before games**;
+- **Emulator configuration** (`src/emulator-settings.cpp`, `emulatorSettings()`), made up of:
+  - common settings: full screen, volume, video and audio switches, and the controller in each
+    port;
+  - the full list, filtered by name. Original Xbox has its own pages: General, Input, Display,
+    Audio, Network, Snapshots, System and About;
+  - a configuration file view for anything else;
+- **Open <Emulator> settings**, which embeds the emulator's own window (`src/settings-host.cpp`).
+  Hide this once the emulator has every setting in its menu and in the catalogue
+  (`settingsInArcadia` in `ui.cpp`: today `n64` and `ps1`).
+
+### The settings catalogue
+
+Arcadia reads `assets/<id>-settings.json`, a JSON array with one object per setting:
+
+```json
+{"section": "Video-Scarab", "key": "Fullscreen", "kind": "bool", "default": false,
+ "choices": [], "title": "Start in full screen", "page": "Display", "group": "",
+ "hint": "Open games in full screen. F11 or Alt + Enter switches while playing."}
+```
+
+- `kind` is `bool`, `integer`, `number`, `string`, `enum` (one of `choices`) or `array` (TOML).
+- `page` and `group` are optional; `title` and `hint` are what players read.
+- Settings found in the file but missing from the catalogue still appear, as text.
+
+The emulator should produce the catalogue itself, so it never drifts from the code:
+
+1. Add `--list-settings` to the emulator. It prints the registry as this JSON and exits, with no
+   game and no window. Scarab's `Settings::catalogue_json()` does exactly this.
+2. In the emulator's release workflow, run it as a start-up test and check the count and a few
+   known keys (see the "Start-up test on Windows" step of Scarab's `scarab-release.yml`).
+3. Copy the output into Arcadia's `assets/<id>-settings.json`, and add `test -s
+   artifact/assets/<id>-settings.json` to `arcadia-release.yml`.
+
+Coppermine's and Holly's catalogues come from `tools/import_settings.py`, which reads their source.
+Use that only when an emulator can't print its own.
+
+### What a new console needs in Arcadia
+
+Today the console list in `emulator-settings.cpp` is hard-coded. For a new id (`gamecube`, `wii`):
+
+1. **`Editor::configure`:** the settings file's name and format.
+2. **`commonProfile`:** its full-screen, volume, video, audio and port fields. Unknown ids fall back
+   to the Dreamcast profile, so this step is not optional.
+3. **The remap action table** (the second `id == "xbox" ? ...` chain): the console's buttons, if
+   Arcadia should remap them.
+4. **`emulatorSettings`:** add the id to the allow-list at the top.
+5. **`emulatorStartsFullscreen`:** remove any special case once the profile covers it (Gekko and
+   Broadway have one today).
+6. **`ui.cpp`:** add the id to `settingsInArcadia` once the emulator's menu holds every setting.
+7. **Catalogue and release check:** as above.
+8. **README:** the Settings paragraph.
+
+A follow-up worth doing is to move these per-console tables into the `consoles/<id>.json`
+descriptions (settings file, format, common fields), so a new emulator needs no code changes in
+Arcadia.
+
+## Checklist for a new emulator
+
+- [ ] Guide and Escape open the menu (once per press); B, Guide and Escape close it; the game pauses.
+- [ ] The card matches the table above: width, colours, fonts, tile height, caption.
+- [ ] All nine tiles plus the footer, in order; tiles that don't apply are greyed out, not removed.
+- [ ] Return to library exits; the label reads "Quit <Emulator>" when not started by Arcadia.
+- [ ] Settings shows every setting on pages; LB / RB change page; captures release on Guide / Escape.
+- [ ] Changes are saved to the settings file and unknown entries are kept.
+- [ ] `--list-settings` prints the catalogue; CI checks it.
+- [ ] Arcadia has the catalogue, the console's profile, the allow-list entry and the release check.
+- [ ] "Open <Emulator> settings" is hidden once the menu and catalogue cover everything.
+- [ ] Tested with an Xbox controller, a keyboard and a mouse, at 100% and 150% display scale.
+
+## Known differences
+
+Leave these as they are, or align them on purpose:
+
+- **Holly:** the card is 734 px wide; the save tile reads "Manage VMU"; a `...` button next to the
+  title opens game options; the footer reads "Close game" when a game was opened from Holly's own
+  library.
+- **Titan:** Material Symbols icons instead of Font Awesome.
+- **Coppermine:** the Settings tile opens a short list (volume, full screen, display mode, aspect
+  ratio, snapshots, **All settings...** and **Exit Coppermine**). **All settings...** opens the full
+  main menu instead of pages inside the game menu.

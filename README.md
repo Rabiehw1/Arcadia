@@ -66,6 +66,8 @@ The launcher's compatibility check uses `data/arcadia-startup-v1` in the selecte
 
 Under **Settings**, select a console and open its emulator configuration. Original Xbox settings are grouped into General, Input, Display, Audio, Network, Snapshots, System and About: filter a page, change settings across pages and select **Save changes** once. For Dreamcast, Saturn, Nintendo 64 and PlayStation, filter by name and select a setting to edit; the PlayStation list covers Scarab's own settings and every core option. For example, select **Xbox memory (MiB)** to switch between 64 and 128 MiB, or turn off **Fast disc loading** (Original Xbox → System) to have Coppermine read discs at a real DVD drive's speed. Arcadia reads and writes the profile used by **Play**. The configuration file editor also accepts advanced settings. If another program edits the file, reload before saving.
 
+To add the shared game menu and settings to an emulator, see [Building the Arcadia game menu and emulator settings](docs/game-menu-and-settings.md).
+
 On Windows, **All emulator settings and controller bindings** opens the installed emulator inside Arcadia. Choose **Settings** in the embedded emulator for device detection, controller mapping and version-specific options. Apply the settings and select **Return to Arcadia**. Game launches still use their own window.
 
 Arcadia keeps its settings and emulator installs in its own folder, beside `arcadia.exe`. Each console's files go in a subfolder of `consoles`, next to that console's description.
