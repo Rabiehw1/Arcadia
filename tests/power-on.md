@@ -1,3 +1,14 @@
+## Native console sequence
+
+Use a matching emulator build with the startup marker. Run check-power-on.ps1 for
+xbox, saturn, dreamcast, ps1, n64, gamecube and wii. Expect 4 seconds of Power On
+and 5 seconds of the matching console in the same window. Check the cut at 4s,
+the final fade, game audio and input using a display and speaker recording.
+Test holding Start at launch, releasing and pressing during each segment, and
+disabling Power On. With the console MP4 removed the original 4s film should
+play alone. Older builds ignore the extra assets. Update the timings below to
+9s when checking the full sequence.
+
 # Power On launch regression check
 
 Run this on Windows when changing the launcher, controller polling, emulator startup, or media packaging. Use an isolated library and local media. Exercise Coppermine, Holly, Reality, Scarab and Titan individually.

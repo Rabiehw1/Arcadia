@@ -1,0 +1,56 @@
+name: Opening validation
+on:
+  push:
+    branches: [validation-openings-20261218]
+permissions:
+  contents: read
+jobs:
+  windows:
+    name: Build Windows x86-64
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: cmd
+    steps:
+    - uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: x64
+    - uses: actions/checkout@v4
+    - name: Build
+      run: |
+        cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=artifact -DARCADIA_VERSION=0.0.0
+        cmake --build build --config Release --target install
+        ctest --test-dir build -C Release --output-on-failure
+    - name: Check the build answers to its version
+      shell: bash
+      run: |
+        test -f artifact/arcadia.exe
+        test -f artifact/consoles/xbox.json
+        test -f artifact/consoles/dreamcast.json
+        test -f artifact/consoles/saturn.json
+        test -f artifact/consoles/n64.json
+        test -f artifact/consoles/ps1.json
+        test -f artifact/consoles/gamecube.json
+        test -f artifact/consoles/wii.json
+        test -s artifact/assets/branding/power-on.mp4
+        for app in titan coppermine reality scarab holly gekko broadway; do
+          test -s "artifact/assets/branding/openings/$app.mp4" || exit 1
+        done
+        test -s artifact/assets/interface.bmp
+        test -s artifact/assets/game-catalog.json
+        test -s artifact/assets/xbox-settings.json
+        test -s artifact/assets/dreamcast-settings.json
+        test -s artifact/assets/n64-settings.json
+        test -s artifact/assets/ps1-settings.json
+        test -s artifact/assets/thumbnail-placeholder.png
+        test -s artifact/assets/detail-placeholder.png
+        grep -a -q "Arcadia/0.0.0" artifact/arcadia.exe
+    - name: Package
+      shell: bash
+      run: |
+        cd artifact
+        7z a "../arcadia-0.0.0-windows-x86_64.zip" .
+    - uses: actions/upload-artifact@v4
+      with:
+        name: arcadia-windows-x86_64
+        path: arcadia-0.0.0-windows-x86_64.zip

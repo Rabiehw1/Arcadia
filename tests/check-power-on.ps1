@@ -4,7 +4,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$ConsoleRoot,
-    [ValidateSet('xbox','saturn','dreamcast','ps1','n64')][string[]]$Systems = @('xbox','saturn','dreamcast','ps1')
+    [ValidateSet('xbox','saturn','dreamcast','ps1','n64','gamecube','wii')][string[]]$Systems = @('xbox','saturn','dreamcast','ps1')
 )
 $ErrorActionPreference = 'Stop'
 foreach ($system in $Systems) {
@@ -45,7 +45,7 @@ foreach ($system in $Systems) {
     }
     $start = ($movie | Where-Object Event -eq 'film-start').Tick
     $end = ($movie | Where-Object Event -eq 'film-ended').Tick
-    if ($start -lt $app[2].Tick -or $end-$start -lt 3980 -or $end-$start -gt 4500) { throw "$system bad intro timing" }
+    if ($start -lt $app[2].Tick -or $end-$start -lt 8980 -or $end-$start -gt 9500) { throw "$system bad intro timing" }
     for ($j=1; $j -lt $movie.Count; $j++) {
         if ($movie[$j].Tick -lt $movie[$j-1].Tick) { throw "$system invalid handoff order" }
     }
