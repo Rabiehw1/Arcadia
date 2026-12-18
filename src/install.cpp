@@ -274,7 +274,12 @@ bool installLauncher(const Console& launcher, const Release& release, const Inst
             throw std::runtime_error(error);
         // Start the new version and keep the old files until it reports that
         // it is up; if it doesn't within a minute, put everything back.
-        launcher_update::markLaunched(root);
+        if (!launcher_update::markLaunched(root)) {
+            std::string undoError;
+            if (!launcher_update::rollback(root, undoError))
+                throw std::runtime_error("Could not record startup or restore Arcadia: " + undoError);
+            throw std::runtime_error("Could not record startup. The previous version was restored.");
+        }
         Process next;
         std::string startError;
         bool started = next.start(root / "arcadia.exe", { "--confirm-update" }, root, startError);

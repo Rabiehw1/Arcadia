@@ -162,12 +162,26 @@ static void updates()
 	// Interrupted after the new version confirmed: the next start keeps it.
 	root = setup("arcadia-update-confirmed", stage);
 	CHECK(apply(root, stage, kFiles, error));
-	CHECK(confirm(root));
+	CHECK(markLaunched(root) && confirm(root));
 	CHECK(recover(root, relaunch, error) == Recovery::Finished && !relaunch);
 	CHECK(isVersion(root, 2) && !fs::exists(stage));
 
-	// A failure part-way through applying (a package file missing) puts the
-	// files already replaced back.
+	// Simulate an interruption after moving the old executable aside,
+	// before its replacement. The same journal also covers a second
+	// interruption just after another original was restored.
+	root = setup("arcadia-update-midway", stage);
+	CHECK(apply(root, stage, kFiles, error));
+	CHECK(!confirm(root));
+	fs::rename(root / "arcadia.exe", stage / "payload/arcadia.exe");
+	fs::remove(root / "consoles/xbox.json");
+	fs::rename(stage / "previous/consoles/xbox.json", root / "consoles/xbox.json");
+	CHECK(!apply(root, stage, kFiles, error));
+	CHECK(recover(root, relaunch, error) == Recovery::RolledBack);
+	CHECK(isVersion(root, 1));
+	CHECK(recover(root, relaunch, error) == Recovery::None);
+	CHECK(isVersion(root, 1));
+
+	// An incomplete payload must not alter the installed files.
 	root = setup("arcadia-update-broken", stage);
 	fs::remove(stage / "payload/assets/new.png");
 	CHECK(!apply(root, stage, kFiles, error) && !error.empty());
@@ -178,7 +192,7 @@ static void updates()
 	removeStaleStages(root);
 	CHECK(!fs::exists(stage) && isVersion(root, 1));
 
-	for (const char *name : { "ok", "rejected", "interrupted", "confirmed", "broken", "stale" }) {
+	for (const char *name : { "ok", "rejected", "interrupted", "confirmed", "broken", "stale", "midway" }) {
 		std::error_code ec;
 		fs::remove_all(fs::temp_directory_path() / (std::string("arcadia-update-") + name), ec);
 	}
