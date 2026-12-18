@@ -7,6 +7,7 @@
 #include <miniz.h>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -98,19 +99,43 @@ static void transfers()
 	CHECK(!opened && !fs::exists(to));
 }
 
-static fs::path makeZip(const char *name, const std::vector<std::pair<std::string, size_t>>& files)
+// A stored (uncompressed) ZIP written by hand: Arcadia's miniz is built
+// without the writing functions. declared overrides an entry's listed
+// unpacked size, to stand in for a highly compressed file.
+static void put(std::string& b, uint32_t v, int bytes)
+{
+	for (int i = 0; i < bytes; i++)
+		b += (char)(v >> (8 * i));
+}
+
+struct ZipEntry { std::string path; size_t size; uint32_t declared = 0; };
+
+static fs::path makeZip(const char *name, const std::vector<ZipEntry>& files)
 {
 	const fs::path p = fs::temp_directory_path() / name;
-	std::error_code ec;
-	fs::remove(p, ec);
-	mz_zip_archive ar{};
-	CHECK(mz_zip_writer_init_file(&ar, p.string().c_str(), 0));
-	for (const auto& [path, size] : files) {
-		std::string body(size, 'a');
-		CHECK(mz_zip_writer_add_mem(&ar, path.c_str(), body.data(), body.size(), MZ_BEST_COMPRESSION));
+	std::string zip, central;
+	for (const auto& f : files) {
+		const std::string body(f.size, 'a');
+		const uint32_t crc = (uint32_t)mz_crc32(MZ_CRC32_INIT, (const unsigned char *)body.data(), body.size());
+		const uint32_t listed = f.declared ? f.declared : (uint32_t)f.size;
+		const uint32_t offset = (uint32_t)zip.size();
+		put(zip, 0x04034b50, 4); put(zip, 20, 2); put(zip, 0, 2); put(zip, 0, 2); put(zip, 0, 4);
+		put(zip, crc, 4); put(zip, (uint32_t)f.size, 4); put(zip, listed, 4);
+		put(zip, (uint32_t)f.path.size(), 2); put(zip, 0, 2);
+		zip += f.path + body;
+		put(central, 0x02014b50, 4); put(central, 20, 2); put(central, 20, 2); put(central, 0, 2);
+		put(central, 0, 2); put(central, 0, 4); put(central, crc, 4); put(central, (uint32_t)f.size, 4);
+		put(central, listed, 4); put(central, (uint32_t)f.path.size(), 2); put(central, 0, 2);
+		put(central, 0, 2); put(central, 0, 2); put(central, 0, 2); put(central, 0, 4);
+		put(central, offset, 4);
+		central += f.path;
 	}
-	CHECK(mz_zip_writer_finalize_archive(&ar));
-	mz_zip_writer_end(&ar);
+	const uint32_t at = (uint32_t)zip.size();
+	zip += central;
+	put(zip, 0x06054b50, 4); put(zip, 0, 2); put(zip, 0, 2);
+	put(zip, (uint32_t)files.size(), 2); put(zip, (uint32_t)files.size(), 2);
+	put(zip, (uint32_t)central.size(), 4); put(zip, at, 4); put(zip, 0, 2);
+	std::ofstream(p, std::ios::binary).write(zip.data(), (std::streamsize)zip.size());
 	return p;
 }
 
@@ -137,10 +162,9 @@ static void unpacking()
 	CHECK(!unzipChecked(ok, out, { 1 << 20, 1 }, error));
 	CHECK(fs::is_empty(out));
 
-	// A highly compressible file far bigger than the limit (a zip bomb in
-	// miniature): its declared size is enough to refuse it.
-	fs::path bomb = makeZip("arcadia-bomb.zip", { { "big.bin", 8 << 20 } });
-	CHECK(fs::file_size(bomb) < (64 << 10));
+	// A small file that says it unpacks far bigger than the limit (as a
+	// zip bomb does): its declared size is enough to refuse it.
+	fs::path bomb = makeZip("arcadia-bomb.zip", { { "big.bin", 16, 8u << 20 } });
 	fresh();
 	CHECK(!unzipChecked(bomb, out, { 1 << 20, 10 }, error));
 	CHECK(fs::is_empty(out));
