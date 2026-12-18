@@ -25,7 +25,7 @@ Arcadia down.
 
 ## Using it
 
-On Windows, Arcadia checks its own release at startup. When an update is available it verifies the package, installs it in place and reopens automatically. The sidebar **Check for updates** button runs the same update immediately. Emulator updates remain available in each console�s Settings tab.
+On Windows, Arcadia checks its own release at startup. When an update is available it verifies the package, installs it in place and reopens automatically. The sidebar **Check for updates** button runs the same update immediately. Emulator updates remain available in each console's Settings tab.
 
 1. Download `arcadia-<version>-windows-x86_64.zip` from the latest release
    and unzip it anywhere.
@@ -38,7 +38,7 @@ The bookmark beside **Play** saves the selected game to **Bookmarks** in the sid
 
 **Box art.** After each scan, Arcadia downloads covers for the games in your folders from [libretro-thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails), the box-art collection RetroArch uses. It matches each game by its catalog title, the disc's own title and the file name, and prefers the region in the file name. The list of available covers is fetched once a week. Covers are saved in `consoles/<console>/covers` (title screens in `covers/titles`), so updates keep them. Arcadia also downloads each game's title screen, when libretro has one, and shows it in the game details panel. Thumbnails come from your chosen image first, then the downloaded cover, then the game's own title image. The details panel uses your chosen image, then a `.cover` file beside the game, then the title screen, then the box art. Turn downloads off under **Game folders**. Art belongs to each game's publisher; Arcadia fetches it on your machine and doesn't redistribute it.
 
-Xbox discs name themselves. Arcadia reads the title and title ID from each disc's `default.xbe`, for `.xiso` files and full disc images, also when they are compressed as CHD (`chdman createdvd`), and uses the game's own title image when you haven't chosen a thumbnail. Copies of the same game appear once. The `.xiso` is preferred, because Coppermine needs it to pass disc checks. Other copies are listed under **··· → Disc information**, where each can be played. Disc details are cached in `consoles/xbox/disc-titles.json` and refresh when a file changes.
+Xbox discs name themselves. Arcadia reads the title and title ID from each disc's `default.xbe`, for `.xiso` files and full disc images, also when they are compressed as CHD (`chdman createdvd`), and uses the game's own title image when you haven't chosen a thumbnail. Copies of the same game appear once. The `.xiso` is preferred, because some games (Broken Sword: The Sleeping Dragon, for one) pass their disc check only from it. Other copies are listed under **··· → Disc information**, where each can be played. Disc details are cached in `consoles/xbox/disc-titles.json` and refresh when a file changes.
 
 The game information panel uses the bundled offline Xbox and Dreamcast catalog. Arcadia matches titles and regional aliases within each console, and preserves disc numbers and local version suffixes. A general release year is labeled **First release** when a console-specific date is unavailable. Missing fields show a dash.
 
@@ -50,7 +50,7 @@ For a homebrew game, an unmatched filename, or a correction, put a UTF-8 file su
 
 The sidecar also accepts `publisher`. Asset credits and the catalog source are in [SOURCES.md](assets/SOURCES.md).
 
-Under **Settings → Original Xbox** or **Settings → Dreamcast**, open the emulator configuration. Xbox settings are grouped into General, Input, Display, Audio, Network, Snapshots, System and About. Filter a page, change settings across pages and select **Save changes** once. For Dreamcast, filter by name and select a setting to edit. For example, select **Xbox memory (MiB)** to switch between 64 and 128 MiB. Arcadia reads and writes the profile used by **Play**. The configuration file editor also accepts advanced settings. If another program edits the file, reload before saving.
+Under **Settings**, select a console and open its emulator configuration. Original Xbox settings are grouped into General, Input, Display, Audio, Network, Snapshots, System and About: filter a page, change settings across pages and select **Save changes** once. For Dreamcast, Saturn, Nintendo 64 and PlayStation, filter by name and select a setting to edit; the PlayStation list covers Scarab's own settings and every Beetle PSX option. For example, select **Xbox memory (MiB)** to switch between 64 and 128 MiB, or turn off **Fast disc loading** (Original Xbox → System) to have Coppermine read discs at a real DVD drive's speed. Arcadia reads and writes the profile used by **Play**. The configuration file editor also accepts advanced settings. If another program edits the file, reload before saving.
 
 On Windows, **All emulator settings and controller bindings** opens the installed emulator inside Arcadia. Choose **Settings** in the embedded emulator for device detection, controller mapping and version-specific options. Apply the settings and select **Return to Arcadia**. Game launches still use their own window.
 
@@ -115,10 +115,10 @@ starts with its install folder as the working directory.
 
 ## What an emulator must do
 
-These are the conventions Coppermine, Holly and Titan share. A new emulator needs
+These are the conventions Coppermine, Holly, Titan, Reality and Scarab share. A new emulator needs
 all of them before it gets a console file.
 
-**Releases.** Every push to `master` is a release tagged `v<series>.<n>`
+**Releases.** Every push to the default branch (`master` or `main`) is a release tagged `v<series>.<n>`
 (series in `.github/release-series`). Each release has a `manifest.json`:
 
 ```json
