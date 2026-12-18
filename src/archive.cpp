@@ -3,6 +3,29 @@
 #include "paths.h"
 #include <miniz.h>
 #include <vector>
+#include <fstream>
+
+namespace {
+// miniz verifies final size and CRC, but may invoke its writer before
+// detecting excess output. Enforce the preflight budget before each write.
+struct Output {
+	std::ofstream file;
+	uint64_t remaining;
+};
+
+size_t writeChunk(void *ctx, mz_uint64, const void *data, size_t size)
+{
+	auto& out = *static_cast<Output *>(ctx);
+	if (size > out.remaining)
+		return 0;
+	out.file.write(static_cast<const char *>(data), static_cast<std::streamsize>(size));
+	if (!out.file)
+		return 0;
+	out.remaining -= size;
+	return size;
+}
+}
+
 
 static bool unsafePath(const std::string& name)
 {
@@ -20,7 +43,7 @@ bool unzipChecked(const std::filesystem::path& zip, const std::filesystem::path&
 		error = "the download isn't a valid zip";
 		return false;
 	}
-	struct Item { mz_uint index; std::string name; bool directory; };
+	struct Item { mz_uint index; std::string name; bool directory; uint64_t size; };
 	std::vector<Item> items;
 	bool ok = true;
 	const mz_uint n = mz_zip_reader_get_num_files(&ar);
@@ -64,7 +87,7 @@ bool unzipChecked(const std::filesystem::path& zip, const std::filesystem::path&
 		}
 		if (!directory)
 			total += st.m_uncomp_size;
-		items.push_back({ i, name, directory });
+		items.push_back({ i, name, directory, st.m_uncomp_size });
 	}
 	// miniz checks each file's size and CRC as it extracts.
 	for (const auto& item : items)
@@ -73,14 +96,21 @@ bool unzipChecked(const std::filesystem::path& zip, const std::filesystem::path&
 			break;
 		fs::path target = dir / paths::fromUtf8(item.name);
 		std::error_code ec;
-		if (item.directory)
-		{
-			fs::create_directories(target, ec);
-			continue;
+		fs::create_directories(item.directory ? target : target.parent_path(), ec);
+		if (ec) {
+			error = "creating the package directory failed: " + ec.message();
+			ok = false;
+			break;
 		}
-		fs::create_directories(target.parent_path(), ec);
-		if (!mz_zip_reader_extract_to_file(&ar, item.index, paths::toUtf8(target).c_str(), 0))
+		if (item.directory)
+			continue;
+		Output out{ std::ofstream(target, std::ios::binary), item.size };
+		const bool extracted = out.file && mz_zip_reader_extract_to_callback(
+				&ar, item.index, writeChunk, &out, 0);
+		out.file.close();
+		if (!extracted || out.remaining || out.file.fail())
 		{
+			fs::remove(target, ec);
 			error = "unpacking " + item.name + " failed";
 			ok = false;
 		}

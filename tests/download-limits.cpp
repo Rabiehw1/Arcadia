@@ -169,6 +169,13 @@ static void unpacking()
 	CHECK(!unzipChecked(bomb, out, { 1 << 20, 10 }, error));
 	CHECK(fs::is_empty(out));
 
+	// The writer must reject output beyond even a small listed size,
+	// without retaining a partial file.
+	fs::path shortSize = makeZip("arcadia-understated.zip", { { "small.bin", 512, 1 } });
+	fresh();
+	CHECK(!unzipChecked(shortSize, out, { 1, 10 }, error));
+	CHECK(fs::is_empty(out));
+
 	// A path outside the folder.
 	fs::path escape = makeZip("arcadia-escape.zip", { { "ok.txt", 1 }, { "../evil.txt", 1 } });
 	fresh();
@@ -179,7 +186,7 @@ static void unpacking()
 	fresh();
 	CHECK(!unzipChecked(ok, out, { 0, 0 }, error));
 
-	for (const auto& p : { ok, bomb, escape })
+	for (const auto& p : { ok, bomb, shortSize, escape })
 		fs::remove(p, ec);
 	fs::remove_all(out, ec);
 }
