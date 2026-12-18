@@ -64,7 +64,6 @@ add_executable(arcadia WIN32
     src/app.cpp
     src/console.cpp
     src/install.cpp
-    src/package.cpp
     src/archive.cpp
     src/download-limits.cpp
     src/launcher-update.cpp
@@ -134,7 +133,7 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME download-limits COMMAND arcadia-download-tests)
     add_executable(arcadia-update-tests tests/launcher-update.cpp src/launcher-update.cpp src/process.cpp
-        src/package.cpp src/sha256.cpp src/release-signature.cpp src/paths.cpp third_party/monocypher/monocypher.c
+        src/release-signature.cpp src/paths.cpp third_party/monocypher/monocypher.c
         third_party/monocypher/monocypher-ed25519.c)
     target_include_directories(arcadia-update-tests PRIVATE third_party/monocypher)
     target_link_libraries(arcadia-update-tests PRIVATE nlohmann_json::nlohmann_json)

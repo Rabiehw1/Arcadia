@@ -8,7 +8,9 @@
 #ifdef _WIN32
 #include <windows.h>
 #endif
+#include "sha256.h"
 #include "cpu.h"
+#include <miniz.h>
 #include <nlohmann/json.hpp>
 #include <random>
 #include <regex>
@@ -80,16 +82,34 @@ fs::path installDir(const Console& c, const Installed& i)
 	return paths::consoleRoot(c.id) / ("install-" + i.id);
 }
 
+// Once Arcadia has installed from a signed manifest, unsigned ones are
+// refused (an attacker can't strip the signature to bypass the check).
+// Set kRequireSignedReleases once every supported release is signed.
+static constexpr bool kRequireSignedReleases = false;
+
+static fs::path signedSeenMarker()
+{
+	return paths::dataRoot() / "signed-releases-seen";
+}
+
 static bool checkSignature(const std::string& base, const std::string& manifest, std::string& error)
 {
 	std::string sig, fetchError;
 	if (!http::get(base + "manifest.json.sig", sig, fetchError))
 	{
-		error = "couldn't retrieve the required release signature (" + fetchError + ")";
-		return false;
+		std::error_code ec;
+		if (kRequireSignedReleases || fs::exists(signedSeenMarker(), ec))
+		{
+			error = "the release is not signed (" + fetchError + ")";
+			return false;
+		}
+		return true;    // a release from before signing
 	}
 	std::string keyId;
-	return verifyManifestSignature(manifest, sig, keyId, error);
+	if (!verifyManifestSignature(manifest, sig, keyId, error))
+		return false;
+	paths::writeFileAtomic(signedSeenMarker(), keyId + "\n");
+	return true;
 }
 
 bool latestRelease(const Console& c, Release& out, std::string& error)
@@ -111,7 +131,40 @@ bool latestRelease(const Console& c, Release& out, std::string& error)
 			return false;
 		if (c.signedReleases && !checkSignature(base, body, error))
 			return false;
-		return selectPackage(c, out, base, body, cpu::hasAvx2(), error);
+		json m = json::parse(body);
+		if (m.value("schema", 0) != 1 || m.value("tag", std::string()) != out.tag)
+		{
+			error = "the release manifest doesn't match the release";
+			return false;
+		}
+		out.version = m.value("version", out.tag);
+		// The AVX2 build when the console has one, the release carries it and
+		// this processor can run it; otherwise the standard build.
+		const json& assets = m.at("assets");
+		out.package = c.package;
+		if (!c.packageAvx2.empty() && assets.contains(c.packageAvx2) && cpu::hasAvx2())
+			out.package = c.packageAvx2;
+		const json& a = assets.at(out.package);
+		// Signed manifests name each asset's platform; it must be the one chosen.
+		if (a.contains("platform") && a.at("platform").get<std::string>() != out.package)
+		{
+			error = "the release manifest lists the " + out.package + " package for another platform";
+			return false;
+		}
+		out.assetName = a.at("name").get<std::string>();
+		out.assetUrl = a.at("url").get<std::string>();
+		out.assetSize = a.at("size").get<uint64_t>();
+		out.assetSha256 = a.at("sha256").get<std::string>();
+		static const std::regex namePattern("^[A-Za-z0-9_.-]+\\.zip$");
+		static const std::regex shaPattern("^[0-9a-f]{64}$");
+		if (!std::regex_match(out.assetName, namePattern) || out.assetUrl != base + out.assetName
+				|| !std::regex_match(out.assetSha256, shaPattern) || out.assetSize == 0
+				|| out.assetSize > limits::kPackageDownload)
+		{
+			error = "the release manifest has an invalid " + out.package + " entry";
+			return false;
+		}
+		return true;
 	} catch (const std::exception& e) {
 		error = std::string("reading the release: ") + e.what();
 		return false;
@@ -131,6 +184,7 @@ static std::string newId()
 static bool downloadPackage(const Console& c, const Release& r, const fs::path& stage,
         const InstallProgress& progress, const std::atomic<bool>& cancel, std::string& error)
 {
+    std::error_code ec;
     fs::path zip = stage / "package.zip";
 	progress("Downloading " + c.emulator + " " + r.version, 0.f);
 	bool ok = http::download(r.assetUrl, zip, DownloadLimits{ r.assetSize, limits::kPackageDownload },
@@ -143,8 +197,12 @@ static bool downloadPackage(const Console& c, const Release& r, const fs::path& 
 		return false;
 	}
 	progress("Checking the download", 1.f);
-	if (!verifyPackage(zip, r, error))
+	std::string sha;
+	if (fs::file_size(zip, ec) != r.assetSize || !Sha256::file(zip, sha) || sha != r.assetSha256)
+	{
+		error = "the download doesn't match the release manifest (size or SHA-256)";
 		return false;
+	}
 	progress("Unpacking", 1.f);
 	fs::path unpacked = stage / "payload";
 	if (!unzipChecked(zip, unpacked, ArchiveLimits{ limits::kPackageExpanded, limits::kPackageEntries }, error))

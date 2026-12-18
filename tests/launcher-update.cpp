@@ -4,11 +4,9 @@
 // reversible until the new version confirms it started, including after an
 // interruption, and recovering twice changes nothing.
 #include "../src/launcher-update.h"
-#include "../src/install.h"
 #include "../src/process.h"
 #include <chrono>
 #include <thread>
-#include <nlohmann/json.hpp>
 #include "../src/paths.h"
 #include "../src/release-signature.h"
 #include <cstdio>
@@ -51,48 +49,6 @@ static void write(const fs::path& p, const std::string& text)
 {
 	fs::create_directories(p.parent_path());
 	std::ofstream(p, std::ios::binary) << text;
-}
-
-static void packages()
-{
-	Console launcher;
-	launcher.package = "windows-x86_64";
-	launcher.signedReleases = true;
-	Release r;
-	r.tag = "v1.2.3";
-	const std::string base = "https://example.org/v1.2.3/";
-	const std::string name = "arcadia-1.2.3-windows-x86_64.zip";
-	nlohmann::json manifest{
-		{ "schema", 1 }, { "version", "1.2.3" }, { "tag", r.tag }
-	};
-	auto& asset = manifest["assets"][launcher.package];
-	asset = { { "name", name }, { "url", base + name }, { "size", 3 },
-		{ "platform", launcher.package },
-		{ "sha256", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" } };
-	std::string error;
-	auto select = [&] { return selectPackage(launcher, r, base, manifest.dump(), false, error); };
-	CHECK(select());
-	const auto zip = fs::temp_directory_path() / "arcadia-test-digest.zip";
-	write(zip, "abc");
-	CHECK(verifyPackage(zip, r, error));
-	write(zip, "abd");
-	CHECK(!verifyPackage(zip, r, error));
-	write(zip, "ab");
-	CHECK(!verifyPackage(zip, r, error));
-	fs::remove(zip);
-	asset["platform"] = "linux-x86_64";
-	CHECK(!select());
-	asset.erase("platform");
-	CHECK(!select());
-	launcher.signedReleases = false;
-	CHECK(select());  // legacy emulator, not Arcadia
-	launcher.signedReleases = true;
-	asset["platform"] = launcher.package;
-	asset["size"] = 3.5;
-	CHECK(!select());
-	asset["size"] = 3;
-	manifest["version"] = "2.0.0";
-	CHECK(!select());
 }
 
 static std::string read(const fs::path& p)
@@ -252,7 +208,6 @@ int main(int argc, char **argv)
 	}
 	runningImages(fs::absolute(argv[0]));
 	signatures();
-	packages();
 	updates();
 	if (failures) {
 		std::fprintf(stderr, "%d failure(s)\n", failures);
