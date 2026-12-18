@@ -243,7 +243,7 @@ void gameDetails(App& app, size_t index, const Game& game, const std::string& pa
 	bool launch = false;
 #ifdef _WIN32
 	// A held launch press must be released before it can skip Power On.
-	launch = library.powerOn(console.console.id) && canPlay(app, console) &&
+	launch = canPlay(app, console) &&
 		!ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup) &&
 		ImGui::IsKeyPressed(ImGuiKey_GamepadStart, false);
 #endif

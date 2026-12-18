@@ -411,8 +411,11 @@ void PowerOn::draw(App& app, SDL_Window* window)
 		starting_ = L"Starting " + paths::fromUtf8(app.introConsole().emulator).wstring() + L"...";
 		cover_ = std::make_shared<Cover>(window);
 		cover_->fullscreen = emulatorStartsFullscreen(app.introConsole());
-		if (!cover_->hwnd) {
-			trace("cover-unavailable");
+		// Delegated launches still wait for neutral input and protect the
+		// desktop until the emulator owns a stable window. No local decoder.
+		if (!cover_->hwnd || app.opening() != App::Opening::Launcher) {
+			trace(app.opening() == App::Opening::Disabled ? "intro-disabled" :
+			      app.opening() == App::Opening::Emulator ? "intro-delegated" : "cover-unavailable");
 			state_ = State::Release;
 			neutral_ = 0;
 			return;
@@ -460,7 +463,7 @@ void PowerOn::draw(App& app, SDL_Window* window)
 			neutral_ = now;
 		if (neutral_ && now - neutral_ >= 50) {
 			trace("controls-released");
-			app.finishIntro();
+			app.finishIntro(reinterpret_cast<uintptr_t>(cover_->hwnd));
 			if (!app.emulatorRunning()) {
 				trace("launch-failed");
 				stop();

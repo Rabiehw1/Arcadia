@@ -349,24 +349,32 @@ void App::play(size_t index, const Game *game, bool settings)
 		return;
 	}
 #ifdef _WIN32
-	if (game && !settings && library_.powerOn(v.console.id)) {
+	if (game && !settings) {
 		// Disc information may pass a temporary Game, so own the selection.
-		pending_ = PendingGame{index, *game};
+		// Capability belongs to the selected install, so rollback to a legacy
+		// build also restores launcher playback without passing unknown flags.
+		std::error_code ec;
+		const auto marker = installDir(v.console, *v.installed.current) / "data" / "arcadia-startup-v1";
+		// The same release and window checks also protect direct launches.
+		Opening opening = Opening::Disabled;
+		if (library_.powerOn(v.console.id))
+			opening = fs::is_regular_file(marker, ec) ? Opening::Emulator : Opening::Launcher;
+		pending_ = PendingGame{index, *game, opening};
 		return;
 	}
 #endif
 	startEmulator(index, game, settings);
 }
 
-void App::finishIntro()
+void App::finishIntro(uintptr_t cover)
 {
 	if (!pending_) return;
 	auto launch = std::move(*pending_);
 	pending_.reset();
-	startEmulator(launch.index, &launch.game, false);
+	startEmulator(launch.index, &launch.game, false, launch.opening == Opening::Emulator ? std::optional<uintptr_t>(cover) : std::nullopt);
 }
 
-void App::startEmulator(size_t index, const Game *game, bool settings)
+void App::startEmulator(size_t index, const Game *game, bool settings, std::optional<uintptr_t> cover)
 {
 	ConsoleView& v = consoles_[index];
 	fs::path dir = installDir(v.console, *v.installed.current);
@@ -392,6 +400,11 @@ void App::startEmulator(size_t index, const Game *game, bool settings)
 	std::vector<std::string> args;
 	for (const auto& a : v.console.args)
 		args.push_back(expandArg(a, vars));
+	if (cover) {
+		args.push_back("--arcadia-startup-v1");
+		args.push_back(paths::toUtf8(paths::exeDir() / "assets" / "branding" / "power-on.mp4"));
+		args.push_back(std::to_string(*cover));
+	}
 	if (game)
 		for (const auto& a : v.console.gameArgs)
 			args.push_back(expandArg(a, vars));

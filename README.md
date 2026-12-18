@@ -50,7 +50,11 @@ For a homebrew game, an unmatched filename, or a correction, put a UTF-8 file su
 
 The sidecar also accepts `publisher`. Asset credits and the catalog source are in [SOURCES.md](assets/SOURCES.md).
 
-New emulator profiles start games in fullscreen. Arcadia keeps existing profiles unchanged. To change an existing profile, set **Start in fullscreen** under **Video** and save. The **Play Power On animation before games** option controls the intro independently.
+New emulator profiles start games in fullscreen. Arcadia keeps existing profiles unchanged. To change an existing profile, set **Start in fullscreen** under **Video** and save. The **Play Power On animation before games** option controls the intro independently. With the animation off, Start still launches the selected game once you release the button.
+
+On Windows, compatible versions of Coppermine, Holly, Reality, Scarab and Titan play Power On inside the game window. Arcadia waits for the launch button to be released and passes the original movie to the selected installation. The game boots while the movie plays. Press Start again or Escape to skip, then release the button. Slow boots, including first-time save initialization, can outlast the opening.
+
+The launcher's compatibility check uses `data/arcadia-startup-v1` in the selected install. Older packages use launcher playback automatically. See [Power On regression checks](tests/power-on.md) for the Windows test procedure.
 
 Under **Settings**, select a console and open its emulator configuration. Original Xbox settings are grouped into General, Input, Display, Audio, Network, Snapshots, System and About: filter a page, change settings across pages and select **Save changes** once. For Dreamcast, Saturn, Nintendo 64 and PlayStation, filter by name and select a setting to edit; the PlayStation list covers Scarab's own settings and every Beetle PSX option. For example, select **Xbox memory (MiB)** to switch between 64 and 128 MiB, or turn off **Fast disc loading** (Original Xbox → System) to have Coppermine read discs at a real DVD drive's speed. Arcadia reads and writes the profile used by **Play**. The configuration file editor also accepts advanced settings. If another program edits the file, reload before saving.
 

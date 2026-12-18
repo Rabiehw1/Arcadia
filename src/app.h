@@ -8,6 +8,7 @@
 #include "covers.h"
 #include "process.h"
 #include <atomic>
+#include <cstdint>
 #include <functional>
 #include <mutex>
 #include <optional>
@@ -65,7 +66,9 @@ public:
 	void play(size_t index, const Game *game, bool settings = false);
 	bool introPending() const { return pending_.has_value(); }
 	const Console& introConsole() const { return consoles_.at(pending_.value().index).console; }
-	void finishIntro();
+	enum class Opening { Disabled, Launcher, Emulator };
+	Opening opening() const { return pending_.value().opening; }
+	void finishIntro(uintptr_t cover);
 	void cancelIntro() { pending_.reset(); }
 	bool editingEmulator() const { return settingsSession_; }
 	unsigned long emulatorPid() const { return process_.id(); }
@@ -88,9 +91,9 @@ public:
 	static std::string pickFolder();
 
 private:
-	struct PendingGame { size_t index; Game game; };
+	struct PendingGame { size_t index; Game game; Opening opening; };
 	std::optional<PendingGame> pending_;
-	void startEmulator(size_t index, const Game *game, bool settings);
+	void startEmulator(size_t index, const Game *game, bool settings, std::optional<uintptr_t> cover = {});
 	bool updateLauncher();
 	void runJob(std::function<void()> job);
 	void post(std::function<void()> fn);
