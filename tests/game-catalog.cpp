@@ -56,7 +56,7 @@ static void checkRefresh(const fs::path& dir, const fs::path& bundled, const std
 	release.set_value();
 	check(!finish(refresh) && calls == 1, "coalesce rescans and handle failed GET");
 
-	for (auto wait : {1min, 2min, 4min}) {
+	for (auto wait : {5min, 15min, 30min}) {
 		std::string saved;
 		check(paths::readFile(cache, saved) && saved == original, "failure preserves disk cache");
 		check(active.lookup("ps1", disc).year == 2000, "failure preserves memory");
@@ -65,9 +65,9 @@ static void checkRefresh(const fs::path& dir, const fs::path& bundled, const std
 		check(!refresh.pending(), "rescans respect cooldown");
 		refresh.poll(active, false, now);
 		check(refresh.pending(), "retry without rescan");
-		if (wait == 4min)
+		if (wait == 30min)
 			check(paths::writeFileAtomic(dir / "007 Racing.arcadia.json", R"({"title":"Custom"})"), "edit during retry");
-		check(finish(refresh) == (wait == 4min), "only valid retry publishes");
+		check(finish(refresh) == (wait == 30min), "only valid retry publishes");
 	}
 	const auto game = active.lookup("ps1", disc);
 	check(game.title == "Custom" && game.year == 2001, "new catalog with local override");
@@ -76,18 +76,20 @@ static void checkRefresh(const fs::path& dir, const fs::path& bundled, const std
 	refresh.poll(active, true, now);
 	check(!refresh.pending() && calls == 4, "fresh success suppresses rescan");
 	fs::last_write_time(cache, fs::file_time_type::clock::now() - 25h);
-	refresh.poll(active, false, now + 1min);
-	now += 1min;
-	check(!finish(refresh) && calls == 5, "idle expiry");
-	now += 1min;
+	refresh.poll(active, false, now + 6h - 1s);
+	check(!refresh.pending(), "no background check before six hours");
+	now += 6h;
 	refresh.poll(active, false, now);
-	check(finish(refresh) && calls == 6, "success resets delay to one minute");
+	check(!finish(refresh) && calls == 5, "idle expiry");
+	now += 5min;
+	refresh.poll(active, false, now);
+	check(finish(refresh) && calls == 6, "success resets delay to five minutes");
 
 	CatalogRefresh offline;
 	offline.load(active, dir / "absent", bundled, [](std::string&) { return false; });
 	offline.poll(active, true, now);
 	check(!finish(offline), "offline startup");
-	for (auto wait : {1min, 2min, 4min, 8min, 16min, 32min, 60min, 60min}) {
+	for (auto wait : {5min, 15min, 30min, 60min, 60min}) {
 		now += wait;
 		offline.poll(active, true, now - 1s);
 		check(!offline.pending(), "early retry");
@@ -103,7 +105,7 @@ static void checkRefresh(const fs::path& dir, const fs::path& bundled, const std
 	});
 	blocked.poll(active, true, now);
 	check(!finish(blocked) && active.lookup("ps1", disc).year == 2000, "failed write keeps fallback");
-	blocked.poll(active, false, now + 1min);
+	blocked.poll(active, false, now + 5min);
 	check(blocked.pending() && !finish(blocked), "failed write remains retryable");
 }
 

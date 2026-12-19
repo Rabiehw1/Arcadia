@@ -24,6 +24,6 @@ private:
 	Fetch fetch_;
 	std::future<std::optional<GameCatalog>> worker_;
 	Clock::time_point nextCheck_{}, retryAt_{};
-	std::chrono::minutes delay_{1};
+	unsigned retryStep_ = 0;
 	bool due_ = false;
 };
