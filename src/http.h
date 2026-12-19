@@ -14,7 +14,7 @@ namespace http
 // Called with bytes received so far and the total (0 if unknown).
 using Progress = std::function<void(uint64_t done, uint64_t total)>;
 
-bool get(const std::string& url, std::string& body, std::string& error);
+bool get(const std::string& url, std::string& body, std::string& error, int timeoutSeconds = 0);
 // Saves url to `to` within limits (see download-limits.h). A failed or
 // cancelled download leaves no file at `to`.
 bool download(const std::string& url, const std::filesystem::path& to, const DownloadLimits& limits,

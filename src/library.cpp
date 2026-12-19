@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "library.h"
+#include "http.h"
 #include "nintendo-disc.h"
 #include "xbe.h"
 #include <algorithm>
@@ -36,7 +37,11 @@ void Library::load()
 {
 	const auto bundled = paths::exeDir() / "assets" / "game-catalog.json";
 	const auto cache = paths::dataRoot() / "metadata" / "games.json";
-	metadataDue_ = catalog_.loadLocal(cache, bundled);
+	refresh_.load(catalog_, cache, bundled, [](std::string& body) {
+		std::string error;
+		return http::get("https://raw.githubusercontent.com/Rabiehw1/Arcadia/master/assets/game-catalog.json",
+		                 body, error, 30);
+	});
 	std::string text;
 	if (paths::readFile(discTitlesPath(), text)) {
 		const json titles = json::parse(text, nullptr, false);

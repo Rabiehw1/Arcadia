@@ -27,7 +27,7 @@ static std::string lastError(const char *what)
 
 // Runs one request; sink receives the body in chunks and returns false to stop.
 static bool request(const std::string& url, const std::function<bool(const char *, size_t, uint64_t)>& sink,
-		std::string& error)
+		std::string& error, int timeoutSeconds = 0)
 {
 	std::wstring wurl = widen(url);
 	URL_COMPONENTS parts{};
@@ -48,6 +48,10 @@ static bool request(const std::string& url, const std::function<bool(const char 
 	{
 		error = lastError("WinHttpOpen");
 		return false;
+	}
+	if (timeoutSeconds > 0) {
+		const int ms = timeoutSeconds * 1000;
+		WinHttpSetTimeouts(session, ms, ms, ms, ms);
 	}
 	bool ok = false;
 	HINTERNET connect = WinHttpConnect(session, host, parts.nPort, 0);
@@ -125,7 +129,7 @@ static size_t onData(char *p, size_t size, size_t n, void *user)
 }
 
 static bool request(const std::string& url, const std::function<bool(const char *, size_t, uint64_t)>& sink,
-		std::string& error)
+		std::string& error, int timeoutSeconds = 0)
 {
 	CURL *curl = curl_easy_init();
 	if (!curl)
@@ -134,6 +138,7 @@ static bool request(const std::string& url, const std::function<bool(const char 
 		return false;
 	}
 	CurlSink s{ &sink, curl };
+	if (timeoutSeconds > 0) curl_easy_setopt(curl, CURLOPT_TIMEOUT, long(timeoutSeconds));
 	curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
 	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
 	curl_easy_setopt(curl, CURLOPT_USERAGENT, USER_AGENT);
@@ -157,7 +162,7 @@ static bool request(const std::string& url, const std::function<bool(const char 
 namespace http
 {
 
-bool get(const std::string& url, std::string& body, std::string& error)
+bool get(const std::string& url, std::string& body, std::string& error, int timeoutSeconds)
 {
 	body.clear();
 	return request(url, [&](const char *p, size_t n, uint64_t) {
@@ -168,7 +173,7 @@ bool get(const std::string& url, std::string& body, std::string& error)
 		}
 		body.append(p, n);
 		return true;
-	}, error);
+	}, error, timeoutSeconds);
 }
 
 bool download(const std::string& url, const std::filesystem::path& to, const DownloadLimits& limits,

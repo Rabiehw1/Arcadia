@@ -2,7 +2,7 @@
 // Game folders per console (arcadia.json) and the games found in them.
 #pragma once
 #include "console.h"
-#include "catalog.h"
+#include "catalog-refresh.h"
 #include "paths.h"
 #include <cstdint>
 #include <map>
@@ -32,8 +32,7 @@ class Library
 {
 public:
 	void load();
-	bool metadataDue() const { return metadataDue_; }
-	void setCatalog(GameCatalog catalog) { catalog_ = std::move(catalog); metadataDue_ = false; }
+	bool refreshMetadata(bool rescan) { return refresh_.poll(catalog_, rescan); }
 	void refreshInfo(const std::string& id, Game& game) const {
 		game.info = catalog_.lookup(id, game.path, game.discTitle);
 	}
@@ -72,7 +71,7 @@ private:
 	void saveDiscTitles() const;
 
 	GameCatalog catalog_;
-	bool metadataDue_ = true;
+	CatalogRefresh refresh_;
 	mutable std::map<std::string, DiscTitle> discTitles_;
 	mutable bool discTitlesDirty_ = false;
 	std::map<std::string, int64_t> played_;

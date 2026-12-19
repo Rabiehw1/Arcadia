@@ -17,6 +17,7 @@ class GameCatalog
   public:
 	bool load(const fs::path& file);
 	bool parse(const std::string& body);
+	static bool needsRefresh(const fs::path& cache, const fs::path& bundled);
 	// Load the newest valid snapshot and return whether a download is due.
 	bool loadLocal(const fs::path& cache, const fs::path& bundled);
 	// discTitle, when set (the title an Xbox disc gives itself), is tried

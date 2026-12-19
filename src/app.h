@@ -98,6 +98,7 @@ private:
 	void runJob(std::function<void()> job);
 	void post(std::function<void()> fn);
 	void setMessage(const std::string& m);
+	void refreshMetadata(bool rescan);
 	void refreshInstall(size_t index);
 	SessionResult readSession(size_t index, unsigned long expectedPid = 0);
 
@@ -107,7 +108,6 @@ private:
 	Covers covers_;
 
 	std::thread worker_;
-	std::thread metadataWorker_;
 	std::atomic<bool> busy_{ false };
 	std::atomic<bool> cancel_{ false };
 	std::atomic<float> jobFraction_{ 0.f };

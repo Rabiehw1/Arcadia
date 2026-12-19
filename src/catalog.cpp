@@ -87,13 +87,22 @@ bool GameCatalog::loadLocal(const fs::path& cache, const fs::path& bundled)
 	const auto saved = fs::last_write_time(cache, ec);
 	const bool available = !ec;
 	const auto shipped = fs::last_write_time(bundled, ec);
-	if (!available || (!ec && shipped > saved) || !load(cache)) {
-		if (!load(bundled) && available)
-			load(cache);
-		return true;
-	}
-	const auto age = fs::file_time_type::clock::now() - saved;
-	return age < std::chrono::seconds(0) || age >= std::chrono::hours(24);
+	if (available && (ec || saved >= shipped) && load(cache))
+		return needsRefresh(cache, bundled);
+	if (!load(bundled) && available)
+		load(cache);
+	return true;
+}
+
+bool GameCatalog::needsRefresh(const fs::path& cache, const fs::path& bundled)
+{
+	std::error_code ec;
+	const auto saved = fs::last_write_time(cache, ec);
+	if (ec) return true;
+	const auto shipped = fs::last_write_time(bundled, ec);
+	if (!ec && shipped > saved) return true;
+	const auto now = fs::file_time_type::clock::now();
+	return saved > now || saved <= now - std::chrono::hours(24);
 }
 
 bool GameCatalog::load(const fs::path& file)

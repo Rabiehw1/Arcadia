@@ -76,7 +76,7 @@ add_executable(arcadia WIN32
     src/nintendo-disc.cpp
     src/xbe.cpp
     src/covers.cpp
-    src/catalog.cpp
+    src/catalog.cpp src/catalog-refresh.cpp
     src/http.cpp
     src/sha256.cpp
     src/process.cpp
@@ -119,7 +119,7 @@ install(FILES LICENSE DESTINATION . RENAME LICENSE.txt)
 
 include(CTest)
 if(BUILD_TESTING)
-    add_executable(arcadia-catalog-tests tests/game-catalog.cpp src/catalog.cpp src/paths.cpp
+    add_executable(arcadia-catalog-tests tests/game-catalog.cpp src/catalog.cpp src/catalog-refresh.cpp src/paths.cpp
         src/covers.cpp src/http.cpp src/download-limits.cpp)
     target_compile_definitions(arcadia-catalog-tests PRIVATE ARCADIA_VERSION="${ARCADIA_VERSION}")
     target_link_libraries(arcadia-catalog-tests PRIVATE nlohmann_json::nlohmann_json)
