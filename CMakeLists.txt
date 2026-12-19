@@ -119,6 +119,17 @@ install(FILES LICENSE DESTINATION . RENAME LICENSE.txt)
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(arcadia-catalog-tests tests/game-catalog.cpp src/catalog.cpp src/paths.cpp
+        src/covers.cpp src/http.cpp src/download-limits.cpp)
+    target_compile_definitions(arcadia-catalog-tests PRIVATE ARCADIA_VERSION="${ARCADIA_VERSION}")
+    target_link_libraries(arcadia-catalog-tests PRIVATE nlohmann_json::nlohmann_json)
+    if(WIN32)
+        target_link_libraries(arcadia-catalog-tests PRIVATE winhttp shell32 ole32 uuid)
+        target_compile_definitions(arcadia-catalog-tests PRIVATE _WIN32_WINNT=0x0A00 UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+    else()
+        target_link_libraries(arcadia-catalog-tests PRIVATE CURL::libcurl)
+    endif()
+    add_test(NAME game-catalog COMMAND arcadia-catalog-tests "${CMAKE_CURRENT_SOURCE_DIR}/assets/game-catalog.json")
     add_test(NAME fullscreen-defaults
         COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/fullscreen-defaults.cmake")
     add_executable(arcadia-config-tests tests/reality-video-config.cpp src/settings-config.cpp)

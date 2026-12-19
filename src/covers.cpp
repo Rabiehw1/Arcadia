@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "covers.h"
 #include "http.h"
+#include "region.h"
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -59,18 +60,18 @@ std::string lower(std::string s)
 // The name without its "(...)" tags.
 std::string mainTitle(const std::string& name)
 {
-	auto at = name.find(" (");
+	auto at = std::min(name.find(" ("), name.find(" ["));
 	return at == std::string::npos ? name : name.substr(0, at);
 }
 
 std::vector<std::string> tags(const std::string& name)
 {
 	std::vector<std::string> out;
-	for (size_t at = name.find('('); at != std::string::npos; at = name.find('(', at + 1)) {
-		auto end = name.find(')', at);
+	for (size_t at = name.find_first_of("(["); at != std::string::npos; at = name.find_first_of("([", at + 1)) {
+		auto end = name.find(name[at] == '(' ? ')' : ']', at);
 		if (end == std::string::npos)
 			break;
-		out.push_back(lower(name.substr(at + 1, end - at - 1)));
+		out.push_back(canonicalRegion(lower(name.substr(at + 1, end - at - 1))));
 	}
 	return out;
 }

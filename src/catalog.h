@@ -15,7 +15,10 @@ struct GameInfo {
 class GameCatalog
 {
   public:
-	void load(const fs::path& file);
+	bool load(const fs::path& file);
+	bool parse(const std::string& body);
+	// Load the newest valid snapshot and return whether a download is due.
+	bool loadLocal(const fs::path& cache, const fs::path& bundled);
 	// discTitle, when set (the title an Xbox disc gives itself), is tried
 	// before the file name.
 	GameInfo lookup(const std::string& console, const fs::path& disc, const std::string& discTitle = {}) const;

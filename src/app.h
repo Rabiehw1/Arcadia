@@ -107,6 +107,7 @@ private:
 	Covers covers_;
 
 	std::thread worker_;
+	std::thread metadataWorker_;
 	std::atomic<bool> busy_{ false };
 	std::atomic<bool> cancel_{ false };
 	std::atomic<float> jobFraction_{ 0.f };

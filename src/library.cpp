@@ -34,7 +34,9 @@ static fs::path titleImagePath(const std::string& id, const std::string& name)
 
 void Library::load()
 {
-	catalog_.load(paths::exeDir() / "assets" / "game-catalog.json");
+	const auto bundled = paths::exeDir() / "assets" / "game-catalog.json";
+	const auto cache = paths::dataRoot() / "metadata" / "games.json";
+	metadataDue_ = catalog_.loadLocal(cache, bundled);
 	std::string text;
 	if (paths::readFile(discTitlesPath(), text)) {
 		const json titles = json::parse(text, nullptr, false);
@@ -154,15 +156,13 @@ std::vector<Game> Library::scan(const Console& c) const
 			if (lower(g.title) == "default" && it->path().has_parent_path())
 				g.title = paths::toUtf8(it->path().parent_path().filename());
 			g.size = it->file_size(fec);
-			std::string discName;
 			if (c.id == "xbox") {
 				const DiscTitle& t = discTitle(g.path, g.size);
 				g.titleId = t.id;
 				g.titleImage = t.image;
 				g.discTitle = t.name;
-				discName = t.name;
 			}
-			g.info = catalog_.lookup(c.id, g.path, discName);
+			refreshInfo(c.id, g);
 			games.push_back(std::move(g));
 		}
 	}

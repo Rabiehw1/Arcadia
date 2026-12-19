@@ -32,6 +32,11 @@ class Library
 {
 public:
 	void load();
+	bool metadataDue() const { return metadataDue_; }
+	void setCatalog(GameCatalog catalog) { catalog_ = std::move(catalog); metadataDue_ = false; }
+	void refreshInfo(const std::string& id, Game& game) const {
+		game.info = catalog_.lookup(id, game.path, game.discTitle);
+	}
 	std::string cover(const std::string& game) const;
 	void setCover(const std::string& game, const std::string& image);
 	std::string thumbnail(const std::string& game) const;
@@ -67,6 +72,7 @@ private:
 	void saveDiscTitles() const;
 
 	GameCatalog catalog_;
+	bool metadataDue_ = true;
 	mutable std::map<std::string, DiscTitle> discTitles_;
 	mutable bool discTitlesDirty_ = false;
 	std::map<std::string, int64_t> played_;

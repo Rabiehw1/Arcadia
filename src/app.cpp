@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "app.h"
+#include "http.h"
+#include <memory>
 #include <cstdio>
 #include <array>
 #include <nlohmann/json.hpp>
@@ -18,6 +20,7 @@ App::~App()
 	cancel_ = true;
 	if (worker_.joinable())
 		worker_.join();
+	if (metadataWorker_.joinable()) metadataWorker_.join();
 }
 
 void App::init()
@@ -34,6 +37,24 @@ void App::init()
 		refreshInstall(i);
 		rescan(i);
 		consoles_[i].lastSession = readSession(i);
+	}
+	// One anonymous request covers every library, independent of artwork preferences.
+	if (library_.metadataDue()) {
+		metadataWorker_ = std::thread([this] {
+			std::string body, error;
+			auto catalog = std::make_shared<GameCatalog>();
+			if (!http::get("https://raw.githubusercontent.com/Rabiehw1/Arcadia/master/assets/game-catalog.json",
+			               body, error) || !catalog->parse(body))
+				return;
+			paths::writeFileAtomic(paths::dataRoot() / "metadata" / "games.json", body);
+			post([this, catalog] {
+				library_.setCatalog(std::move(*catalog));
+				for (auto& system : consoles_)
+					for (auto& game : system.games)
+						library_.refreshInfo(system.console.id, game);
+				++libraryRevision;
+			});
+		});
 	}
 	// Check every console for updates in one background job.
 	runJob([this] {

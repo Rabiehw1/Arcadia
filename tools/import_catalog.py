@@ -9,7 +9,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SYSTEMS = {"xbox": "Q132020", "dreamcast": "Q184198"}
+SYSTEMS = {
+    "xbox": "Q132020", "dreamcast": "Q184198", "ps1": "Q10677",
+    "saturn": "Q200912", "n64": "Q184839", "gamecube": "Q182172",
+    "wii": "Q8079", "xbox360": "Q48263",
+}
 
 
 def release(record, platform):
@@ -36,10 +40,13 @@ def main(source):
     labels = json.loads((source / "labels.json").read_bytes())["items"]
     notes = json.loads((ROOT / "tools/catalog-notes.json").read_bytes())
     catalog = {system: {} for system in SYSTEMS}
-    for file in sorted((source / "games").glob("*.json")):
+    files = sorted((source / "games").glob("*.json"))
+    if len(files) != 1000:
+        raise ValueError("Expected all 1000 Wikidata snapshot files")
+    for file in files:
         for record in json.loads(file.read_bytes()):
             names = record.get("labels", {})
-            name = names.get("en") or names.get("mul")
+            name = names.get("en") or names.get("mul") or names.get("ja")
             if not record.get("is_game") or not name:
                 continue
             for system, platform in SYSTEMS.items():
@@ -47,6 +54,8 @@ def main(source):
                     continue
                 entry = {"title": name, **release(record, platform)}
                 aliases = record.get("aliases", {}).get("en", [])
+                if names.get("ja") and names["ja"] != name and names["ja"] not in aliases:
+                    aliases = aliases + [names["ja"]]
                 if aliases:
                     entry["aliases"] = aliases
                 for dest, key in (("developer", "developers"), ("publisher", "publishers"), ("genre", "genres")):
