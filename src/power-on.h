@@ -17,7 +17,6 @@ public:
 
 private:
 	std::string consoleId_;
-	std::wstring starting_;
 	void trace(const char* message, unsigned long pid = 0) const;
 	struct Stream;
 	enum class State { Idle, Loading, Playing, Release, Starting };

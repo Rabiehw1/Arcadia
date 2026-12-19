@@ -409,7 +409,6 @@ void PowerOn::draw(App& app, SDL_Window* window)
 		armed_ = false;
 		visible_ = 0;
 		consoleId_ = app.introConsole().id;
-		starting_ = L"Starting " + paths::fromUtf8(app.introConsole().emulator).wstring() + L"...";
 		cover_ = std::make_shared<Cover>(window);
 		cover_->fullscreen = emulatorStartsFullscreen(app.introConsole());
 		// Delegated launches still wait for neutral input and protect the
@@ -463,6 +462,8 @@ void PowerOn::draw(App& app, SDL_Window* window)
 			neutral_ = now;
 		if (neutral_ && now - neutral_ >= 50) {
 			trace("controls-released");
+			// Keep the cover text-free until the emulator owns a stable window.
+			if (cover_->message) cover_->paint();
 			app.finishIntro(reinterpret_cast<uintptr_t>(cover_->hwnd));
 			if (!app.emulatorRunning()) {
 				trace("launch-failed");
@@ -510,6 +511,5 @@ void PowerOn::draw(App& app, SDL_Window* window)
 		stop();
 	} else {
 		cover_->candidate = nullptr;
-		if (now - since_ > 1250 && !cover_->message) cover_->paint(starting_.c_str());
 	}
 }
