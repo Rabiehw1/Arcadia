@@ -321,52 +321,65 @@ struct ChdDisc
 };
 }
 
-bool readDisc(const fs::path& image, XboxTitle& out)
+namespace
 {
-	std::ifstream f(image, std::ios::binary);
-	if (!f)
-		return false;
-	char magic[8] = {};
-	f.read(magic, sizeof magic);
+// An open disc image, plain or CHD, and where its game partition starts.
+struct Disc
+{
+	std::ifstream file;
 	std::unique_ptr<ChdDisc> chd;
-	if (f.gcount() == sizeof magic && std::memcmp(magic, "MComprHD", sizeof magic) == 0) {
-		chd = std::make_unique<ChdDisc>();
-		if (!chd->open(image))
-			return false;
-	}
-	auto readAt = [&f, &chd](uint64_t offset, size_t size, uint8_t* dst) {
+	uint64_t partition = 0;
+	uint8_t volume[28] = {};
+
+	bool read(uint64_t offset, size_t size, uint8_t* dst)
+	{
 		if (chd)
 			return chd->read(offset, size, dst);
-		f.clear();
-		f.seekg(std::streamoff(offset));
-		return f.read(reinterpret_cast<char*>(dst), std::streamsize(size)) && size_t(f.gcount()) == size;
-	};
+		file.clear();
+		file.seekg(std::streamoff(offset));
+		return file.read(reinterpret_cast<char*>(dst), std::streamsize(size)) && size_t(file.gcount()) == size;
+	}
+};
 
+bool openDisc(const fs::path& image, Disc& disc)
+{
+	disc.file.open(image, std::ios::binary);
+	if (!disc.file)
+		return false;
+	char magic[8] = {};
+	disc.file.read(magic, sizeof magic);
+	if (disc.file.gcount() == sizeof magic && std::memcmp(magic, "MComprHD", sizeof magic) == 0) {
+		disc.chd = std::make_unique<ChdDisc>();
+		if (!disc.chd->open(image))
+			return false;
+	}
 	// A plain XISO starts with the game partition. Full disc images carry a
 	// video partition first; the game partition starts at a fixed offset per
 	// disc generation (XGD1, XGD2, XGD3).
-	uint64_t partition = UINT64_MAX;
-	uint8_t vd[28];
 	for (uint64_t start : { 0ull, 0x18300000ull, 0xFD90000ull, 0x2080000ull })
-		if (readAt(start + 32 * kSector, sizeof vd, vd) && std::memcmp(vd, kMedia, 20) == 0) {
-			partition = start;
-			break;
+		if (disc.read(start + 32 * kSector, sizeof disc.volume, disc.volume) &&
+				std::memcmp(disc.volume, kMedia, 20) == 0) {
+			disc.partition = start;
+			return true;
 		}
-	if (partition == UINT64_MAX)
-		return false;
+	return false;
+}
 
+// Finds a file in the root directory, by lower-case name. Size 0 if absent.
+void findRootFile(Disc& disc, const std::string& wanted, uint32_t& sector, uint32_t& size)
+{
+	sector = size = 0;
 	// Root directory: a binary tree of entries; child links count 4-byte
 	// units from the start of the directory.
-	const uint32_t rootSector = get32(vd + 20), rootSize = get32(vd + 24);
+	const uint32_t rootSector = get32(disc.volume + 20), rootSize = get32(disc.volume + 24);
 	if (!rootSize || rootSize > (8u << 20))
-		return false;
+		return;
 	std::vector<uint8_t> dir(rootSize);
-	if (!readAt(partition + rootSector * kSector, dir.size(), dir.data()))
-		return false;
-	uint32_t xbeSector = 0, xbeSize = 0;
+	if (!disc.read(disc.partition + rootSector * kSector, dir.size(), dir.data()))
+		return;
 	std::vector<uint32_t> pending{ 0 };
 	std::set<uint32_t> seen;
-	while (!pending.empty() && !xbeSize) {
+	while (!pending.empty() && !size) {
 		uint32_t at = pending.back();
 		pending.pop_back();
 		if (!seen.insert(at).second || at + 14 > dir.size())
@@ -379,19 +392,44 @@ bool readDisc(const fs::path& image, XboxTitle& out)
 			continue;
 		std::string name(reinterpret_cast<const char*>(e + 14), length);
 		std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return char(std::tolower(c)); });
-		if (name == "default.xbe" && !(e[12] & 0x10)) {
-			xbeSector = get32(e + 4);
-			xbeSize = get32(e + 8);
+		if (name == wanted && !(e[12] & 0x10)) {
+			sector = get32(e + 4);
+			size = get32(e + 8);
 		}
 		if (get16(e)) pending.push_back(uint32_t(get16(e)) * 4);
 		if (get16(e + 2)) pending.push_back(uint32_t(get16(e + 2)) * 4);
 	}
+}
+}
+
+bool readDisc(const fs::path& image, XboxTitle& out)
+{
+	Disc disc;
+	if (!openDisc(image, disc))
+		return false;
+	uint32_t xbeSector = 0, xbeSize = 0;
+	findRootFile(disc, "default.xbe", xbeSector, xbeSize);
 	if (!xbeSize)
 		return false;
-	const uint64_t xbeStart = partition + xbeSector * kSector;
+	const uint64_t xbeStart = disc.partition + xbeSector * kSector;
 	return parse([&](uint64_t offset, size_t size, uint8_t* dst) {
-		return offset <= xbeSize && xbeSize - offset >= size && readAt(xbeStart + offset, size, dst);
+		return offset <= xbeSize && xbeSize - offset >= size && disc.read(xbeStart + offset, size, dst);
 	}, xbeSize, out);
+}
+
+XboxDisc discKind(const fs::path& image)
+{
+	Disc disc;
+	if (!openDisc(image, disc))
+		return XboxDisc::Unknown;
+	uint32_t sector = 0, size = 0;
+	// An Xbox 360 game starts from default.xex, an original Xbox game from
+	// default.xbe. XGD2 and XGD3 partitions are Xbox 360 only.
+	findRootFile(disc, "default.xex", sector, size);
+	if (size || disc.partition == 0xFD90000ull || disc.partition == 0x2080000ull)
+		return XboxDisc::Xbox360;
+	findRootFile(disc, "default.xbe", sector, size);
+	return size ? XboxDisc::Xbox : XboxDisc::Unknown;
 }
 
 // ---------------------------------------------------------------- BMP

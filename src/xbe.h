@@ -26,10 +26,17 @@ struct XboxTitle
 	std::vector<uint8_t> rgba;
 };
 
+// Which Xbox a disc image is for, so a folder holding both consoles' games
+// lists each under the right one.
+enum class XboxDisc { Unknown, Xbox, Xbox360 };
+
 namespace xbe
 {
 // Reads default.xbe from a disc image. False if it is not an Xbox disc.
 bool readDisc(const fs::path& image, XboxTitle& out);
+// Whether a disc image holds an original Xbox or an Xbox 360 game, from its
+// XDVDFS partition and root directory.
+XboxDisc discKind(const fs::path& image);
 // Reads bytes of the XBE file at an offset. False if out of range.
 using Reader = std::function<bool(uint64_t offset, size_t size, uint8_t* out)>;
 // Parses an XBE through a reader. Exposed for tests.

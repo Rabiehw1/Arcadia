@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
   const auto consoles = root / "consoles";
   const auto assets = root / "assets";
 
-  for (const auto &id : {"xbox", "dreamcast", "saturn", "n64", "ps1", "gamecube", "wii"}) {
+  for (const auto &id : {"xbox", "dreamcast", "saturn", "n64", "ps1", "gamecube", "wii", "xbox360"}) {
     try {
       const auto s = load(consoles, id);
       check(s.present && !s.file.empty(), std::string(id) + ": settings file");
@@ -97,6 +97,15 @@ int main(int argc, char **argv) {
               gekko.ports[0].initial == "6" && gekko.ports[1].initial == "0" && gekko.ports[2].title == "Port 3",
           std::string(id) + " GameCube ports");
   }
+
+  const auto xbox360 = load(consoles, "xbox360");
+  check(xbox360.format == SettingsFormat::Toml && xbox360.file == "waternoose.config.toml" && xbox360.inArcadia,
+        "xbox360 file");
+  check(xbox360.fullscreen.section == "Display" && xbox360.volume.section == "APU" && xbox360.volumeScale == 100,
+        "xbox360 fields");
+  check(xbox360.catalog == "xbox360-settings.json" && xbox360.ports.empty() &&
+            xbox360.bindings == BindingStorage::None,
+        "xbox360 catalogue, no ports or remapping");
 
   check(portText("Input-Reality-Port{n}", 3) == "Input-Reality-Port3", "port number");
   check(portText("Port {letter}", 2) == "Port B", "port letter");

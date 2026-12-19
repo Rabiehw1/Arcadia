@@ -139,10 +139,20 @@ std::vector<Game> Library::scan(const Console& c) const
 				if (kind != (c.id == "wii" ? NintendoDisc::Wii : NintendoDisc::GameCube))
 					continue;
 			}
+			// So do the two Xboxes' disc images. An unreadable image stays with
+			// the original Xbox, as it always has.
+			if ((c.id == "xbox" || c.id == "xbox360") && (ext == ".iso" || ext == ".xiso")) {
+				const XboxDisc kind = xbe::discKind(it->path());
+				if (c.id == "xbox360" ? kind != XboxDisc::Xbox360 : kind == XboxDisc::Xbox360)
+					continue;
+			}
 			Game g;
 			g.path = it->path();
 			if (!seen.insert(g.path.lexically_normal()).second) continue;
 			g.title = paths::toUtf8(it->path().stem());
+			// An extracted game is its folder: every one has a default.xex.
+			if (lower(g.title) == "default" && it->path().has_parent_path())
+				g.title = paths::toUtf8(it->path().parent_path().filename());
 			g.size = it->file_size(fec);
 			std::string discName;
 			if (c.id == "xbox") {

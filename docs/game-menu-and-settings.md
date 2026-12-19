@@ -14,6 +14,7 @@ Status (December 2026):
 | Reality | `n64` | Yes | Every setting, built in | Catalogue, as a list |
 | Scarab | `ps1` | Yes | Every setting, built in | Catalogue from `--list-settings` |
 | Gekko / Broadway | `gamecube` / `wii` | Yes | Curated pages, then **More settings** | Catalogue from `--list-settings` (`Config/Gekko.ini` only) |
+| Waternoose | `xbox360` | Yes | Every setting, built in | Catalogue from `--list-settings` |
 
 Reality and Scarab are the model for new work. Each has every setting in its game menu and a
 generated catalogue for Arcadia, and has no separate settings window.
@@ -271,6 +272,13 @@ Leave these as they are, or align them on purpose:
   Interface) rather than every setting, with **Configure buttons** and **More settings** opening
   Dolphin's own windows. Manage saves deletes save states only; memory card and Wii system saves
   are left to Tools with the game closed.
+- **Waternoose:** Guide opens the menu only when held for one second (Back + Start held for one
+  second also works), because Xbox 360 games and the dashboard use a Guide press; Escape opens it
+  at once. Save state and Load state are always greyed out: the Xbox 360 core has no save states.
+  Manage saves lists the game's saved games (for every profile) and deletes them; Change disc is
+  enabled only for the dashboard, since games swap discs themselves. Settings come from the cvar
+  registry: curated pages (Video, Audio, Controllers, System, Network, Interface), then one page per
+  cvar category.
 - **Coppermine:** the Settings tile opens a short list (volume, full screen, display mode, aspect
   ratio, snapshots, **All settings...** and **Exit Coppermine**). **All settings...** opens the full
   main menu instead of pages inside the game menu.

@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "id": "xbox360",
+  "name": "Xbox 360",
+  "emulator": "Waternoose",
+  "description": "Xbox 360, with Waternoose. Decrypted games need no keys.",
+  "thumbnails": "Microsoft - Xbox 360",
+  "repo": "Rabiehw1/Xbox360",
+  "package": "waternoose-windows-x86_64",
+  "exe": "waternoose.exe",
+  "extensions": [".iso", ".xex", ".zar"],
+  "args": ["--storage_root", "{data}", "--log_file", "{logs}/waternoose.log"],
+  "game_args": ["{game}"],
+  "initial_files": {"waternoose.config.toml": "[Display]\nfullscreen = true\n"},
+  "settings": {
+    "file": "waternoose.config.toml",
+    "format": "toml",
+    "catalog": "xbox360-settings.json",
+    "first": "GPU.draw_resolution_scale_x",
+    "in_arcadia": true,
+    "fullscreen": {"section": "Display", "key": "fullscreen", "kind": "bool", "default": false},
+    "volume": {"section": "APU", "key": "volume", "kind": "integer", "default": 100, "scale": 100},
+    "video": [
+      {"section": "Display", "key": "present_letterbox", "kind": "bool", "default": true, "title": "Keep aspect ratio"},
+      {
+        "section": "Vulkan",
+        "key": "vulkan_allow_present_mode_immediate",
+        "kind": "bool",
+        "default": true,
+        "title": "Lower latency (VSync off)"
+      },
+      {"section": "Console", "key": "widescreen", "kind": "bool", "default": true, "title": "Widescreen (16:9)"}
+    ],
+    "labels": {
+      "GPU.draw_resolution_scale_x": "Resolution scale, width",
+      "GPU.draw_resolution_scale_y": "Resolution scale, height"
+    }
+  }
+}
