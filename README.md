@@ -14,6 +14,7 @@ Arcadia at your games and press Play.
 | GameCube  | Gekko      | [Rabiehw1/Gamecube-and-Wii](https://github.com/Rabiehw1/Gamecube-and-Wii) |
 | Wii       | Broadway   | [Rabiehw1/Gamecube-and-Wii](https://github.com/Rabiehw1/Gamecube-and-Wii) |
 | Xbox 360  | Waternoose | [Rabiehw1/Xbox360](https://github.com/Rabiehw1/Xbox360) |
+| PlayStation 2 | Wyvern | [Rabiehw1/Wyvern](https://github.com/Rabiehw1/Wyvern) |
 
 Reality needs no BIOS or firmware files: the N64 boots from code on each cartridge. It plays `.z64`, `.n64` and `.v64` games. Its settings cover full screen, vertical sync, internal resolution, the console's video filters, volume, the pak in each of the four controller ports (chosen per game by default, so games with rumble get a Rumble Pak), and button remapping, including the triggers. On a controller, Back + Start returns to Arcadia and Back + LB / RB saves or loads a state.
 
@@ -22,6 +23,8 @@ Scarab starts games with its built-in BIOS (a few games that depend on Sony's BI
 Gekko (GameCube) and Broadway (Wii) are two apps built from one codebase; one release carries both, and Arcadia installs each on its own. GameCube and Wii games share file types (`.iso`, `.ciso`, `.gcz`, `.rvz`, `.wia`), so Arcadia reads each file's header and lists it under the right console; `.gcm` is GameCube only, `.wbfs` and `.wad` Wii only. Gekko needs no BIOS, firmware or keys. Broadway needs no firmware either, but encrypted Wii discs and WADs need the Wii common key from your own Wii (BootMii's `keys.bin`, or a `keys.txt`, in the `Wii` folder of Broadway's data folder); see the Gekko and Broadway README.
 
 Waternoose plays Xbox 360 `.iso` disc images, extracted games (a folder with `default.xex`, listed under the folder's name) and `.zar` archives. It contains none of Microsoft's keys: games whose executables are already decrypted need nothing, and encrypted ones need your own keys in a `keys.txt` in Waternoose's data folder; see the Waternoose README. The original Xbox and the Xbox 360 both use `.iso`, so Arcadia reads each disc and lists it under the right console. In a game, hold Guide for one second (or Back + Start), or press Escape, to open the Arcadia game menu; Save state and Load state are greyed out, as the Xbox 360 core has none. Waternoose stays offline unless you turn its network on.
+
+Wyvern starts PlayStation 2 games with its own BIOS, the Wyvern BIOS, built from OpenPS2BIOS. It is still young, so many games don't start with it yet; put your own PS2 BIOS dump in the `bios` folder of Wyvern's data folder (`consoles\ps2\data\bios`) and Wyvern uses that instead. It plays `.iso`, `.chd`, `.cso`, `.zso`, `.gz`, `.cue`, `.mdf` and `.elf` games. PlayStation and PlayStation 2 discs share `.iso`, `.cue` and `.chd`, so Arcadia reads each disc's `SYSTEM.CNF` and lists it under the right console. Its settings cover full screen, volume, aspect ratio, internal resolution, vertical sync, the controller in each of the two ports (DualShock 2 by default) and button remapping; every other setting is listed from its catalogue. In a game, press Guide or Escape to open the Arcadia game menu.
 
 Titan's clean-room Saturn firmware is still being written. Until it is ready, Titan installs and starts, but it needs a Saturn IPL (BIOS) ROM to boot games.
 
@@ -51,7 +54,7 @@ The bookmark beside **Play** saves the selected game to **Bookmarks** in the sid
 
 Xbox discs name themselves. Arcadia reads the title and title ID from each disc's `default.xbe`, for `.xiso` files and full disc images, also when they are compressed as CHD (`chdman createdvd`), and uses the game's own title image when you haven't chosen a thumbnail. Copies of the same game appear once. The `.xiso` is preferred, because some games (Broken Sword: The Sleeping Dragon, for one) pass their disc check only from it. Other copies are listed under **··· → Disc information**, where each can be played. Disc details are cached in `consoles/xbox/disc-titles.json` and refresh when a file changes.
 
-Arcadia checks every game across all eight consoles on startup and during scans, including games already in your library. It ships with an offline catalog and automatically downloads a shared catalog from Arcadia on first launch and when the cache is at least 24 hours old or predates the bundled catalog. Downloads run independently of artwork settings and send no game names or paths. Arcadia keeps the last valid download in `metadata/games.json`. Coverage varies by title. Arcadia matches titles and regional aliases within each console, and preserves disc numbers and local version suffixes. A general release year is labeled **First release** when a console-specific date is unavailable. Missing fields show a dash.
+Arcadia checks every game across all nine consoles on startup and during scans, including games already in your library. It ships with an offline catalog and automatically downloads a shared catalog from Arcadia on first launch and when the cache is at least 24 hours old or predates the bundled catalog. Downloads run independently of artwork settings and send no game names or paths. Arcadia keeps the last valid download in `metadata/games.json`. Coverage varies by title. Arcadia matches titles and regional aliases within each console, and preserves disc numbers and local version suffixes. A general release year is labeled **First release** when a console-specific date is unavailable. Missing fields show a dash.
 
 For a homebrew game, an unmatched filename, or a correction, put a UTF-8 file such as `Game.arcadia.json` beside `Game.iso` and rescan the game folder. Each field is optional. For example:
 
@@ -67,7 +70,7 @@ On Windows, Arcadia automatically starts the opening sequence for every game. Cu
 
 The launcher's compatibility check uses `data/arcadia-startup-v1` in the selected install. Older packages use launcher playback automatically. See [Power On regression checks](tests/power-on.md) for the Windows test procedure.
 
-Under **Settings**, select a console and open its emulator configuration. Original Xbox settings are grouped into General, Input, Display, Audio, Network, Snapshots, System and About: filter a page, change settings across pages and select **Save changes** once. For Dreamcast, Saturn, Nintendo 64 and PlayStation, filter by name and select a setting to edit; the PlayStation list covers Scarab's own settings and every core option. For GameCube and Wii, Arcadia shows the settings Gekko and Broadway keep in `Config/Gekko.ini` (start in fullscreen, volume, the GameCube controller ports and the full list from their catalogues); graphics, Wii Remote and Wii system settings are in the emulators' game menu and settings window. For Xbox 360, Arcadia shows every Waternoose setting from its catalogue (the same settings as its game menu), with full screen, volume, aspect ratio, VSync and widescreen up front. For example, select **Xbox memory (MiB)** to switch between 64 and 128 MiB, or turn off **Fast disc loading** (Original Xbox → System) to have Coppermine read discs at a real DVD drive's speed. Arcadia reads and writes the profile used by **Play**. The configuration file editor also accepts advanced settings. If another program edits the file, reload before saving.
+Under **Settings**, select a console and open its emulator configuration. Original Xbox settings are grouped into General, Input, Display, Audio, Network, Snapshots, System and About: filter a page, change settings across pages and select **Save changes** once. For Dreamcast, Saturn, Nintendo 64 and PlayStation, filter by name and select a setting to edit; the PlayStation list covers Scarab's own settings and every core option. For GameCube and Wii, Arcadia shows the settings Gekko and Broadway keep in `Config/Gekko.ini` (start in fullscreen, volume, the GameCube controller ports and the full list from their catalogues); graphics, Wii Remote and Wii system settings are in the emulators' game menu and settings window. For Xbox 360, Arcadia shows every Waternoose setting from its catalogue (the same settings as its game menu), with full screen, volume, aspect ratio, VSync and widescreen up front. For PlayStation 2, Arcadia shows every setting of Wyvern's full-screen settings from its catalogue, kept in `inis/Wyvern.ini`, with full screen, volume, aspect ratio, internal resolution and VSync up front. For example, select **Xbox memory (MiB)** to switch between 64 and 128 MiB, or turn off **Fast disc loading** (Original Xbox → System) to have Coppermine read discs at a real DVD drive's speed. Arcadia reads and writes the profile used by **Play**. The configuration file editor also accepts advanced settings. If another program edits the file, reload before saving.
 
 To add the shared game menu and settings to an emulator, see [Building the Arcadia game menu and emulator settings](docs/game-menu-and-settings.md).
 
@@ -171,7 +174,7 @@ The catalogue in `assets\` is a JSON array of settings that may also carry `page
 
 ## What an emulator must do
 
-These are the conventions Coppermine, Holly, Titan, Reality and Scarab share. A new emulator needs
+These are the conventions Coppermine, Holly, Titan, Reality, Scarab, Gekko, Broadway, Waternoose and Wyvern share. A new emulator needs
 all of them before it gets a console file.
 
 **Releases.** Every push to the default branch (`master` or `main`) is a release tagged `v<series>.<n>`
@@ -246,6 +249,6 @@ GPL-2.0-or-later, the same as Holly. See `LICENSE`.
 ## Credits
 
 Coppermine builds on xemu and QEMU, Holly on Flycast and reicast, Titan on Ymir,
-Gekko and Broadway on Dolphin, and Waternoose on Xenia Edge, Xenia Canary and Xenia. Reality uses Mupen64Plus, ParaLLEl-RDP and
+Gekko and Broadway on Dolphin, Waternoose on Xenia Edge, Xenia Canary and Xenia, and Wyvern on PCSX2 and OpenPS2BIOS. Reality uses Mupen64Plus, ParaLLEl-RDP and
 cxd4. Scarab uses Beetle PSX HW (Mednafen) and OpenBIOS from PCSX-Redux.
 Optional box art comes from libretro-thumbnails.

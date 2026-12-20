@@ -74,6 +74,7 @@ add_executable(arcadia WIN32
     src/cpu.cpp
     src/library.cpp
     src/nintendo-disc.cpp
+    src/playstation-disc.cpp
     src/xbe.cpp
     src/covers.cpp
     src/catalog.cpp
@@ -157,4 +158,11 @@ if(BUILD_TESTING)
         target_compile_definitions(arcadia-update-tests PRIVATE _WIN32_WINNT=0x0A00 UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
     endif()
     add_test(NAME launcher-update COMMAND arcadia-update-tests)
+    add_executable(arcadia-playstation-disc-tests tests/playstation-disc.cpp src/playstation-disc.cpp src/paths.cpp)
+    target_link_libraries(arcadia-playstation-disc-tests PRIVATE chdr-static)
+    if(WIN32)
+        target_link_libraries(arcadia-playstation-disc-tests PRIVATE shell32 ole32 uuid)
+        target_compile_definitions(arcadia-playstation-disc-tests PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+    endif()
+    add_test(NAME playstation-disc COMMAND arcadia-playstation-disc-tests)
 endif()

@@ -92,6 +92,7 @@ jobs:
         test -f artifact/consoles/gamecube.json
         test -f artifact/consoles/wii.json
         test -f artifact/consoles/xbox360.json
+        test -f artifact/consoles/ps2.json
         test -s artifact/assets/branding/power-on.mp4
         for app in titan coppermine reality scarab holly gekko broadway; do
           test -s "artifact/assets/branding/openings/$app.mp4" || exit 1
@@ -105,6 +106,7 @@ jobs:
         test -s artifact/assets/gamecube-settings.json
         test -s artifact/assets/wii-settings.json
         test -s artifact/assets/xbox360-settings.json
+        test -s artifact/assets/ps2-settings.json
         test -s artifact/assets/thumbnail-placeholder.png
         test -s artifact/assets/detail-placeholder.png
         grep -a -q "Arcadia/${{ needs.tag.outputs.version }}" artifact/arcadia.exe

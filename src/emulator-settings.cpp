@@ -66,7 +66,10 @@ bool isOn(std::string value) {
   return value == "true" || value == "yes" || value == "on" || value == "1";
 }
 
-bool sdlNamedBindings(const Console &c) { return c.settings.bindings == BindingStorage::SdlNames; }
+// Reality and Scarab store SDL's names; Wyvern stores its own "SDL-<port>/<button>". Both bind the triggers.
+bool sdlNamedBindings(const Console &c) {
+  return c.settings.bindings == BindingStorage::SdlNames || c.settings.bindings == BindingStorage::Wyvern;
+}
 
 size_t offset(const std::string &s, toml::source_position p) {
   size_t i = 0;
@@ -344,6 +347,37 @@ int realityBinding(const std::string &name) {
   return button >= 0 && button < buttonCount ? button : -1;
 }
 
+// Wyvern's names for SDL's standard buttons 0-14, then the triggers.
+constexpr const char *wyvernButtons[] = {
+    "FaceSouth", "FaceEast", "FaceWest", "FaceNorth", "Back", "Guide", "Start", "LeftStick",
+    "RightStick", "LeftShoulder", "RightShoulder", "DPadUp", "DPadDown", "DPadLeft", "DPadRight"};
+static_assert(std::size(wyvernButtons) == size_t(buttonCount));
+
+// Wyvern binds port N to the Nth controller: "SDL-0/FaceSouth" for port 1's A button.
+std::string wyvernName(int binding, int port) {
+  const std::string device = "SDL-" + std::to_string(port) + "/";
+  if (binding == leftTrigger)
+    return device + "+LeftTrigger";
+  if (binding == rightTrigger)
+    return device + "+RightTrigger";
+  return binding >= 0 && binding < buttonCount ? device + wyvernButtons[binding] : std::string();
+}
+
+int wyvernBinding(const std::string &value) {
+  const auto slash = value.find('/');
+  if (value.rfind("SDL-", 0) != 0 || slash == std::string::npos)
+    return -1;
+  const std::string name = value.substr(slash + 1);
+  if (name == "+LeftTrigger")
+    return leftTrigger;
+  if (name == "+RightTrigger")
+    return rightTrigger;
+  for (int i = 0; i < buttonCount; ++i)
+    if (name == wyvernButtons[i])
+      return i;
+  return -1;
+}
+
 int defaultBinding(const RemapAction &action) {
   return action.defaultControl.empty() ? -1 : realityBinding(action.defaultControl);
 }
@@ -479,7 +513,7 @@ struct ButtonMapping {
       titanTable = root + "." + peripheral + ".Binds";
       if (!editor.table.at_path(titanTable).is_table())
         throw std::runtime_error("Start Titan once to create its default controller bindings.");
-    } else if (storage == BindingStorage::SdlNames) {
+    } else if (storage == BindingStorage::SdlNames || storage == BindingStorage::Wyvern) {
       // Each port's buttons are in the settings file, read through the editor.
       (void)joystick;
     } else if (storage == BindingStorage::Holly) {
@@ -522,15 +556,25 @@ struct ButtonMapping {
 
   Field realityField(const RemapAction &action) const {
     const int binding = defaultBinding(action);
-    return {portText(console.settings.bindingSection, port + 1), action.key, "string",
-            binding >= 0 ? realityName(binding) : "none", {}};
+    return {portText(console.settings.bindingSection, port + 1), action.key, "string", bindingText(binding), {}};
+  }
+
+  // How the settings file spells a binding.
+  std::string bindingText(int binding) const {
+    if (console.settings.bindings == BindingStorage::Wyvern)
+      return wyvernName(binding, port);
+    return binding >= 0 ? realityName(binding) : "none";
+  }
+
+  int bindingOf(const std::string &value) const {
+    return console.settings.bindings == BindingStorage::Wyvern ? wyvernBinding(value) : realityBinding(value);
   }
 
   int current(const RemapAction &action) const {
     if (sdlNamedBindings(console)) {
       const auto field = realityField(action);
       auto it = editor.pending.find(field.name());
-      return realityBinding(it == editor.pending.end() ? editor.current(field) : it->second);
+      return bindingOf(it == editor.pending.end() ? editor.current(field) : it->second);
     }
     if (xboxMap)
       return (*xboxMap)[action.key].value_or(defaultBinding(action));
@@ -568,7 +612,7 @@ struct ButtonMapping {
     if (sdlNamedBindings(console)) {
       Editor updated(editor);
       auto assign = [&](const RemapAction &item, int binding) {
-        updated.value = realityName(binding);
+        updated.value = bindingText(binding);
         updated.draft = updated.change(realityField(item));
         updated.ini = iniEntries(updated.draft, updated.mupen);
       };

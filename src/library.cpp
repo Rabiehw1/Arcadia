@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "library.h"
 #include "nintendo-disc.h"
+#include "playstation-disc.h"
 #include "xbe.h"
 #include <algorithm>
 #include <cstdio>
@@ -142,12 +143,23 @@ std::vector<Game> Library::scan(const Console& c) const
 					continue;
 			}
 			// So do the two Xboxes' disc images. An unreadable image stays with
-			// the original Xbox, as it always has.
+			// the original Xbox, as it always has, unless it is a PS2 disc.
 			if ((c.id == "xbox" || c.id == "xbox360") && (ext == ".iso" || ext == ".xiso")) {
 				const XboxDisc kind = xbe::discKind(it->path());
 				if (c.id == "xbox360" ? kind != XboxDisc::Xbox360 : kind == XboxDisc::Xbox360)
 					continue;
+				if (kind == XboxDisc::Unknown && playstationDiscKind(it->path()) == PlayStationDisc::PS2)
+					continue;
 			}
+			// PS2 shares .iso with the Xboxes, Nintendo and PS1 homebrew, and .cue and
+			// .chd with PS1: a PS2 disc image is listed only when the disc says it is
+			// one. A PS1 image stays with PS1 unless it reads as a PS2 disc.
+			if (c.id == "ps2" && (ext == ".iso" || ext == ".cue" || ext == ".chd") &&
+					playstationDiscKind(it->path()) != PlayStationDisc::PS2)
+				continue;
+			if (c.id == "ps1" && (ext == ".cue" || ext == ".chd") &&
+					playstationDiscKind(it->path()) == PlayStationDisc::PS2)
+				continue;
 			Game g;
 			g.path = it->path();
 			if (!seen.insert(g.path.lexically_normal()).second) continue;

@@ -42,6 +42,7 @@ enum class BindingStorage
 	Coppermine, // input.gamepad_mappings in coppermine.toml
 	Titan,      // Input.PortN.<pad>.Binds in Titan.toml
 	Holly,      // mappings/<controller>.cfg
+	Wyvern,     // "SDL-<port>/<button>" in [<section>], Wyvern (PCSX2's binding names)
 };
 
 struct ConsoleSettings
@@ -74,7 +75,7 @@ struct ConsoleSettings
 	std::vector<std::string> checkRawChoices; // "section.key" checked in file edits (MupenIni)
 
 	BindingStorage bindings = BindingStorage::None;
-	std::string bindingSection; // SdlNames: section, {n} is the port number
+	std::string bindingSection; // SdlNames and Wyvern: section, {n} is the port number
 	int bindingPorts = 1;
 	bool backIsGameButton = false; // otherwise Back stays the emulator's hotkey button
 	std::string bindingNote;

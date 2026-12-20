@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
   const auto consoles = root / "consoles";
   const auto assets = root / "assets";
 
-  for (const auto &id : {"xbox", "dreamcast", "saturn", "n64", "ps1", "gamecube", "wii", "xbox360"}) {
+  for (const auto &id : {"xbox", "dreamcast", "saturn", "n64", "ps1", "gamecube", "wii", "xbox360", "ps2"}) {
     try {
       const auto s = load(consoles, id);
       check(s.present && !s.file.empty(), std::string(id) + ": settings file");
@@ -50,7 +50,7 @@ int main(int argc, char **argv) {
       for (const auto *group : {&s.video, &s.audio, &s.ports})
         for (const auto &f : *group)
           check(f.choices.size() == f.labels.size(), std::string(id) + ": " + f.key + " labels");
-      if (s.bindings == BindingStorage::SdlNames)
+      if (s.bindings == BindingStorage::SdlNames || s.bindings == BindingStorage::Wyvern)
         check(s.bindingSection.find("{n}") != std::string::npos, std::string(id) + ": binding section per port");
     } catch (const std::exception &e) {
       check(false, std::string(id) + ": " + e.what());
@@ -107,6 +107,22 @@ int main(int argc, char **argv) {
             xbox360.bindings == BindingStorage::None,
         "xbox360 catalogue, no ports or remapping");
 
+  const auto ps2 = load(consoles, "ps2");
+  check(ps2.format == SettingsFormat::Ini && ps2.file == "inis/Wyvern.ini" && ps2.inArcadia &&
+            ps2.trueText == "true" && ps2.falseText == "false",
+        "ps2 file");
+  check(ps2.fullscreen.section == "UI" && ps2.fullscreen.key == "StartFullscreen" &&
+            ps2.volume.section == "SPU2/Output" && ps2.volume.key == "StandardVolume" && ps2.volumeScale == 100,
+        "ps2 fields");
+  check(ps2.catalog == "ps2-settings.json" && ps2.ports.size() == 2 && ps2.ports[0].section == "Pad1" &&
+            ps2.ports[1].section == "Pad2" && ps2.ports[0].key == "Type" && ps2.ports[0].initial == "DualShock2" &&
+            ps2.ports[1].initial == "None",
+        "ps2 catalogue and ports");
+  check(ps2.bindings == BindingStorage::Wyvern && ps2.bindingSection == "Pad{n}" && ps2.bindingPorts == 2 &&
+            ps2.backIsGameButton && ps2.actions.size() == 16 && ps2.actions[0].key == "Cross" &&
+            ps2.actions[0].defaultControl == "a" && ps2.actions[10].key == "Select",
+        "ps2 remap");
+
   check(portText("Input-Reality-Port{n}", 3) == "Input-Reality-Port3", "port number");
   check(portText("Port {letter}", 2) == "Port B", "port letter");
   check(portText("SIDevice{index}", 1) == "SIDevice0", "port index");
@@ -119,6 +135,8 @@ int main(int argc, char **argv) {
         "booleans outside ini");
   check(throws(R"({"file": "x.ini", "format": "ini", "remap": {"storage": "sdl-names", "actions": [{"label": "A", "key": "A"}]}, )" +
                minimal + "}"), "sdl-names without a section");
+  check(throws(R"({"file": "x.ini", "format": "ini", "remap": {"storage": "wyvern", "actions": [{"label": "A", "key": "A"}]}, )" +
+               minimal + "}"), "wyvern without a section");
 
   if (failures)
     return 1;

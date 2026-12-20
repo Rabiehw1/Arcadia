@@ -91,6 +91,8 @@ BindingStorage storage(const std::string &name) {
     return BindingStorage::Titan;
   if (name == "holly")
     return BindingStorage::Holly;
+  if (name == "wyvern")
+    return BindingStorage::Wyvern;
   throw std::runtime_error("unknown remap storage \"" + name + "\"");
 }
 
@@ -107,8 +109,8 @@ void remap(const json &j, ConsoleSettings &s) {
     throw std::runtime_error("remap.actions is empty");
   if (s.bindingPorts < 1 || s.bindingPorts > 8)
     throw std::runtime_error("remap.ports must be 1 to 8");
-  if (s.bindings == BindingStorage::SdlNames && s.bindingSection.empty())
-    throw std::runtime_error("remap.section is required for sdl-names");
+  if ((s.bindings == BindingStorage::SdlNames || s.bindings == BindingStorage::Wyvern) && s.bindingSection.empty())
+    throw std::runtime_error("remap.section is required for sdl-names and wyvern");
 }
 
 void pages(const json &j, ConsoleSettings &s) {

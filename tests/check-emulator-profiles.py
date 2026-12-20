@@ -8,6 +8,7 @@ root = Path(__file__).resolve().parents[1]
 common = root.parent / "Gamecube-and-Wii/Source/Core/Common"
 reality = root.parent / "Reality/external/mupen64plus-core/src/api/config.c"
 scarab = root.parent / "Playstation-1/external/beetle-psx"
+wyvern = root.parent / "Wyvern"
 
 
 def definition(path, key):
@@ -43,4 +44,9 @@ for row in rows:
     for field in ("title", "hint"):
         assert not re.search("mednafen|libretro|beetle", row.get(field, ""), re.I), key
 assert prefix + "internal_resolution" in keys and prefix + "internal_resolution" in editor
-print(f"Matched {main}, {filename}, and {len(keys)} unique Scarab options.")
+# Wyvern keeps inis/Wyvern.ini in its data folder, and the catalogue in Arcadia is its own.
+assert '"Wyvern.ini"' in (wyvern / "wyvern-qt/QtHost.cpp").read_text()
+assert "StartFullscreen = true" in profile("ps2")["inis/Wyvern.ini"]
+assert json.loads((wyvern / "bin/resources/settings-catalogue.json").read_text()) == json.loads(
+    (root / "assets/ps2-settings.json").read_text()), "assets/ps2-settings.json is out of date"
+print(f"Matched {main}, {filename}, Wyvern.ini, and {len(keys)} unique Scarab options.")

@@ -15,6 +15,7 @@ Status (December 2026):
 | Scarab | `ps1` | Yes | Every setting, built in | Catalogue from `--list-settings` |
 | Gekko / Broadway | `gamecube` / `wii` | Yes | Curated pages, then **More settings** | Catalogue from `--list-settings` (`Config/Gekko.ini` only) |
 | Waternoose | `xbox360` | Yes | Every setting, built in | Catalogue from `--list-settings` |
+| Wyvern | `ps2` | Yes | The emulator's full-screen settings | Catalogue from `--list-settings` (`inis/Wyvern.ini`) |
 
 Reality and Scarab are the model for new work. Each has every setting in its game menu and a
 generated catalogue for Arcadia, and has no separate settings window.
@@ -279,6 +280,13 @@ Leave these as they are, or align them on purpose:
   enabled only for the dashboard, since games swap discs themselves. Settings come from the cvar
   registry: curated pages (Video, Audio, Controllers, System, Network, Interface), then one page per
   cvar category.
+- **Wyvern:** the card uses Roboto rather than Roboto Condensed, from the full-screen interface
+  it is drawn in. Load state lists slots 1-10, as the emulator numbers them. Settings and
+  Controllers open the emulator's own full-screen settings (every setting, in its own style), and
+  closing them returns to the menu. Manage saves lists and deletes save states only; memory cards
+  are left to the Memory Cards settings page. Guide or Escape opens the menu; there is no
+  Select + Start shortcut. The settings file is `inis/Wyvern.ini`, a plain INI with `true`/`false`,
+  and controller bindings are written as `SDL-<port>/<button>` in the `Pad<n>` sections.
 - **Coppermine:** the Settings tile opens a short list (volume, full screen, display mode, aspect
   ratio, snapshots, **All settings...** and **Exit Coppermine**). **All settings...** opens the full
   main menu instead of pages inside the game menu.
