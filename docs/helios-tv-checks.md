@@ -14,7 +14,7 @@ The Windows validation builds are on temporary branches. The isolated test harne
 | Broadway | [8f3773e](https://github.com/Rabiehw1/Gamecube-and-Wii/actions/runs/50674515478) | Mario Kart Wii passed separately in the Wii profile. |
 | Scarab | [1ae2871](https://github.com/Rabiehw1/Playstation-1/actions/runs/50674832444) | 007 The World Is Not Enough passed the Windows menu sequence. |
 | Titan | [36ecb07](https://github.com/Rabiehw1/Titan/actions/runs/50675953527) | Die Hard Arcade passed the Windows menu sequence. The validation workflow now checks original database blobs using the release hashes. |
-| Coppermine | [cb69ffb](https://github.com/Rabiehw1/Original-Xbox/actions/runs/50674835957) | 007 Everything or Nothing received both events. Native framebuffer captures show the menu remained open. The background test did not move selection or verify Return to library. |
+| Coppermine | [cb69ffb](https://github.com/Rabiehw1/Original-Xbox/actions/runs/50674835957) | 007 Everything or Nothing passed with the SDL window in the foreground. The game resumed, paused again, kept Load state selected after a repeat request and exited normally through Return to library. The test used directed keyboard input during the opening logos. |
 | Waternoose | [1f62f04](https://github.com/Rabiehw1/Xbox360/actions/runs/50676488390) | Assassin’s Creed III paused on frame 940, advanced to 1099 after Resume, then remained at 1099 through a repeat. The opening test held frame 2. The game exited through its menu and kept the desktop windowed setting. |
 | Wyvern | [eb6895d](https://github.com/Rabiehw1/Wyvern/actions/runs/50674520856) | A local EE graphics test ELF passed borderless display, repeated disconnect and exit with five Down steps. A PS2 game still needs testing. |
 | Kraken | [9bc099a](https://github.com/Rabiehw1/Kraken/actions/runs/50674517797) | Two configuration runs preserved windowed mode and rotated the log. No PS3 firmware and game were configured for a play test. |
@@ -57,6 +57,7 @@ The final Windows run used the released 0.1.45 core, audio and RSP with locally 
 
 - Run CTest with `BUILD_TESTING=ON`. The TV session test uses SDL's dummy video driver and real Windows events. Check the missing listener, repeated status, reconnect, cancelled launch, process change and window restoration cases.
 - Run the Helios chord test and Reality's controller and pause tests in their repositories. Pass the path to `arcadia-tv-tests.exe` as `-PauseSender` to exercise the launcher's delivery code. With Reality, the game VI count must stay unchanged between menu open and close, advance after Resume, then stop on the second pause. Verify that an audio edit survives while the old desktop window preference remains intact.
+- For Coppermine use `-Visible -CheckResume -CheckReturn`. Focus the game before sending keys and verify the foreground window before each press. A hidden SDL window can consume the pause event while ignoring navigation. Inspect the native shots for the menu, a resumed game frame and the retained Load state selection after two Down presses. Check for a clean exit in `logs/last-session.json`.
 - The offline runs use synthetic connection changes and keyboard navigation. They do not exercise the network, installed service, physical TV controls or live launcher focus.
 
 ## Live acceptance for each emulator
