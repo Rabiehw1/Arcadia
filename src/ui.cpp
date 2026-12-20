@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Modified by Arcadia contributors on 2026-12-18 for product settings and credits.
 #include "ui.h"
+#include "streaming.h"
 #include "browser.h"
 #include "emulator-settings.h"
 #include <SDL.h>
@@ -211,7 +212,7 @@ static void sidebar(App& app, LibraryBrowser& browser, bool compact)
 
 }
 
-static void settings(App& app)
+static void settings(App& app, bool showStreaming)
 {
 	text(Face::Heading, "Settings");
 	gap(7);
@@ -250,6 +251,12 @@ static void settings(App& app)
 			ImGui::PopID();
 			ImGui::EndTabItem();
 		}
+#ifdef _WIN32
+        if (ImGui::BeginTabItem("Streaming", nullptr, showStreaming ? ImGuiTabItemFlags_SetSelected : 0)) {
+            streaming::settings(app);
+            ImGui::EndTabItem();
+        }
+#endif
 		ImGui::EndTabBar();
 	}
 }
@@ -265,6 +272,12 @@ void drawUi(App& app, bool returnedToLibrary)
 {
 	pruneThumbnails();
 	static LibraryBrowser browser;
+    const bool showStreaming = streaming::previewSettings();
+    if (showStreaming) browser.show(Page::Settings);
+    if (streaming::takeLibraryFocus()) {
+        browser.show(Page::Library);
+        browser.restoreGameFocus();
+    }
 	if (returnedToLibrary && browser.page() != Page::Settings)
 		browser.restoreGameFocus();
 	auto* vp = ImGui::GetMainViewport();
@@ -289,7 +302,7 @@ void drawUi(App& app, bool returnedToLibrary)
 	ImGui::SameLine(0, 0);
 	if (browser.page() == Page::Settings) {
 		beginPane("System settings", ImVec2(w - rail, h), 24, 22);
-		settings(app);
+		settings(app, showStreaming);
 		ImGui::EndChild();
 	} else {
 		beginPane("Catalog", ImVec2(catalogWidth, h), compact ? 14 : 21, 20);

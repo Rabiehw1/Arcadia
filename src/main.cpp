@@ -3,6 +3,7 @@
 // Titan (Saturn) and Reality (Nintendo 64) emulators. SDL2 window, OpenGL 3 context, Dear ImGui interface.
 #include "app.h"
 #include "ui.h"
+#include "streaming.h"
 #include "desk.h"
 #include "settings-host.h"
 #include "power-on.h"
@@ -30,6 +31,7 @@ int main(int argc, char *argv[])
 	for (int i = 1; i < argc; i++) {
 		if (i + 1 < argc && !strcmp(argv[i], "--screenshot"))
 			shot = argv[i + 1];
+		if (!strcmp(argv[i], "--streaming-settings"))streaming::showSettings();
 		if (!strcmp(argv[i], "--confirm-update"))
 			confirmUpdate = true;   // started by a self-update, which waits for us
 	}
@@ -153,6 +155,7 @@ int main(int argc, char *argv[])
 			got = SDL_PollEvent(&ev);
 		}
 		app.poll();
+		streaming::tick(app, window);
 		if (app.restartStarted) break;
 		if (!app.editingEmulator()) {
 			settingsHost.reset();
@@ -214,6 +217,7 @@ int main(int argc, char *argv[])
 		SDL_GL_SwapWindow(window);
 	}
 
+	streaming::shutdown(window);
 	intro.stop();
 	ImGui_ImplOpenGL3_Shutdown();
 	ImGui_ImplSDL2_Shutdown();

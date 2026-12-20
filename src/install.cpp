@@ -92,13 +92,13 @@ static fs::path signedSeenMarker()
 	return paths::dataRoot() / "signed-releases-seen";
 }
 
-static bool checkSignature(const std::string& base, const std::string& manifest, std::string& error)
+static bool checkSignature(const std::string& base, const std::string& manifest, std::string& error, bool required)
 {
 	std::string sig, fetchError;
 	if (!http::get(base + "manifest.json.sig", sig, fetchError))
 	{
 		std::error_code ec;
-		if (kRequireSignedReleases || fs::exists(signedSeenMarker(), ec))
+		if (required || kRequireSignedReleases || fs::exists(signedSeenMarker(), ec))
 		{
 			error = "the release is not signed (" + fetchError + ")";
 			return false;
@@ -108,7 +108,7 @@ static bool checkSignature(const std::string& base, const std::string& manifest,
 	std::string keyId;
 	if (!verifyManifestSignature(manifest, sig, keyId, error))
 		return false;
-	paths::writeFileAtomic(signedSeenMarker(), keyId + "\n");
+	if (!required) paths::writeFileAtomic(signedSeenMarker(), keyId + "\n");
 	return true;
 }
 
@@ -129,7 +129,7 @@ bool latestRelease(const Console& c, Release& out, std::string& error)
 		std::string base = "https://github.com/" + c.repo + "/releases/download/" + out.tag + "/";
 		if (!http::get(base + "manifest.json", body, error))
 			return false;
-		if (c.signedReleases && !checkSignature(base, body, error))
+		if ((c.signedReleases || c.requireSignature) && !checkSignature(base, body, error, c.requireSignature))
 			return false;
 		json m = json::parse(body);
 		if (m.value("schema", 0) != 1 || m.value("tag", std::string()) != out.tag)

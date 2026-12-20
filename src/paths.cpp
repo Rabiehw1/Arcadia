@@ -170,7 +170,10 @@ fs::path dataRoot()
 	static fs::path root;
 	if (!root.empty())
 		return root;
-#ifdef _WIN32
+#if defined(_WIN32) && defined(ARCADIA_ISOLATED_PREVIEW)
+	// A test launcher must never migrate a user’s installed library into a preview folder.
+	root = exeDir();
+#elif defined(_WIN32)
 	// Arcadia keeps its data in its own folder, beside arcadia.exe.
 	const fs::path own = exeDir();
 	const fs::path legacy = legacyRoot();

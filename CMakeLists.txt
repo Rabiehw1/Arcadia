@@ -61,6 +61,8 @@ target_link_libraries(imgui PUBLIC SDL2::SDL2-static)
 
 add_executable(arcadia WIN32
     src/main.cpp
+    src/streaming.cpp
+    src/streaming-tiles.cpp
     src/app.cpp
     src/console.cpp
     src/console-settings.cpp
@@ -95,8 +97,12 @@ target_include_directories(arcadia PRIVATE third_party/monocypher)
 target_link_libraries(arcadia PRIVATE imgui SDL2::SDL2main nlohmann_json::nlohmann_json chdr-static miniz tomlplusplus::tomlplusplus)
 if(WIN32)
     enable_language(RC)
-    target_sources(arcadia PRIVATE design/arcadia.rc src/power-on.cpp)
-    target_link_libraries(arcadia PRIVATE mfuuid dwmapi gdi32)
+    option(ARCADIA_ISOLATED_PREVIEW "Use only the Windows preview directory for launcher data" OFF)
+    if(ARCADIA_ISOLATED_PREVIEW)
+        target_compile_definitions(arcadia PRIVATE ARCADIA_ISOLATED_PREVIEW=1)
+    endif()
+    target_sources(arcadia PRIVATE design/arcadia.rc src/power-on.cpp src/streaming-windows.cpp src/streaming-session.cpp)
+    target_link_libraries(arcadia PRIVATE mfuuid dwmapi gdi32 advapi32 iphlpapi ws2_32 crypt32)
     target_include_directories(arcadia PRIVATE design)
     target_link_libraries(arcadia PRIVATE winhttp opengl32 shell32 windowscodecs ole32 uuid comdlg32)
     target_compile_definitions(arcadia PRIVATE _WIN32_WINNT=0x0A00 UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
@@ -120,6 +126,27 @@ install(FILES LICENSE DESTINATION . RENAME LICENSE.txt)
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(arcadia-streaming-tests tests/streaming.cpp src/streaming-tiles.cpp src/sha256.cpp)
+    target_include_directories(arcadia-streaming-tests PRIVATE src)
+    add_test(NAME arcadia-streaming COMMAND arcadia-streaming-tests)
+    if(WIN32)
+        add_executable(arcadia-tv-tests tests/streaming-session.cpp src/streaming-session.cpp)
+        target_compile_definitions(arcadia-tv-tests PRIVATE SDL_MAIN_HANDLED NOMINMAX)
+        target_link_libraries(arcadia-tv-tests PRIVATE nlohmann_json::nlohmann_json SDL2::SDL2-static)
+        add_test(NAME arcadia-tv-session COMMAND arcadia-tv-tests)
+
+        # Explicit target only. Never start a system service during unattended CTest.
+        add_executable(arcadia-service-check EXCLUDE_FROM_ALL tests/streaming-windows.cpp
+            src/streaming-windows.cpp src/streaming-tiles.cpp src/install.cpp src/archive.cpp
+            src/launcher-update.cpp src/release-signature.cpp src/cpu.cpp src/sha256.cpp
+            src/paths.cpp src/process.cpp src/http.cpp src/download-limits.cpp third_party/monocypher/monocypher.c
+            third_party/monocypher/monocypher-ed25519.c)
+        target_include_directories(arcadia-service-check PRIVATE third_party/monocypher)
+        target_compile_definitions(arcadia-service-check PRIVATE _WIN32_WINNT=0x0A00 UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN ARCADIA_VERSION="${ARCADIA_VERSION}")
+        target_link_libraries(arcadia-service-check PRIVATE nlohmann_json::nlohmann_json miniz
+            winhttp shell32 windowscodecs ole32 uuid advapi32 iphlpapi ws2_32 crypt32)
+        add_dependencies(arcadia-service-check arcadia)
+    endif()
     add_executable(arcadia-catalog-tests tests/game-catalog.cpp src/catalog.cpp src/paths.cpp
         src/covers.cpp src/http.cpp src/download-limits.cpp)
     target_compile_definitions(arcadia-catalog-tests PRIVATE ARCADIA_VERSION="${ARCADIA_VERSION}")
