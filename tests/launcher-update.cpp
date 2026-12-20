@@ -8,6 +8,10 @@
 #include <chrono>
 #include <thread>
 #include "../src/paths.h"
+#ifdef _WIN32
+#include <windows.h>
+#include <cstring>
+#endif
 #include "../src/release-signature.h"
 #include <cstdio>
 #include <fstream>
@@ -167,6 +171,25 @@ static void updates()
 	}
 }
 
+static bool sameImage(const fs::path& a, const fs::path& b)
+{
+    // A live POSIX rename can leave distinct cached path names for the same file.
+    // Compare actual volume and file ID, including the high 64 bits on ReFS.
+    auto identity = [](const fs::path& name, FILE_ID_INFO& id) {
+        HANDLE f = CreateFileW(name.c_str(), FILE_READ_ATTRIBUTES,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (f == INVALID_HANDLE_VALUE) return false;
+        bool ok = GetFileInformationByHandleEx(f, FileIdInfo, &id, sizeof id);
+        CloseHandle(f);
+        return ok;
+    };
+    FILE_ID_INFO left{}, right{};
+    bool ok = identity(a, left) && identity(b, right);
+    CHECK(ok);
+    return ok && left.VolumeSerialNumber == right.VolumeSerialNumber &&
+           std::memcmp(left.FileId.Identifier, right.FileId.Identifier, sizeof left.FileId.Identifier) == 0;
+}
+
 // Exercise real image mappings on the release runner. Both processes
 // stay alive through the replacement and the reverse operation.
 static void runningImages(const fs::path& self)
@@ -188,10 +211,10 @@ static void runningImages(const fs::path& self)
 			std::fprintf(stderr, "live replacement failed: %s\n", error.c_str());
 		CHECK(applied);
 		if (applied) {
-			CHECK(!fs::equivalent(exe, root / "original"));
+			CHECK(!sameImage(exe, root / "original"));
 			CHECK(next.start(exe, { "--hold-image" }, root, error));
 			CHECK(rollback(root, error));
-			CHECK(fs::equivalent(exe, root / "original"));
+			CHECK(sameImage(exe, root / "original"));
 			CHECK(old.running() && next.running());
 			next.terminate();
 		}
