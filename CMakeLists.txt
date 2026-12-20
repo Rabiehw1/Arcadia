@@ -141,9 +141,9 @@ if(BUILD_TESTING)
     target_include_directories(arcadia-streaming-tests PRIVATE src)
     add_test(NAME arcadia-streaming COMMAND arcadia-streaming-tests)
     if(WIN32)
-        add_executable(arcadia-tv-tests tests/streaming-session.cpp src/streaming-session.cpp)
+        add_executable(arcadia-tv-tests tests/streaming-session.cpp src/streaming-session.cpp src/process.cpp src/paths.cpp)
         target_compile_definitions(arcadia-tv-tests PRIVATE SDL_MAIN_HANDLED NOMINMAX)
-        target_link_libraries(arcadia-tv-tests PRIVATE nlohmann_json::nlohmann_json SDL2::SDL2-static)
+        target_link_libraries(arcadia-tv-tests PRIVATE nlohmann_json::nlohmann_json SDL2::SDL2-static shell32 ole32 uuid)
         add_test(NAME arcadia-tv-session COMMAND arcadia-tv-tests)
 
         # Explicit target only. Never start a system service during unattended CTest.

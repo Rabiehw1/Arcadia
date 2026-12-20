@@ -51,7 +51,7 @@ Process::~Process()
 }
 
 bool Process::start(const fs::path& exe, const std::vector<std::string>& args, const fs::path& workDir,
-		std::string& error)
+		std::string& error, bool tvGame)
 {
 #ifdef _WIN32
 	std::wstring cmd = quote(exe.wstring());
@@ -60,7 +60,36 @@ bool Process::start(const fs::path& exe, const std::vector<std::string>& args, c
 	STARTUPINFOW si{};
 	si.cb = sizeof(si);
 	PROCESS_INFORMATION pi{};
-	if (!CreateProcessW(exe.c_str(), &cmd[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr,
+	// Never set a process-global switch. Concurrent updater and settings launches
+	// must retain the desktop environment, even when the user opens them on TV.
+	static constexpr wchar_t key[] = L"ARCADIA_TV_SESSION=";
+	std::wstring env;
+	wchar_t* base = GetEnvironmentStringsW();
+	if (!base)
+	{
+		error = "Cannot read the Windows launch environment.";
+		return false;
+	}
+	bool insert = tvGame;
+	for (auto p = base; *p; p += wcslen(p) + 1)
+	{
+		const int order = _wcsnicmp(p, key, (sizeof(key) / sizeof(wchar_t)) - 1);
+		if (order == 0)
+			continue;
+		if (insert && order > 0)
+		{
+			env.append(key).append(L"1").push_back(0);
+			insert = false;
+		}
+		env.append(p).push_back(0);
+	}
+	FreeEnvironmentStringsW(base);
+	if (insert)
+		env.append(key).append(L"1").push_back(0);
+	if (env.empty())
+		env.push_back(0);
+	if (!CreateProcessW(exe.c_str(), &cmd[0], nullptr, nullptr, FALSE,
+			CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT, env.data(),
 			workDir.c_str(), &si, &pi))
 	{
 		error = "starting " + paths::toUtf8(exe.filename()) + " failed (error " +
@@ -71,6 +100,7 @@ bool Process::start(const fs::path& exe, const std::vector<std::string>& args, c
 	handle_ = pi.hProcess;
 	return true;
 #else
+	(void)tvGame;
 	std::vector<std::string> all{ exe.string() };
 	all.insert(all.end(), args.begin(), args.end());
 	std::vector<char *> argv;

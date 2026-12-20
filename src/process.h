@@ -10,7 +10,7 @@ class Process
 public:
 	~Process();
 	bool start(const fs::path& exe, const std::vector<std::string>& args, const fs::path& workDir,
-			std::string& error);
+			std::string& error, bool tvGame = false);
 	// True while the process runs.
 	bool running();
 	// Ends the process (if running) and waits for it to exit.

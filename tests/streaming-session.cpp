@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "../src/streaming-session.h"
+#include "../src/process.h"
+#include "../tools/arcadia_tv.h"
 #include <windows.h>
 #include <charconv>
 #include <chrono>
@@ -52,11 +54,74 @@ static void testDisconnect()
     CloseHandle(event);
 }
 
+static int childProbe(bool tv)
+{
+    wchar_t value[16] = {};
+    if (arcadia_tv::active() != tv ||
+        !GetEnvironmentVariableW(L"ARCADIA_TEST_SENTINEL", value, 16) ||
+        std::wstring_view(value) != L"\u00e9") return 3;
+    if (!tv) return arcadia_tv::take_pause() ? 4 : 0;
+    if (arcadia_tv::take_pause(false)) return 5;
+    const auto name = L"Local\\Arcadia.Test.Consumed." + std::to_wstring(GetCurrentProcessId());
+    auto ack = CreateEventW(nullptr, FALSE, FALSE, name.c_str());
+    if (!ack) return 6;
+    for (int i = 0; i < 2; ++i) {
+        auto deadline = GetTickCount64() + 5000;
+        while (!arcadia_tv::take_pause()) {
+            if (GetTickCount64() >= deadline) return 7;
+            Sleep(5);
+        }
+        if (arcadia_tv::take_pause()) return 8;
+        if (!SetEvent(ack)) return 9;
+    }
+    CloseHandle(ack);
+    return 0;
+}
+
+static void testChild()
+{
+    REQUIRE(SetEnvironmentVariableW(L"ARCADIA_TEST_SENTINEL", L"\u00e9"));
+    for (bool tv : {false, true, false}) {
+        // Exercise both setting and clearing a conflicting inherited value.
+        REQUIRE(SetEnvironmentVariableW(L"Arcadia_Tv_Session", tv ? L"0" : L"1"));
+        Process child;
+        std::string error;
+        const auto dir = paths::exeDir();
+        REQUIRE(child.start(dir / "arcadia-tv-tests.exe", {tv ? "--tv" : "--desktop"}, dir, error, tv));
+        const auto deadline = GetTickCount64() + 10000;
+        if (tv) {
+            const auto id = child.id();
+            const auto name = L"Local\\Arcadia.Test.Consumed." + std::to_wstring(id);
+            auto ack = CreateEventW(nullptr, FALSE, FALSE, name.c_str());
+            REQUIRE(ack);
+            streaming::DisconnectPause pause;
+            for (int i = 0; i < 2; ++i) {
+                pause.observe(true, id, false);
+                pause.observe(false, id, false);
+                while (!pause.deliver(id, false)) {
+                    REQUIRE(child.running() && GetTickCount64() < deadline);
+                    Sleep(5);
+                }
+                REQUIRE(WaitForSingleObject(ack, 5000) == WAIT_OBJECT_0);
+            }
+            CloseHandle(ack);
+        }
+        while (child.running()) {
+            REQUIRE(GetTickCount64() < deadline);
+            Sleep(5);
+        }
+        REQUIRE(child.exitCode() == 0);
+    }
+    REQUIRE(SetEnvironmentVariableW(L"ARCADIA_TEST_SENTINEL", nullptr));
+    REQUIRE(SetEnvironmentVariableW(L"ARCADIA_TV_SESSION", nullptr));
+}
+
 int main(int argc, char** argv)
 {
     // Optional integration mode for the emulator's isolated Windows test.
     if (argc == 2) {
         std::string_view arg(argv[1]);
+        if (arg == "--desktop" || arg == "--tv") return childProbe(arg == "--tv");
         unsigned long pid = 0;
         const auto end = arg.data() + arg.size();
         auto parsed = std::from_chars(arg.data(), end, pid);
@@ -72,6 +137,7 @@ int main(int argc, char** argv)
         ("arcadia-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".json");
     try {
         testDisconnect();
+        testChild();
         REQUIRE(streaming::sessionAge(598, 601) == 0);
         REQUIRE(streaming::sessionAge(601, 601) == 0);
         REQUIRE(streaming::sessionAge(20602, 601) == 20001);

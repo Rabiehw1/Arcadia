@@ -425,8 +425,10 @@ void App::startEmulator(size_t index, const Game *game, bool settings, std::opti
 	std::vector<std::string> args;
 	for (const auto& a : v.console.args)
 		args.push_back(expandArg(a, vars));
+	bool tvGame = false;
 #ifdef _WIN32
-	if (game && !settings && streaming::tvActive())
+	tvGame = game && !settings && streaming::tvActive();
+	if (tvGame)
 		args.insert(args.end(), v.console.tvFullscreenArgs.begin(), v.console.tvFullscreenArgs.end());
 #endif
 	if (cover) {
@@ -440,7 +442,7 @@ void App::startEmulator(size_t index, const Game *game, bool settings, std::opti
 	previousSessionRecord_.clear();
 	paths::readFile(logs / "last-session.json", previousSessionRecord_);
 	std::string error;
-	if (!process_.start(exe, args, dir, error))
+	if (!process_.start(exe, args, dir, error, tvGame))
 	{
 		setMessage(error);
 		return;

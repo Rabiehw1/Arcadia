@@ -411,8 +411,7 @@ void PowerOn::draw(App& app, SDL_Window* window)
 		visible_ = 0;
 		consoleId_ = app.introConsole().id;
 		cover_ = std::make_shared<Cover>(window);
-		cover_->fullscreen = (streaming::tvActive() && !app.introConsole().tvFullscreenArgs.empty()) ||
-		                     emulatorStartsFullscreen(app.introConsole());
+		cover_->fullscreen = streaming::tvActive() || emulatorStartsFullscreen(app.introConsole());
 		// Delegated launches still wait for neutral input and protect the
 		// desktop until the emulator owns a stable window. No local decoder.
 		if (!cover_->hwnd || app.opening() != App::Opening::Launcher) {
