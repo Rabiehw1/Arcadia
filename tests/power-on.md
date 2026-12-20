@@ -1,7 +1,7 @@
 ## Native console sequence
 
 Use a matching emulator build with the startup marker. Run check-power-on.ps1 for
-xbox, saturn, dreamcast, ps1, n64, gamecube and wii. Expect 4 seconds of Power On
+xbox, saturn, dreamcast, ps1, n64, gamecube, wii, ps2 and ps3. Expect 4 seconds of Power On
 and 5 seconds of the matching console in the same window. Check the cut at 4s,
 the final fade, game audio and input using a display and speaker recording.
 Test Start and A separately. Hold the button at launch, release it and press it again during each segment on separate runs. Repeat with Esc.
@@ -11,14 +11,14 @@ play alone. Older builds ignore the extra assets. Update the timings below to
 
 # Power On launch regression check
 
-Run this on Windows when changing the launcher, controller polling, emulator startup, or media packaging. Use an isolated library and local media. Exercise all seven systems individually.
+Run this on Windows when changing the launcher, controller polling, emulator startup, or media packaging. Use an isolated library and local media. Exercise each selected system individually.
 
 1. Set the emulator to fullscreen. Record the monitor with speaker loopback and sample which process owns the center and bottom edge of the screen. A window-only recording can miss desktop flashes.
 2. Click Play. Compare the four-second opening and sound with `assets/branding/power-on.mp4`. Check the handoff frame by frame for desktop, taskbar, helper console, or library exposure. Include a fullscreen run where the game changes display resolution and one where it briefly opens a smaller window.
 3. Run this check with Start and again with A. Hold the button through launch. The sting should continue until its natural end. Repeat, releasing the button and pressing it again during playback. Hold through the cut to black. The emulator should wait for release. Check that the game receives no launch or skip press. Repeat with Escape for the skip.
 4. For legacy installs without the marker, check `consoles/<id>/logs/power-on.log` against the recording. Times are Windows uptime in milliseconds. Expect one film start, one end or skip, audio closed, controls released, one emulator process start, visibility for the same PID, then cover removal. Confirm speaker output from the sting ends before game startup. Verify that exiting the game restores the library.
 5. Repeat in windowed mode. The desktop can be visible around a window once the game appears. It should never replace the game area during handoff.
-6. Close Arcadia and add `"power_on": {"gamecube": false, "wii": false, "saturn": false, "dreamcast": false, "n64": false, "ps1": false, "xbox": false}` and `"saturn_power_on": false` to the test library’s `arcadia.json`. Restart Arcadia and launch a game on each system. All seven openings should play automatically. Verify the old keys disappear on the next library save. Launching without a game or opening settings should bypass playback.
+6. Close Arcadia and add `"power_on": {"gamecube": false, "wii": false, "saturn": false, "dreamcast": false, "n64": false, "ps1": false, "xbox": false}` and `"saturn_power_on": false` to the test library’s `arcadia.json`. Restart Arcadia and launch a game on each system. Each opening should play automatically. Verify the old keys disappear on the next library save. Launching without a game or opening settings should bypass playback.
 7. In a disposable copy, omit the MP4. Expect a successful game launch without the movie. A missing path is ignored by the native player. A damaged movie should log a decoder failure. During delegated playback, close the game window and verify Arcadia recovers. During legacy playback, closing Arcadia must cancel the launch.
 
 ## Emulator playback on Windows
@@ -32,6 +32,20 @@ Check the latest completed launches with PowerShell.
 ```powershell
 ./tests/check-power-on.ps1 -ConsoleRoot 'C:/path/to/test-library/consoles'
 ```
+
+The default run checks the original seven systems. For Wyvern and Kraken, use
+matching Windows builds and run the following in PowerShell.
+
+```powershell
+./tests/check-power-on.ps1 -ConsoleRoot 'C:/path/to/test-library/consoles' -Systems ps2,ps3
+```
+
+Wyvern and Kraken ship their console clips next to the marker in the emulator
+installation. Move `data/wyvern.mp4` or `data/kraken.mp4` aside for the four-second
+fallback test. Restore the clip before running the nine-second log check.
+A direct interactive command-line game launch should play the five-second
+console clip alone. Confirm the game path in `last-session.json` is still the
+selected title, including when launching a PS3 disc through `PS3_DISC.SFB`.
 
 For a single console, specify just its ID, for example `-Systems gamecube`. Check both logs from the same Windows
 boot. `power-on.log` records the launcher, and `startup.log` records the
