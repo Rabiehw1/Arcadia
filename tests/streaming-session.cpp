@@ -13,6 +13,11 @@ int main()
     auto path = fs::temp_directory_path() /
         ("arcadia-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".json");
     try {
+        REQUIRE(streaming::sessionAge(598, 601) == 0);
+        REQUIRE(streaming::sessionAge(601, 601) == 0);
+        REQUIRE(streaming::sessionAge(20602, 601) == 20001);
+        REQUIRE(std::string(streaming::requestName(true)) == "tv-preview-request.json");
+        REQUIRE(std::string(streaming::requestName(false)) == "tv-request.json");
         const std::string id(64, 'a');
         auto write = [&](const std::string& data) {
             std::ofstream file(path, std::ios::binary);

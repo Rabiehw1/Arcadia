@@ -93,7 +93,12 @@ int main(int argc, char *argv[])
 	if (SDL_GetDisplayDPI(0, &dpi, nullptr, nullptr) != 0 || dpi <= 0.f)
 		dpi = 96.f;
 	float scale = dpi / 96.f;
-	SDL_Window *window = SDL_CreateWindow("Arcadia", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+#ifdef ARCADIA_ISOLATED_PREVIEW
+	constexpr auto windowTitle = "Arcadia - Helios Preview";
+#else
+	constexpr auto windowTitle = "Arcadia";
+#endif
+	SDL_Window *window = SDL_CreateWindow(windowTitle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
 			(int)(1360 * scale), (int)(780 * scale),
 			SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
 	if (!window)

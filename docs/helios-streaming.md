@@ -4,7 +4,7 @@ Helios is the Windows host. Moonlight on the TV receives the entire display and 
 
 ## Use the local preview
 
-1. Keep the normal Arcadia installation in place. Open the separate Arcadia preview on the PC before choosing a tile in Moonlight. Close any older portable Helios dashboard first.
+1. Keep the normal Arcadia installation in place. Use Helios 0.1.3 or later installed with `-PreviewLauncher` pointing to this isolated preview. Close any older portable Helios dashboard first.
 2. Open **Settings → Streaming**. Check that the service is ready and the virtual Xbox controller is installed. The service starts automatically and waits offline until you enable hosting.
 3. Choose the home Wi-Fi or Ethernet address. **This PC only** allows local testing. Select a bitrate limit of 15, 25 or 50 Mbps. Choose the resolution and frame rate in Moonlight.
 4. Choose **Arcadia only**, **Bookmarks** or **Recently played**. Start streaming. The latter two add up to six games from installed emulators. Stop and restart streaming after changing the list.
@@ -25,7 +25,7 @@ Arcadia sends names, opaque game identifiers and optional PNG covers to the serv
 
 The library selects a matching display mode when supported and otherwise fills the desktop. Arcadia retains its original window position and size across reconnects. Disconnecting during a game leaves the game running. The library restores the local window after the game exits.
 
-The service's cold-launch target is the installed Arcadia in Program Files (x86). Until that version includes streaming support, start the preview first. The preview may coexist with the installed launcher, which Helios can also bring to the foreground. Only one streaming-capable launcher should run at a time.
+When configured for a preview, Helios opens or focuses only that preview, even with the released Arcadia open. The preview reads `tv-preview-request.json` and the production launcher reads `tv-request.json`. Use only one isolated preview at a time. Rerun the Helios installer with the new `-PreviewLauncher` path after replacing the test executable. An ordinary Helios install restores the target in Program Files (x86).
 
 ## Developer checks
 

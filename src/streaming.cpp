@@ -167,7 +167,12 @@ static bool requestLibrary(App& app,SDL_Window* window)
 {
     static const auto home=hostProfile();
     if(home.empty())return false;
-    auto request=takeRequest(home/"tv-request.json");
+#ifdef ARCADIA_ISOLATED_PREVIEW
+    constexpr bool preview=true;
+#else
+    constexpr bool preview=false;
+#endif
+    auto request=takeRequest(home/requestName(preview));
     if(!request || app.emulatorRunning() || app.introPending())return false;
     load();
     if(!m.tv.enter(window,*request))return false;
@@ -192,12 +197,13 @@ void tick(App& app,SDL_Window* window)
     finish();
     if(now>=m.checkAt){
         m.checkAt=now+450;
-        requestLibrary(app,window);
+        if(requestLibrary(app,window))now=SDL_GetTicks64();
     }
     if(m.inTV && !app.emulatorRunning() && !app.introPending()){
-        if(now-m.tvStarted>3000 && ((m.attached && !m.status.value("streaming",false) &&
-            (m.sawStream||now-m.tvStarted>20000)) ||
-            (!m.attached && !m.pending() && now-m.tvStarted>20000)))leaveTV(window);
+        const auto age=sessionAge(now,m.tvStarted);
+        if(age>3000 && ((m.attached && !m.status.value("streaming",false) &&
+            (m.sawStream||age>20000)) ||
+            (!m.attached && !m.pending() && age>20000)))leaveTV(window);
         if(!m.launchId.empty()&&!app.busy()){
             auto id=std::move(m.launchId);
             m.launchId.clear();
