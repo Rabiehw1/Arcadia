@@ -29,6 +29,9 @@ struct Model {
     std::array<char,5> pin{};
     bool initialized=false, installed=false, driver=false, active=false, attached=false;
     TvWindow tv;
+    DisconnectPause pause;
+    bool tvPoll=false;
+    Uint64 retryPauseAt=0;
     bool focus=false, opening=false, inTV=false, sawStream=false, ready=false;
     Uint64 pollAt=0, checkAt=0, lastView=0, tvStarted=0;
     int adapter=0, quality=1, policy=0;
@@ -99,6 +102,7 @@ static void submit(Json command,std::vector<Tile> games={})
         return;
     }
     m.action=command.at("action").get<std::string>();
+    m.tvPoll=m.inTV;
     if(m.action!="status")m.message.clear();
     m.task=std::async(std::launch::async,[command=std::move(command),games=std::move(games)]() mutable {
         struct Com {
@@ -120,7 +124,11 @@ static void submit(Json command,std::vector<Tile> games={})
         return response;
     });
 }
-static void finish()
+static unsigned long gamePid(const App& app)
+{
+    return app.emulatorRunning() && !app.editingEmulator() ? app.emulatorPid() : 0;
+}
+static void finish(const App& app)
 {
     if(!m.pending()||m.task.wait_for(std::chrono::seconds(0))!=std::future_status::ready)return;
     try{
@@ -141,7 +149,14 @@ static void finish()
                     if(result["tiles"]==policies[i])m.policy=i;
                 }
             }
-            if(result.value("streaming",false) && m.inTV)m.sawStream=true;
+            // Ignore polls started before this launch, failed broker requests and
+            // responses without a connection state. None is evidence of a lost TV.
+            if(m.inTV && m.tvPoll && result.contains("streaming") && result["streaming"].is_boolean()){
+                const bool connected=result.at("streaming").get<bool>();
+                if(connected)m.sawStream=true;
+                m.pause.observe(connected,gamePid(app),app.introPending());
+                m.retryPauseAt=0;
+            }
             auto& pending=result["pending"];
             auto next=pending.empty()?std::string():pending.front().value("id","");
             if(m.request!=next){m.pin.fill(0);m.request=next;}
@@ -177,7 +192,8 @@ static bool requestLibrary(App& app,SDL_Window* window)
     load();
     if(!m.tv.enter(window,*request))return false;
     m.focus=m.inTV=true;
-    m.sawStream=false;
+    m.sawStream=m.tvPoll=false;
+    m.pause={};
     m.tvStarted=SDL_GetTicks64();
     m.attached=false;
     m.launchId=request->game;
@@ -188,16 +204,22 @@ static void leaveTV(SDL_Window* window)
 {
     if(!m.inTV)return;
     m.tv.restore(window);
-    m.inTV=false;
+    m.inTV=m.tvPoll=false;
+    m.pause={};
     m.launchId.clear();
 }
 void tick(App& app,SDL_Window* window)
 {
     auto now=SDL_GetTicks64();
-    finish();
+    finish(app);
     if(now>=m.checkAt){
         m.checkAt=now+450;
         if(requestLibrary(app,window))now=SDL_GetTicks64();
+    }
+    if(m.inTV && now>=m.retryPauseAt){
+        // The emulator can still be creating its window when the TV drops.
+        m.pause.deliver(gamePid(app),app.introPending());
+        m.retryPauseAt=now+500;
     }
     if(m.inTV && !app.emulatorRunning() && !app.introPending()){
         const auto age=sessionAge(now,m.tvStarted);
@@ -224,6 +246,7 @@ void shutdown(SDL_Window* window){
     m.pin.fill(0);
     emblem.clear();
 }
+bool tvActive(){return m.inTV;}
 void showSettings(){m.opening=true;}
 bool previewSettings(){bool p=m.opening;m.opening=false;return p;}
 bool takeLibraryFocus(){bool f=m.focus;m.focus=false;return f;}

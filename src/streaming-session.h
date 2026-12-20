@@ -25,6 +25,17 @@ constexpr Uint64 sessionAge(Uint64 now, Uint64 started)
 
 std::optional<TvRequest> takeRequest(const std::filesystem::path& file);
 
+// One open-only request per confirmed loss. Never synthesize a global key or
+// transfer a pending pause to a different game or a local session.
+class DisconnectPause {
+    bool connected = false;
+    bool duringIntro = false;
+    unsigned long target = 0;
+public:
+    void observe(bool streaming, unsigned long gamePid, bool launching);
+    bool deliver(unsigned long gamePid, bool launching);
+};
+
 // Remember the local library window across the whole TV session, including reconnects.
 class TvWindow {
     bool active = false;

@@ -20,6 +20,7 @@ struct Console
 	std::string exe;         // "coppermine.exe"
 	std::vector<std::string> extensions;  // lower case, with dot
 	std::vector<std::string> args;        // always passed
+	std::vector<std::string> tvFullscreenArgs; // transient flags for a game on the TV
 	std::vector<std::string> gameArgs;    // added when a game is chosen
 	// Files written into the console's data folder if they don't exist yet
 	// (for example default settings).

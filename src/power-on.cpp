@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "power-on.h"
+#include "streaming.h"
 #include "app.h"
 #include "emulator-settings.h"
 #include <windows.h>
@@ -410,7 +411,8 @@ void PowerOn::draw(App& app, SDL_Window* window)
 		visible_ = 0;
 		consoleId_ = app.introConsole().id;
 		cover_ = std::make_shared<Cover>(window);
-		cover_->fullscreen = emulatorStartsFullscreen(app.introConsole());
+		cover_->fullscreen = (streaming::tvActive() && !app.introConsole().tvFullscreenArgs.empty()) ||
+		                     emulatorStartsFullscreen(app.introConsole());
 		// Delegated launches still wait for neutral input and protect the
 		// desktop until the emulator owns a stable window. No local decoder.
 		if (!cover_->hwnd || app.opening() != App::Opening::Launcher) {

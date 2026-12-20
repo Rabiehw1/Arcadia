@@ -47,6 +47,7 @@ std::vector<Console> loadConsoles(std::vector<std::string>& errors)
 				std::transform(e.begin(), e.end(), e.begin(), [](unsigned char ch) { return (char)std::tolower(ch); });
 			c.args = strings(j, "args");
 			c.gameArgs = strings(j, "game_args");
+			c.tvFullscreenArgs = strings(j, "tv_fullscreen_args");
 			c.description = j.value("description", std::string());
 			c.thumbnails = j.value("thumbnails", std::string());
 			if (j.contains("initial_files"))

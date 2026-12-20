@@ -129,6 +129,7 @@ A console is one JSON file in `consoles/`, shipped next to `arcadia.exe`:
 | `extensions` | Files the library lists as games |
 | `args` | Always passed |
 | `game_args` | Added after `args` when a game is chosen |
+| `tv_fullscreen_args` | Optional launch-only fullscreen flags inserted before the game arguments during TV play. Leave out until the emulator supports a temporary override. |
 | `initial_files` | Files written into `{data}` once, if missing |
 | `thumbnails` | Optional libretro-thumbnails system folder for box art, such as `Sega - Dreamcast` |
 

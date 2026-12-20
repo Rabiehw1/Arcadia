@@ -1,10 +1,43 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "streaming-session.h"
+#include <windows.h>
 #include <chrono>
 #include <fstream>
 #include <nlohmann/json.hpp>
 
 namespace streaming {
+void DisconnectPause::observe(bool streaming, unsigned long gamePid, bool launching)
+{
+    if (streaming) {
+        target = 0;
+        duringIntro = false;
+    } else if (connected) {
+        target = gamePid;
+        duringIntro = !gamePid && launching;
+    }
+    connected = streaming;
+}
+
+bool DisconnectPause::deliver(unsigned long gamePid, bool launching)
+{
+    if (duringIntro) {
+        if (!gamePid && launching) return false;
+        target = gamePid;
+        duringIntro = false;
+    }
+    if (target != gamePid) target = 0;
+    if (!target) return false;
+    // The emulator owns an auto-reset event for its game session. Older builds
+    // have no event. Never send a toggle that could unpause an existing menu.
+    const auto name = L"Local\\Arcadia.GameMenu.Pause.v1." + std::to_wstring(target);
+    HANDLE event = OpenEventW(EVENT_MODIFY_STATE, FALSE, name.c_str());
+    if (!event) return false;
+    const bool sent = SetEvent(event) != FALSE;
+    CloseHandle(event);
+    if (sent) target = 0;
+    return sent;
+}
+
 std::optional<TvRequest> takeRequest(const std::filesystem::path& file)
 {
     namespace fs = std::filesystem;

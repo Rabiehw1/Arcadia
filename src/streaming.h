@@ -16,6 +16,9 @@ std::string gameId(const std::string& console, const std::string& path);
 std::vector<Tile> selectTiles(std::vector<Tile> games, const std::string& policy);
 void settings(App& app);
 void tick(App& app, SDL_Window* window);
+#ifdef _WIN32
+bool tvActive();
+#endif
 void shutdown(SDL_Window* window);
 bool takeLibraryFocus();
 bool previewSettings();

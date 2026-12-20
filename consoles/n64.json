@@ -11,6 +11,7 @@
   "extensions": [".z64", ".n64", ".v64"],
   "args": ["-config_path", "{data}", "-logs_path", "{logs}"],
   "game_args": ["{game}"],
+  "tv_fullscreen_args": ["--fullscreen"],
   "initial_files": {"reality.cfg": "[Video-Reality]\nFullscreen = True\n"},
   "settings": {
     "file": "reality.cfg",

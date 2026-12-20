@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "app.h"
 #include "http.h"
+#include "streaming.h"
 #include <memory>
 #include <cstdio>
 #include <array>
@@ -419,6 +420,10 @@ void App::startEmulator(size_t index, const Game *game, bool settings, std::opti
 	std::vector<std::string> args;
 	for (const auto& a : v.console.args)
 		args.push_back(expandArg(a, vars));
+#ifdef _WIN32
+	if (game && !settings && streaming::tvActive())
+		args.insert(args.end(), v.console.tvFullscreenArgs.begin(), v.console.tvFullscreenArgs.end());
+#endif
 	if (cover) {
 		args.push_back("--arcadia-startup-v1");
 		args.push_back(paths::toUtf8(paths::exeDir() / "assets" / "branding" / "power-on.mp4"));

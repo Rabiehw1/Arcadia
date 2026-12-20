@@ -23,7 +23,17 @@ Arcadia checks the signed Helios release manifest and the Windows archive digest
 
 Arcadia sends names, opaque game identifiers and optional PNG covers to the service. The service accepts a fixed set of requests over the local session pipe. It never needs a ROM path or an arbitrary launch command. A TV request is consumed once. Expired requests are discarded. A missing game falls back to the library. An active game is left alone.
 
-The library selects a matching display mode when supported and otherwise fills the desktop. Arcadia retains its original window position and size across reconnects. Disconnecting during a game leaves the game running. The library restores the local window after the game exits.
+The library selects a matching display mode when supported and otherwise fills the desktop. Arcadia retains its original window position and size across reconnects. The library restores the local window after the game exits.
+
+## Phase 3 preview
+
+A TV launch can add the emulator's `tv_fullscreen_args` before its game arguments. Reality uses `--fullscreen` to request a borderless window for this launch. The paired video plugin keeps this separate from the saved desktop setting. Local games and settings-only launches keep their normal arguments.
+
+On a TV that reserves Guide, hold Back and Start together for one second with Helios 0.1.5. Let both buttons go before trying again. Helios sends one Guide press to the same virtual controller. A physical Guide still works when the client forwards it.
+
+After Arcadia sees a connected stream, the first successful disconnected status requests the active game's paused menu. The player chooses when to resume. The request never closes a menu. An unavailable service or a failed poll alone does not constitute a disconnect. Older emulator packages without a listener continue running. Keep system audio sharing in mind until program-specific capture has been verified.
+
+See the [TV handoff checklist](helios-tv-checks.md) for the Windows results and remaining device tests.
 
 When configured for a preview, Helios opens or focuses only that preview, even with the released Arcadia open. The preview reads `tv-preview-request.json` and the production launcher reads `tv-request.json`. Use only one isolated preview at a time. Rerun the Helios installer with the new `-PreviewLauncher` path after replacing the test executable. An ordinary Helios install restores the target in Program Files (x86).
 
