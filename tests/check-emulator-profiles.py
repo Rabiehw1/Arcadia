@@ -9,6 +9,7 @@ common = root.parent / "Gamecube-and-Wii/Source/Core/Common"
 reality = root.parent / "Reality/external/mupen64plus-core/src/api/config.c"
 scarab = root.parent / "Playstation-1/external/beetle-psx"
 wyvern = root.parent / "Wyvern"
+kraken = root.parent / "Kraken"
 
 
 def definition(path, key):
@@ -49,4 +50,12 @@ assert '"Wyvern.ini"' in (wyvern / "wyvern-qt/QtHost.cpp").read_text()
 assert "StartFullscreen = true" in profile("ps2")["inis/Wyvern.ini"]
 assert json.loads((wyvern / "bin/resources/settings-catalogue.json").read_text()) == json.loads(
     (root / "assets/ps2-settings.json").read_text()), "assets/ps2-settings.json is out of date"
-print(f"Matched {main}, {filename}, Wyvern.ini, and {len(keys)} unique Scarab options.")
+# Kraken keeps config/config.yml in its data folder; the catalogue comes from kraken --list-settings.
+kraken_config = (kraken / "kraken/Emu/system_config.h").read_text()
+ps3_rows = json.loads((root / "assets/ps3-settings.json").read_text())
+for row in ps3_rows:
+    assert '"' + row["key"] + '"' in kraken_config, "assets/ps3-settings.json: " + row["key"]
+assert "Start games in fullscreen mode: true" in profile("ps3")["config/config.yml"]
+assert '+ "config.yml"' in (kraken / "kraken/Emu/System.cpp").read_text()
+print(f"Matched {main}, {filename}, Wyvern.ini, config.yml ({len(ps3_rows)} Kraken settings), "
+      f"and {len(keys)} unique Scarab options.")

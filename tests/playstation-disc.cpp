@@ -44,8 +44,9 @@ static size_t record(uint8_t* p, uint32_t lba, uint32_t size, bool directory, co
 	return length;
 }
 
-// 20 user sectors: the volume descriptor at 16, the root directory at 18, SYSTEM.CNF at 19.
-static std::vector<uint8_t> isoSectors(const std::string& systemCnf, bool withCnf = true)
+// 20 user sectors: the volume descriptor at 16, the root directory at 18, SYSTEM.CNF at 19
+// (or, for a PS3 disc, PS3_DISC.SFB).
+static std::vector<uint8_t> isoSectors(const std::string& systemCnf, bool withCnf = true, bool ps3 = false)
 {
 	std::vector<uint8_t> disc(20 * 2048, 0);
 	uint8_t* pvd = &disc[16 * 2048];
@@ -58,7 +59,7 @@ static std::vector<uint8_t> isoSectors(const std::string& systemCnf, bool withCn
 	at += record(dir + at, 18, 2048, true, std::string(1, '\1'));
 	at += record(dir + at, 30, 100, false, "README.TXT;1");
 	if (withCnf)
-		record(dir + at, 19, uint32_t(systemCnf.size()), false, "SYSTEM.CNF;1");
+		record(dir + at, 19, uint32_t(systemCnf.size()), false, ps3 ? "PS3_DISC.SFB;1" : "SYSTEM.CNF;1");
 	std::memcpy(&disc[19 * 2048], systemCnf.data(), systemCnf.size());
 	return disc;
 }
@@ -106,6 +107,9 @@ int main()
 	write(dir / "ps1.bin", rawSectors(isoSectors(ps1)));
 	std::ofstream(dir / "ps1.cue") << "FILE ps1.bin BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n";
 	check(playstationDiscKind(dir / "ps1.cue") == PlayStationDisc::PS1, "PS1 .cue, unquoted file name");
+
+	write(dir / "ps3.iso", isoSectors(".SFB", true, true));
+	check(playstationDiscKind(dir / "ps3.iso") == PlayStationDisc::PS3, "PS3 .iso");
 
 	write(dir / "nocnf.iso", isoSectors(ps2, false));
 	check(playstationDiscKind(dir / "nocnf.iso") == PlayStationDisc::Unknown, "no SYSTEM.CNF");

@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
   const auto consoles = root / "consoles";
   const auto assets = root / "assets";
 
-  for (const auto &id : {"xbox", "dreamcast", "saturn", "n64", "ps1", "gamecube", "wii", "xbox360", "ps2"}) {
+  for (const auto &id : {"xbox", "dreamcast", "saturn", "n64", "ps1", "gamecube", "wii", "xbox360", "ps2", "ps3"}) {
     try {
       const auto s = load(consoles, id);
       check(s.present && !s.file.empty(), std::string(id) + ": settings file");
@@ -123,6 +123,20 @@ int main(int argc, char **argv) {
             ps2.actions[0].defaultControl == "a" && ps2.actions[10].key == "Select",
         "ps2 remap");
 
+  const auto ps3 = load(consoles, "ps3");
+  check(ps3.format == SettingsFormat::Yaml && ps3.file == "config/config.yml" && !ps3.inArcadia &&
+            ps3.trueText == "true" && ps3.falseText == "false",
+        "ps3 file");
+  check(ps3.fullscreen.section == "Miscellaneous" && ps3.fullscreen.key == "Start games in fullscreen mode" &&
+            ps3.volume.section == "Audio" && ps3.volume.key == "Master Volume" && ps3.volumeScale == 100,
+        "ps3 fields");
+  check(ps3.catalog == "ps3-settings.json" && ps3.ports.empty() && ps3.bindings == BindingStorage::None &&
+            ps3.pages.size() == 9 && ps3.pages[0] == "Video",
+        "ps3 catalogue and pages");
+  check(ps3.video.size() == 5 && ps3.video[2].key == "Resolution Scale" && ps3.video[2].choices.size() == 4 &&
+            ps3.video[2].labels[0] == "Native (720p)",
+        "ps3 video settings");
+
   check(portText("Input-Reality-Port{n}", 3) == "Input-Reality-Port3", "port number");
   check(portText("Port {letter}", 2) == "Port B", "port letter");
   check(portText("SIDevice{index}", 1) == "SIDevice0", "port index");
@@ -130,7 +144,8 @@ int main(int argc, char **argv) {
   const std::string minimal = R"("fullscreen": {"section": "a", "key": "b"}, "volume": {"section": "c", "key": "d"})";
   check(!throws(R"({"file": "x.ini", "format": "ini", )" + minimal + "}"), "minimal block");
   check(throws(R"({"file": "../x.ini", "format": "ini", )" + minimal + "}"), "file outside data folder");
-  check(throws(R"({"file": "x.ini", "format": "yaml", )" + minimal + "}"), "unknown format");
+  check(!throws(R"({"file": "x.yml", "format": "yaml", )" + minimal + "}"), "yaml format");
+  check(throws(R"({"file": "x.ini", "format": "json", )" + minimal + "}"), "unknown format");
   check(throws(R"({"file": "x.toml", "format": "toml", "booleans": ["on", "off"], )" + minimal + "}"),
         "booleans outside ini");
   check(throws(R"({"file": "x.ini", "format": "ini", "remap": {"storage": "sdl-names", "actions": [{"label": "A", "key": "A"}]}, )" +

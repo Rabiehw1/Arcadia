@@ -173,7 +173,7 @@ fs::path cueTrackFile(const fs::path& cue)
 	return {};
 }
 
-// Finds SYSTEM.CNF in the root directory and reads its first sector.
+// Finds SYSTEM.CNF (PS1, PS2) or PS3_DISC.SFB (PS3) in the root directory.
 PlayStationDisc fromFileSystem(const SectorReader& read)
 {
 	uint8_t pvd[kSector];
@@ -196,6 +196,8 @@ PlayStationDisc fromFileSystem(const SectorReader& read)
 				break;
 			std::string name(reinterpret_cast<const char*>(dir + at + 33), nameLength);
 			name = lower(name.substr(0, name.find(';')));
+			if (name == "ps3_disc.sfb" && !(dir[at + 25] & 2))
+				return PlayStationDisc::PS3;
 			if (name == "system.cnf" && !(dir[at + 25] & 2)) {
 				uint8_t cnf[kSector];
 				if (!read(le32(dir + at + 2), cnf))

@@ -16,6 +16,7 @@ Status (December 2026):
 | Gekko / Broadway | `gamecube` / `wii` | Yes | Curated pages, then **More settings** | Catalogue from `--list-settings` (`Config/Gekko.ini` only) |
 | Waternoose | `xbox360` | Yes | Every setting, built in | Catalogue from `--list-settings` |
 | Wyvern | `ps2` | Yes | The emulator's full-screen settings | Catalogue from `--list-settings` (`inis/Wyvern.ini`) |
+| Kraken | `ps3` | Yes | RPCS3's in-game settings pages | Catalogue from `--list-settings` (`config/config.yml`, YAML), in pages |
 
 Reality and Scarab are the model for new work. Each has every setting in its game menu and a
 generated catalogue for Arcadia, and has no separate settings window.
@@ -287,6 +288,19 @@ Leave these as they are, or align them on purpose:
   are left to the Memory Cards settings page. Guide or Escape opens the menu; there is no
   Select + Start shortcut. The settings file is `inis/Wyvern.ini`, a plain INI with `true`/`false`,
   and controller bindings are written as `SDL-<port>/<button>` in the `Pad<n>` sections.
+- **Kraken:** the menu is an RPCS3 native overlay drawn in the game window, on the overlay's
+  1280 x 720 canvas, so the card is the guide's size at 1080p and scales with the window rather
+  than with the display's DPI. It uses Roboto Condensed and Font Awesome icons drawn as images.
+  Guide is the PS button, so it opens the menu at once, and Escape (the game window's Open Game
+  Menu shortcut) opens and closes it; there is no extra pad combination. Navigation is by
+  controller, or by the keyboard when the keyboard is set up as a controller; the mouse is not
+  used. Save state saves and reloads the game from the new state, as RPCS3's save states do, and
+  Load state lists the game's states newest first (RPCS3 keeps four by default) rather than slots
+  0-9. Settings and Controllers open RPCS3's in-game settings pages (the settings that can change
+  while a game runs, Controllers on the Input tab) in RPCS3's own style; leaving them writes
+  `config/config.yml`. Every other setting is in Arcadia's pages and in Kraken's own window.
+  Manage saves lists the game's saved games (savedata folders starting with its product code) and
+  save states. Change disc is always greyed out: PlayStation 3 games never ask for another disc.
 - **Coppermine:** the Settings tile opens a short list (volume, full screen, display mode, aspect
   ratio, snapshots, **All settings...** and **Exit Coppermine**). **All settings...** opens the full
   main menu instead of pages inside the game menu.

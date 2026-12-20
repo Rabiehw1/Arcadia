@@ -143,14 +143,23 @@ std::vector<Game> Library::scan(const Console& c) const
 					continue;
 			}
 			// So do the two Xboxes' disc images. An unreadable image stays with
-			// the original Xbox, as it always has, unless it is a PS2 disc.
+			// the original Xbox, as it always has, unless it is a PS2 or PS3 disc.
 			if ((c.id == "xbox" || c.id == "xbox360") && (ext == ".iso" || ext == ".xiso")) {
 				const XboxDisc kind = xbe::discKind(it->path());
 				if (c.id == "xbox360" ? kind != XboxDisc::Xbox360 : kind == XboxDisc::Xbox360)
 					continue;
-				if (kind == XboxDisc::Unknown && playstationDiscKind(it->path()) == PlayStationDisc::PS2)
-					continue;
+				if (kind == XboxDisc::Unknown) {
+					const PlayStationDisc ps = playstationDiscKind(it->path());
+					if (ps == PlayStationDisc::PS2 || ps == PlayStationDisc::PS3)
+						continue;
+				}
 			}
+			// A PS3 .iso is listed only when the disc has PS3_DISC.SFB; a disc folder is
+			// listed by that file.
+			if (c.id == "ps3" && ext == ".iso" && playstationDiscKind(it->path()) != PlayStationDisc::PS3)
+				continue;
+			if (c.id == "ps3" && ext == ".sfb" && lower(paths::toUtf8(it->path().filename())) != "ps3_disc.sfb")
+				continue;
 			// PS2 shares .iso with the Xboxes, Nintendo and PS1 homebrew, and .cue and
 			// .chd with PS1: a PS2 disc image is listed only when the disc says it is
 			// one. A PS1 image stays with PS1 unless it reads as a PS2 disc.
@@ -164,8 +173,9 @@ std::vector<Game> Library::scan(const Console& c) const
 			g.path = it->path();
 			if (!seen.insert(g.path.lexically_normal()).second) continue;
 			g.title = paths::toUtf8(it->path().stem());
-			// An extracted game is its folder: every one has a default.xex.
-			if (lower(g.title) == "default" && it->path().has_parent_path())
+			// An extracted game is its folder: every one has a default.xex, and every
+			// PlayStation 3 disc folder a PS3_DISC.SFB.
+			if ((lower(g.title) == "default" || (c.id == "ps3" && ext == ".sfb")) && it->path().has_parent_path())
 				g.title = paths::toUtf8(it->path().parent_path().filename());
 			g.size = it->file_size(fec);
 			if (c.id == "xbox") {

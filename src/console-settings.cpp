@@ -79,6 +79,8 @@ SettingsFormat format(const std::string &name) {
     return SettingsFormat::Ini;
   if (name == "mupen-ini")
     return SettingsFormat::MupenIni;
+  if (name == "yaml")
+    return SettingsFormat::Yaml;
   throw std::runtime_error("unknown settings format \"" + name + "\"");
 }
 

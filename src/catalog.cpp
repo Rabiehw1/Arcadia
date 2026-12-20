@@ -166,6 +166,9 @@ GameInfo GameCatalog::lookup(const std::string& console, const fs::path& disc, c
 		stem.resize(stem.size() - 5);
 	if (console == "xbox360" && titleKey(stem) == "default" && disc.has_parent_path())
 		stem = paths::toUtf8(disc.parent_path().filename());
+	// A PlayStation 3 disc folder is listed by its PS3_DISC.SFB.
+	if (console == "ps3" && titleKey(stem) == titleKey("PS3_DISC") && disc.has_parent_path())
+		stem = paths::toUtf8(disc.parent_path().filename());
 	GameInfo result = match(console, stem);
 	if (!discTitle.empty()) {
 		// The disc's own title wins; the file name only helps find the

@@ -137,6 +137,8 @@ if(BUILD_TESTING)
     target_link_libraries(arcadia-config-tests PRIVATE nlohmann_json::nlohmann_json)
     add_test(NAME reality-video-config
         COMMAND arcadia-config-tests "${CMAKE_CURRENT_SOURCE_DIR}/assets/n64-settings.json")
+    add_executable(arcadia-yaml-config-tests tests/yaml-config.cpp src/settings-config.cpp)
+    add_test(NAME yaml-config COMMAND arcadia-yaml-config-tests)
     add_executable(arcadia-console-settings-tests tests/console-settings.cpp src/console-settings.cpp)
     target_link_libraries(arcadia-console-settings-tests PRIVATE nlohmann_json::nlohmann_json)
     add_test(NAME console-settings COMMAND arcadia-console-settings-tests "${CMAKE_CURRENT_SOURCE_DIR}")

@@ -18,3 +18,11 @@ check_fullscreen(xbox coppermine.toml display.window "fullscreen_on_startup = tr
 check_fullscreen(gamecube Config/Gekko.ini Display "Fullscreen = True")
 check_fullscreen(wii Config/Gekko.ini Display "Fullscreen = True")
 check_fullscreen(ps2 inis/Wyvern.ini UI "StartFullscreen = true")
+
+# Kraken's config.yml is YAML: Miscellaneous holds the setting, two spaces in.
+file(READ "${CMAKE_CURRENT_LIST_DIR}/../consoles/ps3.json" ps3_descriptor)
+string(JSON ps3_profile GET "${ps3_descriptor}" initial_files "config/config.yml")
+string(FIND "\n${ps3_profile}\n" "\nMiscellaneous:\n  Start games in fullscreen mode: true\n" ps3_match)
+if(ps3_match EQUAL -1)
+    message(FATAL_ERROR "ps3 must start fullscreen with a fresh config/config.yml")
+endif()

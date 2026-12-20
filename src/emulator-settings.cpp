@@ -91,6 +91,8 @@ std::string jsonText(const Json &j) {
 
 struct Editor {
   bool paged = false, tomlFormat = false, loaded = false, raw = false, dirty = false;
+  // YAML (Kraken's config.yml): sections are map paths, values are YAML scalars.
+  bool yamlFormat = false;
   // Mupen64Plus INI (Reality, Scarab): True/False and quoted strings.
   bool mupen = false;
   std::string trueText = "yes", falseText = "no";
@@ -105,6 +107,10 @@ struct Editor {
   std::map<std::string,std::string> pending;
 
   std::string current(const Field &f) const {
+    if (yamlFormat) {
+      auto it = ini.find({f.section, f.key});
+      return it == ini.end() ? f.initial : settings_config::yamlValue(it->second.value);
+    }
     if (!tomlFormat) {
       auto it = ini.find(settings_config::iniKey(f.section, f.key, mupen));
       if (it == ini.end())
@@ -144,6 +150,7 @@ struct Editor {
     paged = !settings.pages.empty();
     mupen = settings.format == SettingsFormat::MupenIni;
     tomlFormat = settings.format == SettingsFormat::Toml;
+    yamlFormat = settings.format == SettingsFormat::Yaml;
     trueText = settings.trueText;
     falseText = settings.falseText;
     file = paths::consoleRoot(c.id) / "data" / paths::fromUtf8(settings.file);
@@ -200,7 +207,7 @@ struct Editor {
           table.clear();
         }
       } else {
-        ini = iniEntries(draft, mupen);
+        ini = yamlFormat ? settings_config::yamlEntries(draft) : iniEntries(draft, mupen);
         for (const auto &item : ini) {
           const auto &key = item.first;
           if (std::none_of(fields.begin(), fields.end(), [&](const Field &f) {
@@ -224,6 +231,9 @@ struct Editor {
   }
   std::string change(const Field &f) {
     settings_config::validateValue(f.kind, f.choices, value);
+    if (yamlFormat)
+      return settings_config::setYamlValue(draft, ini, f.section, f.key,
+                                           settings_config::yamlLiteral(f.kind, value));
     if (!tomlFormat) {
       const auto literal = mupen ? settings_config::mupenLiteral(f.kind, value) : value;
       return settings_config::setIniValue(draft, ini, f.section, f.key, literal, mupen);
@@ -269,7 +279,7 @@ struct Editor {
           if (tomlFormat)
             edits.table = toml::parse(edits.draft);
           else
-            edits.ini = iniEntries(edits.draft, mupen);
+            edits.ini = yamlFormat ? settings_config::yamlEntries(edits.draft) : iniEntries(edits.draft, mupen);
         }
         result = std::move(edits.draft);
       } else {
@@ -277,7 +287,17 @@ struct Editor {
       }
       if (tomlFormat)
         (void)toml::parse(result);
-      else if (raw) {
+      else if (raw && yamlFormat) {
+        // A tab never indents YAML.
+        std::istringstream input(result);
+        std::string line;
+        unsigned n = 0;
+        while (std::getline(input, line)) {
+          ++n;
+          if (line.find_first_not_of(' ') != line.npos && line[line.find_first_not_of(' ')] == '\t')
+            throw std::runtime_error("Indent with spaces, not tabs (line " + std::to_string(n) + ")");
+        }
+      } else if (raw) {
         std::istringstream input(result);
         std::string line;
         unsigned n = 0;
@@ -1154,7 +1174,8 @@ bool emulatorStartsFullscreen(const Console &c) {
     if (profile.tomlFormat)
       profile.table = toml::parse(profile.draft);
     else
-      profile.ini = iniEntries(profile.draft, profile.mupen);
+      profile.ini = profile.yamlFormat ? settings_config::yamlEntries(profile.draft)
+                                       : iniEntries(profile.draft, profile.mupen);
     return isOn(profile.current(fieldOf(c.settings.fullscreen)));
   } catch (const std::exception &) {
     return false;
