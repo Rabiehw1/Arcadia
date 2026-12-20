@@ -33,12 +33,20 @@ int main(int argc, char** argv)
 	check(catalog.lookup("gamecube", dir / "Super Mario Sunshine (Europe) (En,Fr,De).rvz").known, "GC");
 	check(catalog.lookup("wii", dir / "Wii Sports (JPN).wbfs").known, "Wii");
 	check(catalog.lookup("xbox360", dir / "Halo 3 [NA]" / "default.xex").known, "Xbox 360");
+	check(catalog.lookup("ps2", dir / "Gran Turismo 4 (USA).iso").year == 2004, "PS2 release");
+	check(catalog.lookup("ps2", dir / "FFX (Europe).chd").title == "Final Fantasy X", "PS2 alias");
 	check(!catalog.lookup("ps1", dir / "Halo 3 (NA).cue").known, "console isolation");
 	check(covers::match({"Test (USA)", "Test (Japan)"}, {"", {"Test"}, "Test [JP].cue"}) ==
 	      "Test (Japan)", "regional artwork");
 	std::string body;
 	check(paths::readFile(bundled, body) && paths::writeFileAtomic(cache, body), "cache write");
 	check(!catalog.loadLocal(cache, bundled), "fresh cache");
+	const auto ps2 = body.find("\"ps2\": [");
+	check(ps2 != std::string::npos, "catalog contains PS2");
+	body.replace(ps2, 5, "\"legacy\"");
+	check(paths::writeFileAtomic(cache, body) && catalog.loadLocal(cache, bundled) &&
+	      catalog.lookup("ps2", dir / "FFX.iso").known, "upgrade eight-console cache");
+	check(paths::readFile(bundled, body) && paths::writeFileAtomic(cache, body), "restore fresh cache");
 	check(!catalog.parse("{") && !catalog.parse(R"({"ps1":[]})"), "reject incomplete data");
 	check(catalog.lookup("ps1", dir / "007 Racing.chd").known, "keep last good catalog");
 	fs::last_write_time(cache, fs::file_time_type::clock::now() - std::chrono::hours(25));

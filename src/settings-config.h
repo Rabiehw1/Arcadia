@@ -19,6 +19,8 @@ using Entries = std::map<IniKey, Entry>;
 std::string trim(const std::string &s);
 IniKey iniKey(const std::string &section, const std::string &key, bool mupen);
 Entries iniEntries(const std::string &source, bool mupen = false);
+Entries wyvernPadEntries(const std::string &source, int port);
+std::string initializeWyvernPad2(std::string source);
 void validateValue(const std::string &kind, const std::vector<std::string> &choices,
                    const std::string &value);
 bool mupenBool(const std::string &value);

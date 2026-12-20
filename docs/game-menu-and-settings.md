@@ -214,7 +214,8 @@ Arcadia reads `assets/<id>-settings.json`, a JSON array with one object per sett
 
 - `kind` is `bool`, `integer`, `number`, `string`, `enum` (one of `choices`) or `array` (TOML).
 - `page` and `group` are optional; `title` and `hint` are what players read.
-- Settings found in the file but missing from the catalogue still appear, as text.
+- Entries with `"scope": "game"` belong to the current title. Keep them out of the global editor.
+- Other settings found in the file but missing from the catalogue still appear as text.
 
 The emulator should produce the catalogue itself, so it never drifts from the code:
 
@@ -286,7 +287,11 @@ Leave these as they are, or align them on purpose:
   closing them returns to the menu. Manage saves lists and deletes save states only; memory cards
   are left to the Memory Cards settings page. Guide or Escape opens the menu; there is no
   Select + Start shortcut. The settings file is `inis/Wyvern.ini`, a plain INI with `true`/`false`,
-  and controller bindings are written as `SDL-<port>/<button>` in the `Pad<n>` sections.
+  and controller bindings are written as `SDL-<port>/<button>` in the `Pad<n>` sections. A key
+  can occur multiple times for different devices. Edit only the selected SDL device and keep the
+  other inputs. Port 2 starts disconnected. **Settings → Game Properties** opens title-specific
+  patches, cheats and overrides, including Game Fixes with advanced settings on. On small displays
+  the card scales down to keep the footer visible.
 - **Coppermine:** the Settings tile opens a short list (volume, full screen, display mode, aspect
   ratio, snapshots, **All settings...** and **Exit Coppermine**). **All settings...** opens the full
   main menu instead of pages inside the game menu.

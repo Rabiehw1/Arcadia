@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SYSTEMS = {
     "xbox": "Q132020", "dreamcast": "Q184198", "ps1": "Q10677",
     "saturn": "Q200912", "n64": "Q184839", "gamecube": "Q182172",
-    "wii": "Q8079", "xbox360": "Q48263",
+    "wii": "Q8079", "xbox360": "Q48263", "ps2": "Q10680",
 }
 
 

@@ -8,6 +8,8 @@
 #include <cstring>
 #include <fstream>
 #include <functional>
+#include <iomanip>
+#include <sstream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -148,29 +150,76 @@ struct ChdReader
 	}
 };
 
-// The first FILE named in a .cue sheet, next to it.
-fs::path cueTrackFile(const fs::path& cue)
+// Scarab can use additional tracks. Wyvern opens only single binary data
+// tracks with no offset. Identify the first track even for unsupported layouts
+// so they are not accidentally listed under another console.
+fs::path cueTrackFile(const fs::path& cue, bool& supported)
 {
+	std::error_code ec;
+	if (fs::file_size(cue, ec) > 1024 * 1024 || ec)
+		return {};
 	std::ifstream in(cue);
-	std::string line;
+	std::string line, command, file;
+	bool track = false, index = false;
 	while (std::getline(in, line)) {
-		const auto at = lower(line).find("file");
-		if (at == std::string::npos)
+		if (line.compare(0, 3, "\xEF\xBB\xBF") == 0)
+			line.erase(0, 3);
+		std::istringstream fields(line);
+		if (!(fields >> command))
 			continue;
-		const auto open = line.find('"', at), close = open == std::string::npos ? open : line.find('"', open + 1);
-		std::string name;
-		if (open != std::string::npos && close != std::string::npos)
-			name = line.substr(open + 1, close - open - 1);
-		else {
-			const auto first = line.find_first_not_of(" \t", at + 4);
-			const auto last = first == std::string::npos ? first : line.find_first_of(" \t", first);
-			if (first != std::string::npos)
-				name = line.substr(first, last == std::string::npos ? std::string::npos : last - first);
+		command = lower(command);
+		std::string type, number;
+		if (command == "file") {
+			if (!file.empty()) {
+				supported = false;
+				break;
+			}
+			if (!(fields >> std::quoted(file, '"', '\0') >> type) || file.empty() ||
+			    file.find_first_of("/\\:") != file.npos || file.find('\0') != file.npos)
+				return {};
+			supported = supported && lower(type) == "binary" &&
+				lower(paths::toUtf8(paths::fromUtf8(file).extension())) == ".bin";
+		} else if (command == "track") {
+			if (file.empty() || track || !(fields >> number >> type) || number != "01")
+				supported = false;
+			type = lower(type);
+			if (type != "mode1/2048" && type != "mode1/2352" && type != "mode2/2352")
+				supported = false;
+			track = true;
+		} else if (command == "index") {
+			if (!track || index || !(fields >> number >> type) || number != "01" || type != "00:00:00")
+				supported = false;
+			index = true;
+		} else if (command == "pregap" || command == "postgap") {
+			supported = false;
 		}
-		if (!name.empty())
-			return cue.parent_path() / paths::fromUtf8(name);
 	}
-	return {};
+	supported = supported && index;
+	return file.empty() ? fs::path{} : cue.parent_path() / paths::fromUtf8(file);
+}
+
+PlayStationDisc bootDirective(const uint8_t* data, size_t size)
+{
+	std::string text(reinterpret_cast<const char*>(data), size);
+	std::replace(text.begin(), text.end(), '\r', '\n');
+	std::istringstream lines(text);
+	std::string line;
+	bool ps1 = false;
+	while (std::getline(lines, line)) {
+		const auto eq = line.find('=');
+		if (eq == line.npos || line.find_first_not_of(" \t", eq + 1) == line.npos)
+			continue;
+		const auto key = line.substr(0, eq);
+		const auto first = key.find_first_not_of(" \t");
+		if (first == key.npos)
+			continue;
+		const auto name = lower(key.substr(first, key.find_last_not_of(" \t") - first + 1));
+		if (name == "boot2")
+			return PlayStationDisc::PS2;
+		if (name == "boot")
+			ps1 = true;
+	}
+	return ps1 ? PlayStationDisc::PS1 : PlayStationDisc::Unknown;
 }
 
 // Finds SYSTEM.CNF in the root directory and reads its first sector.
@@ -201,12 +250,7 @@ PlayStationDisc fromFileSystem(const SectorReader& read)
 				if (!read(le32(dir + at + 2), cnf))
 					return PlayStationDisc::Unknown;
 				const uint32_t size = std::min<uint32_t>(le32(dir + at + 10), kSector);
-				const std::string text = lower(std::string(reinterpret_cast<const char*>(cnf), size));
-				if (text.find("boot2") != std::string::npos)
-					return PlayStationDisc::PS2;
-				if (text.find("boot") != std::string::npos)
-					return PlayStationDisc::PS1;
-				return PlayStationDisc::Unknown;
+				return bootDirective(cnf, size);
 			}
 			at += length;
 		}
@@ -218,7 +262,7 @@ PlayStationDisc fromFileSystem(const SectorReader& read)
 
 PlayStationDisc playstationDiscKind(const fs::path& image)
 {
-	const std::string ext = lower(image.extension().string());
+	const std::string ext = lower(paths::toUtf8(image.extension()));
 	if (ext == ".chd") {
 		ChdReader chd;
 		if (!chd.open(image))
@@ -227,7 +271,8 @@ PlayStationDisc playstationDiscKind(const fs::path& image)
 	}
 
 	FileReader file;
-	file.file.open(ext == ".cue" ? cueTrackFile(image) : image, std::ios::binary);
+	bool supported = true;
+	file.file.open(ext == ".cue" ? cueTrackFile(image, supported) : image, std::ios::binary);
 	if (!file.file)
 		return PlayStationDisc::Unknown;
 	// A raw CD image starts every sector with the 12-byte sync pattern.
@@ -237,5 +282,16 @@ PlayStationDisc playstationDiscKind(const fs::path& image)
 		if (std::memcmp(head, sync, sizeof sync) == 0)
 			file.sectorSize = kRawSector;
 	}
-	return fromFileSystem([&](uint32_t lba, uint8_t* out) { return file.sector(lba, out); });
+	const auto kind = fromFileSystem([&](uint32_t lba, uint8_t* out) { return file.sector(lba, out); });
+	return kind == PlayStationDisc::PS2 && !supported ? PlayStationDisc::UnsupportedPS2 : kind;
+}
+
+bool matchesPlayStationDisc(std::string_view console, PlayStationDisc kind)
+{
+	if (kind == PlayStationDisc::PS2 || console == "ps2")
+		return kind == PlayStationDisc::PS2 && console == "ps2";
+	if (kind == PlayStationDisc::PS1)
+		return console == "ps1";
+	// Other systems retain their own checks and fallback rules for unknown images.
+	return kind == PlayStationDisc::Unknown;
 }

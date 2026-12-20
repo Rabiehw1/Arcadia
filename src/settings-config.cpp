@@ -28,9 +28,9 @@ IniKey iniKey(const std::string &section, const std::string &key, bool mupen) {
   return mupen ? IniKey{lowerAscii(section), lowerAscii(key)} : IniKey{section, key};
 }
 
-// Mupen64Plus keeps the first assignment, ignoring case. Holly reads the last.
-Entries iniEntries(const std::string &source, bool mupen) {
-  Entries entries;
+// Keep every occurrence available to list-valued profiles such as Wyvern.
+template<typename Visit>
+static void scanIni(const std::string &source, bool mupen, Visit visit) {
   std::string section;
   for (size_t a = 0; a < source.size();) {
     auto b = source.find('\n', a);
@@ -53,17 +53,60 @@ Entries iniEntries(const std::string &source, bool mupen) {
           ++pos;
         if (!key.empty()) {
           Entry entry{trim(source.substr(pos, end - pos)), pos, end};
-          auto id = iniKey(section, key, mupen);
-          if (mupen)
-            entries.try_emplace(std::move(id), std::move(entry));
-          else
-            entries.insert_or_assign(std::move(id), std::move(entry));
+          visit(section, key, std::move(entry));
         }
       }
     }
     a = b + 1;
   }
+}
+
+// Mupen64Plus keeps the first assignment, ignoring case. Holly reads the last.
+Entries iniEntries(const std::string &source, bool mupen) {
+  Entries entries;
+  scanIni(source, mupen, [&](const auto &section, const auto &key, Entry entry) {
+    auto id = iniKey(section, key, mupen);
+    if (mupen)
+      entries.try_emplace(std::move(id), std::move(entry));
+    else
+      entries.insert_or_assign(std::move(id), std::move(entry));
+  });
   return entries;
+}
+
+Entries wyvernPadEntries(const std::string &source, int port) {
+  const auto section = "Pad" + std::to_string(port + 1);
+  const auto device = "SDL-" + std::to_string(port) + "/";
+  Entries entries;
+  scanIni(source, false, [&](const auto &group, const auto &key, Entry entry) {
+    if (group != section || entry.value.compare(0, device.size(), device) != 0 ||
+        entry.value.find('&') != std::string::npos)
+      return;
+    // Do not silently pick a winner when one action has two buttons on the same device.
+    if (!entries.emplace(IniKey{group, key}, std::move(entry)).second)
+      throw std::runtime_error("Multiple bindings for " + key + " on this pad. Edit them in Wyvern's Controllers menu.");
+  });
+  return entries;
+}
+
+// Older profiles may contain nothing but Pad2.Type. Only initialize a blank map.
+// A custom map, including a deliberately cleared value, belongs to the player.
+std::string initializeWyvernPad2(std::string source) {
+  static constexpr const char *buttons[][2] = {
+      {"Up", "DPadUp"}, {"Right", "DPadRight"}, {"Down", "DPadDown"}, {"Left", "DPadLeft"},
+      {"Triangle", "FaceNorth"}, {"Circle", "FaceEast"}, {"Cross", "FaceSouth"}, {"Square", "FaceWest"},
+      {"Select", "Back"}, {"Start", "Start"}, {"L1", "LeftShoulder"}, {"L2", "+LeftTrigger"},
+      {"R1", "RightShoulder"}, {"R2", "+RightTrigger"}, {"L3", "LeftStick"}, {"R3", "RightStick"},
+      {"LUp", "-LeftY"}, {"LRight", "+LeftX"}, {"LDown", "+LeftY"}, {"LLeft", "-LeftX"},
+      {"RUp", "-RightY"}, {"RRight", "+RightX"}, {"RDown", "+RightY"}, {"RLeft", "-RightX"},
+      {"LargeMotor", "LargeMotor"}, {"SmallMotor", "SmallMotor"}};
+  const auto ini = iniEntries(source);
+  for (const auto &binding : buttons)
+    if (ini.count({"Pad2", binding[0]}))
+      return source;
+  for (const auto &binding : buttons)
+    source = insertAssignment(std::move(source), "Pad2", binding[0], std::string("SDL-1/") + binding[1], false, false);
+  return source;
 }
 
 void validateValue(const std::string &kind, const std::vector<std::string> &choices,
