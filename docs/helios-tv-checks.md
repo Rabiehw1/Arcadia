@@ -1,21 +1,27 @@
 # Helios Phase 3 TV handoffs
 
-Start with Reality. Use individual test profiles and one game at a time. An offline pass does not certify a Moonlight session. Keep physical TV tests separate from automated results.
+Follow the [emulator integration process](helios-emulator-integration.md) for each new console. Start with Reality. Use individual test profiles and one game at a time. An offline pass does not certify a Moonlight session. Keep physical TV tests separate from automated results.
 
 ## Current coverage
 
-| Emulator | Windows baseline | Evidence |
+The Windows validation builds are on temporary branches. The isolated test harness launches the packaged emulator with a fresh windowed profile, sends the same process-scoped requests as Arcadia, and measures the window. A menu exit means the process closed normally in response to the footer action. Only a live session can confirm restored TV focus.
+
+| Emulator | Build or pilot | Windows evidence |
 | --- | --- | --- |
-| Reality | 0.1.45 with the preview launcher, video and input plugins | Mario Kart 64 passed the offline pause and resume tests. Two SDL controllers passed the port replacement test. Live validation pending. |
-| Holly | 0.1.31 | Device test pending |
-| Gekko | 0.1.16 | Device test pending |
-| Broadway | 0.1.16 | Device test pending |
-| Scarab | 0.1.25 | Device test pending |
-| Titan | 0.1.45 | Device test pending |
-| Coppermine | 0.1.129 | Device test pending |
-| Waternoose | 0.1.8 | Device test pending |
-| Wyvern | No installed package recorded | Provision before device tests |
-| Kraken | No installed package recorded | Descriptor absent from this preview. Check integration before device tests. |
+| Reality | 0.1.45 with pilot frontend and plugins | Mario Kart 64 passed pause, resume and controller replacement tests. The player confirmed the TV walkthrough. |
+| Holly | [dc43d00](https://github.com/Rabiehw1/Holly/actions/runs/50674828525) | Crazy Taxi 2 passed the Windows menu sequence. |
+| Gekko | [8f3773e](https://github.com/Rabiehw1/Gamecube-and-Wii/actions/runs/50674515478) | 007 Agent Under Fire passed the Windows menu sequence. |
+| Broadway | [8f3773e](https://github.com/Rabiehw1/Gamecube-and-Wii/actions/runs/50674515478) | Mario Kart Wii passed separately in the Wii profile. |
+| Scarab | [1ae2871](https://github.com/Rabiehw1/Playstation-1/actions/runs/50674832444) | 007 The World Is Not Enough passed the Windows menu sequence. |
+| Titan | [36ecb07](https://github.com/Rabiehw1/Titan/actions/runs/50675953527) | Die Hard Arcade passed the Windows menu sequence. The validation workflow now checks original database blobs using the release hashes. |
+| Coppermine | [cb69ffb](https://github.com/Rabiehw1/Original-Xbox/actions/runs/50674835957) | 007 Everything or Nothing received both events. Native framebuffer captures show the menu remained open. The background test did not move selection or verify Return to library. |
+| Waternoose | [1f62f04](https://github.com/Rabiehw1/Xbox360/actions/runs/50676488390) | Assassin’s Creed III paused on frame 940, advanced to 1099 after Resume, then remained at 1099 through a repeat. The opening test held frame 2. The game exited through its menu and kept the desktop windowed setting. |
+| Wyvern | [eb6895d](https://github.com/Rabiehw1/Wyvern/actions/runs/50674520856) | A local EE graphics test ELF passed borderless display, repeated disconnect and exit with five Down steps. A PS2 game still needs testing. |
+| Kraken | [9bc099a](https://github.com/Rabiehw1/Kraken/actions/runs/50674517797) | Two configuration runs preserved windowed mode and rotated the log. No PS3 firmware and game were configured for a play test. |
+
+The Windows menu sequence covered borderless presentation, a disconnect during the delegated opening, another run with a resume command and a fresh pause, a repeat during navigation and an exit through the menu. The harness used window-directed keyboard messages. Guest frame counters were measured separately for Reality and Waternoose. Live verification for the other nine consoles remains open.
+
+The Helios chord test passed, including the one-second hold, independent controllers and release behavior. The display selector chose the primary screen in both enumeration orders. These checks do not cover physical controller reattachment or the TV's audio and display timing. The host currently captures the Windows output mix and uses Moonlight's negotiated frame rate. Automatic per-title cadence and process-only audio are separate host work.
 
 ## Reality pilot results
 

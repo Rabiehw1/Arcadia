@@ -11,6 +11,7 @@ param(
     [switch]$DuringOpening,
     [switch]$CheckReturn,
     [switch]$CheckResume,
+    [switch]$RenderPanel,
     [ValidateRange(3,12)][int]$ReturnSteps=4,
     [string]$CaptureTool,
     [string]$SnapshotEncoder,
@@ -59,6 +60,21 @@ public class ArcadiaTestWindow {
     [StructLayout(LayoutKind.Sequential)] struct Info { public int size; public Rect mon,work; public uint flags; }
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern bool PostMessage(IntPtr h,uint msg,IntPtr w,IntPtr l);
     [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint kind);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h,Callback fn,IntPtr data);
+    public static IntPtr Panel(uint pid, IntPtr parent) {
+        long best=0; IntPtr result=parent;
+        if (parent==IntPtr.Zero) return parent;
+        EnumChildWindows(parent,(h,d)=>{
+            uint owner;
+            Rect r;
+            if (GetWindowThreadProcessId(h,out owner)!=0 && pid==owner && IsWindowVisible(h) && GetWindowRect(h,out r)) {
+                long area=(long)(r.right-r.left)*(r.bottom-r.top);
+                if (area>=best) {best=area;result=h;}
+            }
+            return true;
+        },IntPtr.Zero);
+        return result;
+    }
     public static bool SendKey(uint pid, IntPtr h, uint key, bool down) {
         uint owner;
         if(h==IntPtr.Zero || GetWindowThreadProcessId(h,out owner)==0 || owner!=pid) return false;
@@ -125,6 +141,7 @@ function Send-Disconnect {
 function Send-MenuKey([uint32]$Key) {
     if ($child.HasExited) {throw 'Game closed before Return to library'}
     $window=[ArcadiaTestWindow]::Largest($child.Id,$Visible.IsPresent)
+    if ($RenderPanel) { $window=[ArcadiaTestWindow]::Panel($child.Id,$window) }
     foreach ($pressed in $true,$false){
         if (![ArcadiaTestWindow]::SendKey($child.Id,$window,$Key,$pressed)) {
             # An SDL menu can destroy its HWND on Enter down, before key up.

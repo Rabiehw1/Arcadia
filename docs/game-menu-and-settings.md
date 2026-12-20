@@ -1,5 +1,7 @@
 # Building the Arcadia game menu and emulator settings
 
+For every new emulator, connect the same native menu to [Helios TV launches and disconnects](helios-emulator-integration.md).
+
 How to give an emulator the game menu that Arcadia's other emulators share, and how to make its
 settings available in two places: the menu's own **Settings** tile in the emulator, and Arcadia's
 **Settings** tab for that console.
