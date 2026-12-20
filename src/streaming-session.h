@@ -6,6 +6,10 @@
 #include <SDL.h>
 
 namespace streaming {
+// Hundredths of a frame per second. Zero keeps Moonlight's negotiated cadence.
+unsigned gameRate(const std::string& console, const std::filesystem::path& game);
+void publishGame(SDL_Window* window, unsigned long pid, unsigned rate);
+
 struct TvRequest {
     std::string game;
     int width = 0, height = 0;

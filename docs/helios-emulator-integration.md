@@ -19,6 +19,14 @@ Read [the menu guide](game-menu-and-settings.md) before integrating. Preserve th
 3. Prefer the shared receiver below. If the frontend already accepts a transient fullscreen argument, `tv_fullscreen_args` may supply it before the game arguments. Reality uses `--fullscreen` and has its own compatible receiver. Do not use an argument that writes through to the desktop profile.
 4. Honor the opening contract. A build that understands the delegated opening ships `data/arcadia-startup-v1`. Use the same window from the beginning of Power On through the console animation and first game frame. A legacy build without that marker uses Arcadia's opening.
 
+### Publish the running game
+
+Use the existing TV launch path. The launcher publishes the live direct child PID and rate on the SDL library window via `Arcadia.TV.Game.v1` and `Arcadia.TV.Rate.v1`. A minimized library is valid. The host checks the selected launcher path, Windows session, owner, process age and parent. Use a direct child with its audio output in that process tree. Independent audio helpers outside it will be silent. No game paths, audio device names or RPC commands belong in window properties. Clear both properties on return or shutdown.
+
+Provide rate information in `gameRate` and update the tests with native media samples or synthetic headers. Use 5000 for 50 Hz and 5994 for 60000/1001. Explicit 50/60 tags take priority. The N64 adapter reads a recognized cartridge's country byte in each byte order. The fallback recognizes complete region tags. HD systems with selectable output modes must avoid guessing a rate from region alone. Check uncertain titles against the emulator's true presentation mode and keep zero for unknown timing. The host caps its capture rate at the negotiated client limit. It leaves the physical monitor and TV settings alone.
+
+Run `tools/test-tv-handoff.ps1` from the Arcadia checkout after building both Windows test executables. It checks the real window properties, direct child validation, rate changes and cleanup without opening a visible window. Helios provides `helios/test-tv-game.cpp` and its audio test instructions in `helios/WINDOWS-CHECKS.md`.
+
 ## 2. Add the receiver
 
 The reference implementation is [tools/arcadia_tv.h](../tools/arcadia_tv.h). The adapter is self-contained C++ and compiles to inactive functions outside Windows. For an emulator written in another language, implement the event contract below using its native APIs.

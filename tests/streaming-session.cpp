@@ -78,7 +78,7 @@ static int childProbe(bool tv)
     return 0;
 }
 
-static void testChild()
+static void testChild(SDL_Window* library=nullptr)
 {
     REQUIRE(SetEnvironmentVariableW(L"ARCADIA_TEST_SENTINEL", L"\u00e9"));
     for (bool tv : {false, true, false}) {
@@ -91,6 +91,14 @@ static void testChild()
         const auto deadline = GetTickCount64() + 10000;
         if (tv) {
             const auto id = child.id();
+            if (library) {
+                streaming::publishGame(library,id,5000);
+                Sleep(500);
+                streaming::publishGame(library,id,5994);
+                Sleep(500);
+                streaming::publishGame(library,0,0);
+                Sleep(200);
+            }
             const auto name = L"Local\\Arcadia.Test.Consumed." + std::to_wstring(id);
             auto ack = CreateEventW(nullptr, FALSE, FALSE, name.c_str());
             REQUIRE(ack);
@@ -121,6 +129,17 @@ int main(int argc, char** argv)
     // Optional integration mode for the emulator's isolated Windows test.
     if (argc == 2) {
         std::string_view arg(argv[1]);
+        if (arg == "--publish") {
+            // Optional real HWND test, never show or focus this SDL window.
+            SDL_SetMainReady();
+            if (SDL_VideoInit("windows")) return 10;
+            auto window=SDL_CreateWindow("TV test",0,0,64,64,SDL_WINDOW_HIDDEN);
+            if (!window) return 11;
+            testChild(window);
+            SDL_DestroyWindow(window);
+            SDL_VideoQuit();
+            return 0;
+        }
         if (arg == "--desktop" || arg == "--tv") return childProbe(arg == "--tv");
         unsigned long pid = 0;
         const auto end = arg.data() + arg.size();
@@ -136,6 +155,15 @@ int main(int argc, char** argv)
     auto path = fs::temp_directory_path() /
         ("arcadia-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".json");
     try {
+        REQUIRE(streaming::gameRate("n64","Cart (E) [!].z64")==5000);
+        REQUIRE(streaming::gameRate("ps1","Game (NA).cue")==5994);
+        REQUIRE(streaming::gameRate("wii","Game (Europe) [PAL60].rvz")==5994);
+        REQUIRE(streaming::gameRate("ps3","Game (Europe).iso")==0);
+        REQUIRE(streaming::gameRate("xbox360","Game (USA).zar")==0);
+        REQUIRE(streaming::gameRate("ps2","Game (Japan) (Europe).iso")==0);
+        REQUIRE(streaming::gameRate("saturn","European PALace (World).chd")==0);
+        REQUIRE(streaming::gameRate("dreamcast","Game (Australia).chd")==5000);
+        REQUIRE(streaming::gameRate("gamecube","Game [NTSC-J].iso")==5994);
         testDisconnect();
         testChild();
         REQUIRE(streaming::sessionAge(598, 601) == 0);
@@ -148,6 +176,17 @@ int main(int argc, char** argv)
             std::ofstream file(path, std::ios::binary);
             REQUIRE(file << data);
         };
+        for (unsigned swap : {0u,1u,3u}) {
+            std::string h(64,0);
+            h[0^swap]=char(0x80); h[1^swap]=0x37;
+            h[2^swap]=0x12; h[3^swap]=0x40;
+            h[0x3e^swap]='P';
+            write(h);
+            REQUIRE(streaming::gameRate("n64",path)==5000);
+            h[0x3e^swap]='E';
+            write(h);
+            REQUIRE(streaming::gameRate("n64",path)==5994);
+        }
         auto tile = "{\"game\":\"" + id + "\",\"width\":1920,\"height\":1080}";
         write(tile);
         auto req = streaming::takeRequest(path);

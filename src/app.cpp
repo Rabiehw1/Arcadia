@@ -447,6 +447,9 @@ void App::startEmulator(size_t index, const Game *game, bool settings, std::opti
 		setMessage(error);
 		return;
 	}
+#ifdef _WIN32
+	if (tvGame) streaming::gameStarted(v.console.id, paths::toUtf8(game->path));
+#endif
 	running_ = (int)index;
 	settingsSession_ = settings;
 	if (game) {

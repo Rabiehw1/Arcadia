@@ -1,11 +1,69 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "streaming-session.h"
 #include <windows.h>
+#include <SDL_syswm.h>
+#include "region.h"
+#include <algorithm>
+#include <array>
 #include <chrono>
 #include <fstream>
 #include <nlohmann/json.hpp>
 
 namespace streaming {
+unsigned gameRate(const std::string& console, const std::filesystem::path& game)
+{
+    auto name = game.filename().u8string();
+    std::string text(name.begin(), name.end());
+    for (auto& c : text) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+    bool pal = false, ntsc = false;
+    for (size_t i = 0; (i = text.find_first_of("([", i)) != std::string::npos;) {
+        const auto end = text.find(text[i] == '(' ? ')' : ']', i + 1);
+        if (end == std::string::npos) break;
+        auto tag = text.substr(i + 1, end - i - 1);
+        i = end + 1;
+        if (tag == "pal60" || tag == "pal-60" || tag == "pal 60" || tag == "60hz") return 5994;
+        if (tag == "pal50" || tag == "pal-50" || tag == "pal 50" || tag == "50hz") return 5000;
+        if (tag == "ntsc" || tag.rfind("ntsc-", 0) == 0) ntsc = true;
+        if (tag == "pal") pal = true;
+        // Region alone doesn't indicate a 50 Hz mode on HD consoles.
+        if (console == "xbox360" || console == "ps3") continue;
+        const auto region = canonicalRegion(tag);
+        if (region == "usa" || region == "japan" || region == "korea") ntsc = true;
+        if (region == "europe" || region == "australia") pal = true;
+    }
+    if (console == "n64") {
+        // Read the country byte from a recognized raw cartridge in any byte order.
+        std::array<unsigned char,64> h{};
+        std::ifstream in(game, std::ios::binary);
+        if (in.read(reinterpret_cast<char*>(h.data()), h.size())) {
+            int swap = h[0] == 0x80 ? 0 : h[0] == 0x37 ? 1 : 3;
+            if (h[0 ^ swap] == 0x80 && h[1 ^ swap] == 0x37 && h[2 ^ swap] == 0x12 && h[3 ^ swap] == 0x40) {
+                auto code = h[0x3e ^ swap];
+                if (std::string("DFIPSUXY").find(code) != std::string::npos) return 5000;
+                if (std::string("EJ").find(code) != std::string::npos) return 5994;
+            }
+        }
+    }
+    return pal == ntsc ? 0 : pal ? 5000 : 5994;
+}
+
+// Expose only a running TV child and its rate, never its arguments or media path.
+void publishGame(SDL_Window* window, unsigned long pid, unsigned rate)
+{
+    SDL_SysWMinfo wm{};
+    SDL_VERSION(&wm.version);
+    if (!window || !SDL_GetWindowWMInfo(window, &wm) || wm.subsystem != SDL_SYSWM_WINDOWS) return;
+    auto hwnd = wm.info.win.window;
+    constexpr auto child = L"Arcadia.TV.Game.v1";
+    constexpr auto cadence = L"Arcadia.TV.Rate.v1";
+    RemovePropW(hwnd, child);
+    RemovePropW(hwnd, cadence);
+    if (pid) {
+        if (rate) SetPropW(hwnd, cadence, reinterpret_cast<HANDLE>(static_cast<ULONG_PTR>(rate)));
+        SetPropW(hwnd, child, reinterpret_cast<HANDLE>(static_cast<ULONG_PTR>(pid)));
+    }
+}
+
 void DisconnectPause::observe(bool streaming, unsigned long gamePid, bool launching)
 {
     if (streaming) {

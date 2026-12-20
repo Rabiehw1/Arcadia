@@ -21,7 +21,19 @@ The Windows validation builds are on temporary branches. The isolated test harne
 
 The Windows menu sequence covered borderless presentation, a disconnect during the delegated opening, another run with a resume command and a fresh pause, a repeat during navigation and an exit through the menu. The harness used window-directed keyboard messages. Guest frame counters were measured separately for Reality and Waternoose. Live verification for the other nine consoles remains open.
 
-The Helios chord test passed, including the one-second hold, independent controllers and release behavior. The display selector chose the primary screen in both enumeration orders. These checks do not cover physical controller reattachment or the TV's audio and display timing. The host currently captures the Windows output mix and uses Moonlight's negotiated frame rate. Automatic per-title cadence and process-only audio are separate host work.
+The Helios chord test passed, including the one-second hold, independent controllers and release behavior. The display selector chose the primary screen in both enumeration orders. These checks do not cover physical controller reattachment or the TV's audio and display timing. The 0.1.6 preview adds application audio and game-aware capture pacing. The installed 0.1.5 pilot predates these changes.
+
+## 0.1.6 preview evidence
+
+| Check | Local Windows result |
+| --- | --- |
+| Library | All ten CTest suites passed. The ten staged package checks and eight shared receiver comparisons passed. |
+| Windows process handoff | The actual SDL window and a real child process were recognized by the Helios observer. Switching from 50 to 59.94 and back to the negotiated library rate passed. The observer rejected the publisher as its own child and cleared an exited game. |
+| Audio isolation | A 700 Hz test program played beside an unrelated 1300 Hz program. The selected tone measured over 4,000 times the other tone in the front-left channel for stereo, 5.1 and 7.1. No desktop playback settings changed. |
+| Controllers | Chord timing and reverse-order slot reservation passed. The host keeps a disconnected TV target neutral until the session is torn down. Live Windows XInput port assignment still needs real controllers. |
+| Host | Packaging, local-only pairing, listing, restart, persisted test pairing and revocation passed. The test used a separate profile. No game stream ran during the pairing check. |
+
+The measurements above do not establish the TV's physical display mode or the end-to-end delay. A PAL region can still select 60 Hz at runtime. Exercise both modes on the TV and retain the negotiated rate for ambiguous media. The standalone GPU experiment is outside the Phase 3 path.
 
 ## Reality pilot results
 
@@ -52,5 +64,5 @@ The final Windows run used the released 0.1.45 core, audio and RSP with locally 
 - On a stable connection, start from both the Arcadia library and a direct game tile. Verify borderless presentation, the opening, actual gameplay and library focus on exit.
 - Test a physical Guide press where supported and a one-second Back + Start hold. Each opens the menu once. Check short taps, a long hold and release. Check for unintended game actions.
 - Disconnect during the opening, during gameplay and inside Settings. Verify that reconnecting keeps the same game paused. Resume explicitly. Check both controller ports with a local controller already connected, including reverse reconnect order.
-- Measure PAL at 50 Hz and NTSC at 59.94 Hz across game, capture, encoder and client. Record the negotiated rate and any frame repeats. Verify whether per-process sound can exclude Windows notifications and still return audio to the library.
+- Measure PAL at 50 Hz and NTSC at 59.94 Hz across game, capture, encoder and client. Record the negotiated rate and any frame repeats. Verify game sound is audible, unrelated notifications stay local, the library falls silent and the next game restores game audio.
 - Quit through Return to library. Verify controller focus, no duplicate game, and restoration of the desktop after the TV session ends.

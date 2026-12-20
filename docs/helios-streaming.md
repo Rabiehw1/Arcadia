@@ -1,6 +1,6 @@
 # Helios streaming on Windows
 
-Helios is the Windows host. Moonlight on the TV receives the entire display and system audio. Close sensitive windows and use a trusted home network. The host accepts gamepad input. Keyboard, mouse and touch forwarding stay disabled.
+Helios is the Windows host. Moonlight receives the entire primary display. Helios 0.1.6 and the matching launcher send only the game process tree’s audio in Arcadia mode. The library stays silent. Desktop mode and older hosts share system sound. Close sensitive windows and use a trusted home network. The host accepts gamepad input. Keyboard, mouse and touch forwarding stay disabled.
 
 ## Use the local preview
 
@@ -31,7 +31,7 @@ A TV launch can add the emulator's `tv_fullscreen_args` before its game argument
 
 On a TV that reserves Guide, hold Back and Start together for one second with Helios 0.1.5. Let both buttons go before trying again. Helios sends one Guide press to the same virtual controller. A physical Guide still works when the client forwards it.
 
-After Arcadia sees a connected stream, the first successful disconnected status requests the active game's paused menu. The player chooses when to resume. The request never closes a menu. An unavailable service or a failed poll alone does not constitute a disconnect. Older emulator packages without a listener continue running. Keep system audio sharing in mind until program-specific capture has been verified.
+After Arcadia sees a connected stream, the first successful disconnected status requests the active game's paused menu. The player chooses when to resume. The request never closes a menu. An unavailable service or a failed poll alone does not constitute a disconnect. Older emulator packages without a listener continue running. An unavailable application loopback endpoint or a missing launcher handoff leaves game sound muted. Check the host log for an activation error and confirm that the service and launcher are the matching builds.
 
 See the [TV handoff checklist](helios-tv-checks.md) for the Windows results and remaining device tests.
 

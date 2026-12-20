@@ -30,6 +30,8 @@ struct Model {
     bool initialized=false, installed=false, driver=false, active=false, attached=false;
     TvWindow tv;
     DisconnectPause pause;
+    unsigned long publishedPid=0;
+    unsigned rate=0;
     bool tvPoll=false;
     Uint64 retryPauseAt=0;
     bool focus=false, opening=false, inTV=false, sawStream=false, ready=false;
@@ -203,6 +205,8 @@ static bool requestLibrary(App& app,SDL_Window* window)
 static void leaveTV(SDL_Window* window)
 {
     if(!m.inTV)return;
+    publishGame(window,0,0);
+    m.publishedPid=m.rate=0;
     m.tv.restore(window);
     m.inTV=m.tvPoll=false;
     m.pause={};
@@ -215,6 +219,11 @@ void tick(App& app,SDL_Window* window)
     if(now>=m.checkAt){
         m.checkAt=now+450;
         if(requestLibrary(app,window))now=SDL_GetTicks64();
+    }
+    if(m.inTV && m.publishedPid!=gamePid(app)){
+        m.publishedPid=gamePid(app);
+        publishGame(window,m.publishedPid,m.rate);
+        if(!m.publishedPid)m.rate=0;
     }
     if(m.inTV && now>=m.retryPauseAt){
         // The emulator can still be creating its window when the TV drops.
@@ -247,6 +256,10 @@ void shutdown(SDL_Window* window){
     emblem.clear();
 }
 bool tvActive(){return m.inTV;}
+void gameStarted(const std::string& console,const std::string& path)
+{
+    m.rate=gameRate(console,fs::u8path(path));
+}
 void showSettings(){m.opening=true;}
 bool previewSettings(){bool p=m.opening;m.opening=false;return p;}
 bool takeLibraryFocus(){bool f=m.focus;m.focus=false;return f;}
@@ -341,7 +354,9 @@ void settings(App& app)
         if(m.active)ImGui::TextDisabled("Stop streaming to change the connection or refresh tiles.");
         else if(m.policy)ImGui::TextDisabled("Up to six games from installed emulators appear alongside Arcadia.");
         else if(!m.adapter)ImGui::TextDisabled("Choose your home network to connect a TV.");
-        ImGui::TextWrapped("Shares the entire display and system audio. Only allow devices you trust.");
+        ImGui::TextWrapped(m.status.value("gameAudio",false)
+            ? "Shares the entire display and game audio only. The library is silent. Only allow devices you trust."
+            : "Shares the entire display. Older hosts and Desktop mode include system audio. Only allow devices you trust.");
         gap(6);
         ImGui::BeginDisabled(!m.ready || !m.attached);
         if(button("stream-power",Icon::Play,m.active?"Stop streaming":"Start streaming",ImVec2(px(223),px(41)),Surface::Primary)){

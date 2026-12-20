@@ -18,6 +18,7 @@ void settings(App& app);
 void tick(App& app, SDL_Window* window);
 #ifdef _WIN32
 bool tvActive();
+void gameStarted(const std::string& console, const std::string& path);
 #endif
 void shutdown(SDL_Window* window);
 bool takeLibraryFocus();
