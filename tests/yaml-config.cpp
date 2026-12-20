@@ -107,6 +107,47 @@ int main() {
   check(yamlValue("'it''s'") == "it's", "single-quoted");
   check(yamlLiteral("bool", "true") == "true" && yamlLiteral("bool", "false") == "false", "booleans");
 
+  check(yamlValue(yamlLiteral("string", "a\tb")) == "a\tb", "escaped tab");
+  const std::string annotated =
+      "\xEF\xBB\xBF# \xE2\x98\x83\r\nVideo: # GPU\r\n  Note: |\r\n    Renderer: Vulkan\r\n"
+      "# preserved\r\n  Renderer: \"a # b\" # driver\r\nAudio:\r\n  Master Volume: 100\r\n...\r\n";
+  auto indexed = yamlEntries(annotated);
+  check(indexed.size() == 2 && value(indexed, "Video", "Renderer") == "a # b", "quoted hash, BOM and block scalar");
+  auto replaced = setYamlValue(annotated, indexed, "Video", "Renderer", "OpenGL");
+  check(replaced.find("    Renderer: Vulkan\r\n# preserved\r\n  Renderer: OpenGL # driver\r\n") != replaced.npos,
+        "block scalar preserved");
+  auto expanded = setYamlValue(annotated, indexed, "Video", "Resolution Scale", "150");
+  check(value(yamlEntries(expanded), "Video", "Resolution Scale") == "150", "comment on section heading");
+  expanded = setYamlValue(annotated, indexed, "Core", "Threads", "2");
+  check(value(yamlEntries(expanded), "Core", "Threads") == "2", "append before YAML terminator");
+  for (const auto *invalid : {"Audio: [broken\n", "Video:\n  VSync: true\n  VSync: false\n",
+                              "Video: {}\nVideo: {}\n", "Audio: {}\n---\nCore: {}\n", "- a\n- b\n"}) {
+    bool rejected = false;
+    try { (void)yamlEntries(invalid); } catch (const std::exception &) { rejected = true; }
+    check(rejected, "refuse malformed, duplicate, multi-document or non-mapping profile");
+  }
+  for (const std::string complex : {"Video: {Renderer: Vulkan}\n", "Video:\n  Renderer: |\n    Vulkan\n"}) {
+    bool rejected = false;
+    try { (void)setYamlValue(complex, yamlEntries(complex), "Video", "Renderer", "OpenGL"); }
+    catch (const std::exception &) { rejected = true; }
+    check(rejected, "do not duplicate complex YAML mappings or values");
+  }
+
+  auto valid = [](const std::string &kind, const std::string &text, NumericRange range) {
+    try {
+      validateValue(kind, {}, text, range);
+      return true;
+    } catch (const std::runtime_error &) {
+      return false;
+    }
+  };
+  check(valid("integer", "1", {1, 64}) && valid("integer", "64", {1, 64}) &&
+        !valid("integer", "0", {1, 64}) && !valid("integer", "65", {1, 64}), "save state limits");
+  check(valid("integer", "200", {0, 200}) && !valid("integer", "-1", {0, 200}), "volume limits");
+  check(valid("number", "-12.5", {-32, 32}) && !valid("number", "-32.1", {-32, 32}), "fractional range");
+  check(valid("integer", "18446744073709551615", {0, 18446744073709551615.0}) &&
+        !valid("integer", "18446744073709551616", {0, 18446744073709551615.0}), "unsigned 64-bit threshold");
+
   // CRLF files stay CRLF.
   std::string crlf = "Audio:\r\n  Master Volume: 100\r\n";
   auto ec = yamlEntries(crlf);

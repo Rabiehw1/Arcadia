@@ -215,7 +215,8 @@ Arcadia reads `assets/<id>-settings.json`, a JSON array with one object per sett
 
 - `kind` is `bool`, `integer`, `number`, `string`, `enum` (one of `choices`) or `array` (TOML).
 - `page` and `group` are optional; `title` and `hint` are what players read.
-- Settings found in the file but missing from the catalogue still appear, as text.
+- Entries with `"scope": "game"` belong to the current title. Keep them out of the global editor.
+- Other settings found in the file but missing from the catalogue still appear as text.
 
 The emulator should produce the catalogue itself, so it never drifts from the code:
 
@@ -287,20 +288,24 @@ Leave these as they are, or align them on purpose:
   closing them returns to the menu. Manage saves lists and deletes save states only; memory cards
   are left to the Memory Cards settings page. Guide or Escape opens the menu; there is no
   Select + Start shortcut. The settings file is `inis/Wyvern.ini`, a plain INI with `true`/`false`,
-  and controller bindings are written as `SDL-<port>/<button>` in the `Pad<n>` sections.
-- **Kraken:** the menu is an RPCS3 native overlay drawn in the game window, on the overlay's
-  1280 x 720 canvas, so the card is the guide's size at 1080p and scales with the window rather
-  than with the display's DPI. It uses Roboto Condensed and Font Awesome icons drawn as images.
-  Guide is the PS button, so it opens the menu at once, and Escape (the game window's Open Game
-  Menu shortcut) opens and closes it; there is no extra pad combination. Navigation is by
-  controller, or by the keyboard when the keyboard is set up as a controller; the mouse is not
-  used. Save state saves and reloads the game from the new state, as RPCS3's save states do, and
-  Load state lists the game's states newest first (RPCS3 keeps four by default) rather than slots
-  0-9. Settings and Controllers open RPCS3's in-game settings pages (the settings that can change
-  while a game runs, Controllers on the Input tab) in RPCS3's own style; leaving them writes
-  `config/config.yml`. Every other setting is in Arcadia's pages and in Kraken's own window.
-  Manage saves lists the game's saved games (savedata folders starting with its product code) and
-  save states. Change disc is always greyed out: PlayStation 3 games never ask for another disc.
+  and controller bindings are written as `SDL-<port>/<button>` in the `Pad<n>` sections. A key
+  can occur multiple times for different devices. Edit only the selected SDL device and keep the
+  other inputs. Port 2 starts disconnected. **Settings → Game Properties** opens title-specific
+  patches, cheats and overrides, including Game Fixes with advanced settings on. On small displays
+  the card scales down to keep the footer visible.
+- **Kraken** draws its menu in the game window on a 1280 × 720 canvas that scales with the
+  window. It uses Roboto Condensed and Font Awesome. Guide (PS) or Escape pauses the game
+  and opens the menu. A confirms. B, Guide and Escape go back one level. LB and RB change
+  settings tabs. Guide and Escape cancel binding capture. The menu supports a controller
+  or a keyboard mapped as a controller.
+  Save state reloads the game from the new state. Load state lists the newest first and
+  checks compatibility before closing the running game. Kraken keeps four states by default.
+  Settings and Controllers open the in-game pages, with Controllers on the Input tab.
+  Saving or leaving the pages updates the changed fields in the active profile. Arcadia
+  edits the global `config/config.yml`. An active per-game profile receives its own changes.
+  The menu reports when an override can only be changed for the session. Manage saves
+  checks each save folder against its metadata before offering deletion. Change disc
+  stays disabled.
 - **Coppermine:** the Settings tile opens a short list (volume, full screen, display mode, aspect
   ratio, snapshots, **All settings...** and **Exit Coppermine**). **All settings...** opens the full
   main menu instead of pages inside the game menu.

@@ -245,7 +245,6 @@
         "15": "Direct3D 12",
         "12": "OpenGL",
         "14": "Vulkan",
-        "17": "Metal",
         "13": "Software Renderer",
         "11": "Null"
       },

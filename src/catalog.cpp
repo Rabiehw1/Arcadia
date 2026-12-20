@@ -107,7 +107,7 @@ bool GameCatalog::parse(const std::string& body)
 	const auto catalog = json::parse(body, nullptr, false);
 	if (!catalog.is_object()) return false;
 	// Reject incomplete snapshots before replacing a working library.
-	for (const char* id : {"xbox", "dreamcast", "ps1", "saturn", "n64", "gamecube", "wii", "xbox360"}) {
+	for (const char* id : {"xbox", "dreamcast", "ps1", "saturn", "n64", "gamecube", "wii", "xbox360", "ps2", "ps3"}) {
 		const auto section = catalog.find(id);
 		if (section == catalog.end() || !section->is_array() || section->empty()) return false;
 		for (const auto& row : *section) {

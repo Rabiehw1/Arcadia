@@ -4,6 +4,7 @@
 // reversible until the new version confirms it started, including after an
 // interruption, and recovering twice changes nothing.
 #include "../src/launcher-update.h"
+#include "../src/install.h"
 #include "../src/process.h"
 #include <chrono>
 #include <thread>
@@ -83,6 +84,22 @@ static bool isVersion(const fs::path& root, int v)
 				&& !fs::exists(root / "assets/new.png") && read(root / "assets/old.png") == "kept";
 	return read(root / "arcadia.exe") == "exe 2" && read(root / "consoles/xbox.json") == "xbox 2"
 			&& read(root / "assets/new.png") == "new" && read(root / "assets/old.png") == "kept";
+}
+
+static void krakenProfiles()
+{
+	const auto root = fs::temp_directory_path() /
+		("arcadia-kraken-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+	write(root / "config/input_configs/gamecontrollerdb.txt", "packaged");
+	write(root / "GuiConfigs/config_database.dat", "packaged");
+	CHECK(!hasKrakenProfile(root));
+	write(root / "config/config.yml", "Video: {}\n");
+	CHECK(hasKrakenProfile(root));
+	write(root / "other/dev_hdd0/home/00000001/savedata/test", "player save");
+	CHECK(hasKrakenProfile(root / "other"));
+	write(root / "states/savestates/test", "state");
+	CHECK(hasKrakenProfile(root / "states"));
+	fs::remove_all(root);
 }
 
 static void updates()
@@ -208,6 +225,7 @@ int main(int argc, char **argv)
 	}
 	runningImages(fs::absolute(argv[0]));
 	signatures();
+	krakenProfiles();
 	updates();
 	if (failures) {
 		std::fprintf(stderr, "%d failure(s)\n", failures);

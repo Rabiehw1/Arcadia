@@ -142,32 +142,19 @@ std::vector<Game> Library::scan(const Console& c) const
 				if (kind != (c.id == "wii" ? NintendoDisc::Wii : NintendoDisc::GameCube))
 					continue;
 			}
-			// So do the two Xboxes' disc images. An unreadable image stays with
-			// the original Xbox, as it always has, unless it is a PS2 or PS3 disc.
+			// Apply a positive PlayStation identification to every overlapping library.
+			// Nintendo discs have already been identified by their own header above.
+			if (c.id != "gamecube" && c.id != "wii" &&
+				(ext == ".iso" || ext == ".cue" || ext == ".chd" || ext == ".xiso") &&
+				!matchesPlayStationDisc(c.id, playstationDiscKind(it->path())))
+				continue;
 			if ((c.id == "xbox" || c.id == "xbox360") && (ext == ".iso" || ext == ".xiso")) {
 				const XboxDisc kind = xbe::discKind(it->path());
 				if (c.id == "xbox360" ? kind != XboxDisc::Xbox360 : kind == XboxDisc::Xbox360)
 					continue;
-				if (kind == XboxDisc::Unknown) {
-					const PlayStationDisc ps = playstationDiscKind(it->path());
-					if (ps == PlayStationDisc::PS2 || ps == PlayStationDisc::PS3)
-						continue;
-				}
 			}
-			// A PS3 .iso is listed only when the disc has PS3_DISC.SFB; a disc folder is
-			// listed by that file.
-			if (c.id == "ps3" && ext == ".iso" && playstationDiscKind(it->path()) != PlayStationDisc::PS3)
-				continue;
-			if (c.id == "ps3" && ext == ".sfb" && lower(paths::toUtf8(it->path().filename())) != "ps3_disc.sfb")
-				continue;
-			// PS2 shares .iso with the Xboxes, Nintendo and PS1 homebrew, and .cue and
-			// .chd with PS1: a PS2 disc image is listed only when the disc says it is
-			// one. A PS1 image stays with PS1 unless it reads as a PS2 disc.
-			if (c.id == "ps2" && (ext == ".iso" || ext == ".cue" || ext == ".chd") &&
-					playstationDiscKind(it->path()) != PlayStationDisc::PS2)
-				continue;
-			if (c.id == "ps1" && (ext == ".cue" || ext == ".chd") &&
-					playstationDiscKind(it->path()) == PlayStationDisc::PS2)
+			// Disc folders use the PS3 marker file as their launch path.
+			if (c.id == "ps3" && ext == ".sfb" && playstationDiscKind(it->path()) != PlayStationDisc::PS3)
 				continue;
 			Game g;
 			g.path = it->path();

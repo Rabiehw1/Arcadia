@@ -2,11 +2,14 @@
 // Reads every shipped console description's "settings" block and checks it
 // describes the files, fields and bindings each emulator really uses.
 #include "../src/console-settings.h"
+#include "../src/settings-config.h"
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
 #include <sstream>
+#include <set>
 
 namespace fs = std::filesystem;
 using nlohmann::json;
@@ -34,6 +37,105 @@ static bool throws(const std::string &block) {
     return true;
   }
   return false;
+}
+
+static void checkWyvern(const fs::path &catalog) {
+  using namespace settings_config;
+  std::ifstream input(catalog);
+  const auto rows = json::parse(input);
+  int fixes = 0, rounding = 0;
+  for (const auto &row : rows) {
+    const auto id = row.at("section").get<std::string>() + "." + row.at("key").get<std::string>();
+    if (row.at("section") == "EmuCore/Gamefixes") {
+      ++fixes;
+      check(row.value("scope", "") == "game", "per-game fix " + id);
+    }
+    if (id == "EmuCore/CPU.FPU.Roundmode" || id == "EmuCore/CPU.VU0.Roundmode" || id == "EmuCore/CPU.VU1.Roundmode") {
+      ++rounding;
+      check(row.at("default") == "3", "ChopZero default " + id);
+    }
+    check(id != "InputSources.SDLIOKitDriver" && id != "InputSources.SDLMFIDriver", "Windows input " + id);
+    if (id == "EmuCore/GS.Renderer")
+      check(std::find(row.at("choices").begin(), row.at("choices").end(), "17") == row.at("choices").end(),
+            "Windows renderer choices");
+  }
+  check(fixes == 18 && rounding == 3, "Wyvern scope and rounding coverage");
+
+  const std::string bare = "[Pad2]\r\nType = DualShock2\r\n";
+  const auto initialized = initializeWyvernPad2(bare);
+  const auto pad = wyvernPadEntries(initialized, 1);
+  check(pad.size() == 26 && pad.at({"Pad2", "Cross"}).value == "SDL-1/FaceSouth" &&
+            pad.at({"Pad2", "RLeft"}).value == "SDL-1/-RightX" &&
+            pad.at({"Pad2", "L2"}).value == "SDL-1/+LeftTrigger", "second pad defaults");
+  check(initializeWyvernPad2(initialized) == initialized, "idempotent second pad setup");
+  for (const auto &custom : {bare + "Cross = \r\n", bare + "Cross = SDL-3/FaceWest\r\n"})
+    check(initializeWyvernPad2(custom) == custom, "respect second pad customizations");
+
+  for (bool keyboardFirst : {false, true}) {
+    const std::string header = "[Pad1]\r\n; user bindings\r\n";
+    const std::string other = "Cross = Keyboard/K\r\nCross = SDL-1/FaceEast\r\nCross = SDL-0/Back & SDL-0/Start\r\n";
+    const auto profile = [&](const std::string &button) {
+      const auto target = "Cross = SDL-0/" + button + "\r\n";
+      return header + (keyboardFirst ? other + target : target + other);
+    };
+    const auto before = profile("FaceSouth");
+    const auto entries = wyvernPadEntries(before, 0);
+    check(entries.size() == 1 && entries.at({"Pad1", "Cross"}).value == "SDL-0/FaceSouth", "match exact device");
+    check(setIniValue(before, entries, "Pad1", "Cross", "SDL-0/FaceEast", false) == profile("FaceEast"),
+          "preserve keyboard, other controller, chord, comments and line endings");
+    bool rejected = false;
+    try {
+      wyvernPadEntries(before + "Cross = SDL-0/FaceWest\r\n", 0);
+    } catch (const std::runtime_error &) {
+      rejected = true;
+    }
+    check(rejected, "do not overwrite ambiguous bindings");
+  }
+}
+
+static void checkKraken(const fs::path &assets, const ConsoleSettings &settings) {
+  using namespace settings_config;
+  std::ifstream input(assets / settings.catalog);
+  const auto rows = json::parse(input);
+  std::set<IniKey> seen;
+  std::set<std::string> pages;
+  int bounded = 0;
+  check(rows.size() == 264, "Kraken profile setting count");
+  std::string profile;
+  Entries entries;
+  for (const auto &row : rows) {
+    const auto section = row.at("section").get<std::string>();
+    const auto key = row.at("key").get<std::string>();
+    const auto kind = row.at("kind").get<std::string>();
+    const auto id = section + "." + key;
+    const auto &initial = row.at("default");
+    const auto value = initial.is_string() ? initial.get<std::string>() : initial.dump();
+    check(seen.emplace(section, key).second, "unique PS3 setting " + id);
+    pages.insert(row.at("page").get<std::string>());
+    check(key != "Pause Emulation During Home Menu", "Kraken menu always pauses");
+    std::optional<NumericRange> range;
+    if (kind == "integer" || kind == "number") {
+      range = NumericRange{row.at("min").get<double>(), row.at("max").get<double>()};
+      ++bounded;
+    }
+    validateValue(kind, row.at("choices").get<std::vector<std::string>>(), value, range);
+    if (id == "System.System Name")
+      check(value.empty(), "generated profile name");
+    if (id == "Savestate.Maximum SaveState Files")
+      check(range && range->lower == 1 && range->upper == 64, "Kraken state count");
+    if (id == "Audio.Master Volume")
+      check(range && range->lower == 0 && range->upper == 200, "Kraken volume range");
+    profile = setYamlValue(std::move(profile), entries, section, key, yamlLiteral(kind, value));
+    entries = yamlEntries(profile);
+    check(yamlValue(entries.at({section, key}).value) == value, "Kraken YAML round trip " + id);
+  }
+  check(entries.size() == rows.size() && bounded == 54, "Kraken profile and range coverage");
+  check(pages == std::set<std::string>(settings.pages.begin(), settings.pages.end()), "all Kraken pages visible");
+  for (const auto &setting : settings.video)
+    check(seen.count({setting.section, setting.key}) == 1, "Kraken common video field " + setting.key);
+  for (const auto &id : {IniKey{"System", "System Name"}, IniKey{"Savestate", "Maximum SaveState Files"},
+                         IniKey{settings.volume.section, settings.volume.key}, IniKey{settings.fullscreen.section, settings.fullscreen.key}})
+    check(seen.count(id) == 1, "required Kraken field " + id.second);
 }
 
 int main(int argc, char **argv) {
@@ -108,6 +210,7 @@ int main(int argc, char **argv) {
         "xbox360 catalogue, no ports or remapping");
 
   const auto ps2 = load(consoles, "ps2");
+  checkWyvern(assets / ps2.catalog);
   check(ps2.format == SettingsFormat::Ini && ps2.file == "inis/Wyvern.ini" && ps2.inArcadia &&
             ps2.trueText == "true" && ps2.falseText == "false",
         "ps2 file");
@@ -124,6 +227,7 @@ int main(int argc, char **argv) {
         "ps2 remap");
 
   const auto ps3 = load(consoles, "ps3");
+  checkKraken(assets, ps3);
   check(ps3.format == SettingsFormat::Yaml && ps3.file == "config/config.yml" && !ps3.inArcadia &&
             ps3.trueText == "true" && ps3.falseText == "false",
         "ps3 file");

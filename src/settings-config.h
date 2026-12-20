@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -19,8 +20,13 @@ using Entries = std::map<IniKey, Entry>;
 std::string trim(const std::string &s);
 IniKey iniKey(const std::string &section, const std::string &key, bool mupen);
 Entries iniEntries(const std::string &source, bool mupen = false);
+Entries wyvernPadEntries(const std::string &source, int port);
+std::string initializeWyvernPad2(std::string source);
+struct NumericRange {
+  double lower, upper;
+};
 void validateValue(const std::string &kind, const std::vector<std::string> &choices,
-                   const std::string &value);
+                   const std::string &value, std::optional<NumericRange> range = {});
 bool mupenBool(const std::string &value);
 std::string mupenLiteral(const std::string &kind, const std::string &value);
 std::string insertAssignment(std::string source, const std::string &section, const std::string &key,

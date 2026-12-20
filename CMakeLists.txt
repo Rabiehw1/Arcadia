@@ -45,7 +45,17 @@ set(MINIZ_STDIO ON CACHE BOOL "" FORCE)
 FetchContent_Declare(tomlplusplus
     GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
     GIT_TAG efd80e03356af65c7d4e61c56ffb326b34f8d0f4)
-FetchContent_MakeAvailable(SDL2 imgui json libchdr tomlplusplus)
+# Parse Kraken profiles with the same library and revision as the emulator.
+FetchContent_Declare(yamlcpp
+    GIT_REPOSITORY https://github.com/RPCS3/yaml-cpp.git
+    GIT_TAG 51a5d623e3fde1f58829a56ba910f1cb33596222)
+set(YAML_CPP_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(YAML_CPP_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
+set(YAML_CPP_BUILD_CONTRIB OFF CACHE BOOL "" FORCE)
+set(YAML_CPP_INSTALL OFF CACHE BOOL "" FORCE)
+set(YAML_BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(YAML_MSVC_SHARED_RT OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(SDL2 imgui json libchdr tomlplusplus yamlcpp)
 target_include_directories(miniz PUBLIC ${libchdr_SOURCE_DIR}/deps/miniz-3.1.2)
 
 add_library(imgui STATIC
@@ -92,7 +102,7 @@ add_executable(arcadia WIN32
     src/ui.cpp)
 target_compile_definitions(arcadia PRIVATE ARCADIA_VERSION="${ARCADIA_VERSION}")
 target_include_directories(arcadia PRIVATE third_party/monocypher)
-target_link_libraries(arcadia PRIVATE imgui SDL2::SDL2main nlohmann_json::nlohmann_json chdr-static miniz tomlplusplus::tomlplusplus)
+target_link_libraries(arcadia PRIVATE imgui SDL2::SDL2main nlohmann_json::nlohmann_json chdr-static miniz tomlplusplus::tomlplusplus yaml-cpp::yaml-cpp)
 if(WIN32)
     enable_language(RC)
     target_sources(arcadia PRIVATE design/arcadia.rc src/power-on.cpp)
@@ -117,6 +127,7 @@ add_custom_command(TARGET arcadia POST_BUILD
 install(TARGETS arcadia RUNTIME DESTINATION .)
 install(DIRECTORY consoles assets DESTINATION .)
 install(FILES LICENSE DESTINATION . RENAME LICENSE.txt)
+install(FILES ${yamlcpp_SOURCE_DIR}/LICENSE DESTINATION assets RENAME yaml-cpp-LICENSE.txt)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -134,13 +145,14 @@ if(BUILD_TESTING)
     add_test(NAME fullscreen-defaults
         COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/fullscreen-defaults.cmake")
     add_executable(arcadia-config-tests tests/reality-video-config.cpp src/settings-config.cpp)
-    target_link_libraries(arcadia-config-tests PRIVATE nlohmann_json::nlohmann_json)
+    target_link_libraries(arcadia-config-tests PRIVATE nlohmann_json::nlohmann_json yaml-cpp::yaml-cpp)
     add_test(NAME reality-video-config
         COMMAND arcadia-config-tests "${CMAKE_CURRENT_SOURCE_DIR}/assets/n64-settings.json")
     add_executable(arcadia-yaml-config-tests tests/yaml-config.cpp src/settings-config.cpp)
+    target_link_libraries(arcadia-yaml-config-tests PRIVATE yaml-cpp::yaml-cpp)
     add_test(NAME yaml-config COMMAND arcadia-yaml-config-tests)
-    add_executable(arcadia-console-settings-tests tests/console-settings.cpp src/console-settings.cpp)
-    target_link_libraries(arcadia-console-settings-tests PRIVATE nlohmann_json::nlohmann_json)
+    add_executable(arcadia-console-settings-tests tests/console-settings.cpp src/console-settings.cpp src/settings-config.cpp)
+    target_link_libraries(arcadia-console-settings-tests PRIVATE nlohmann_json::nlohmann_json yaml-cpp::yaml-cpp)
     add_test(NAME console-settings COMMAND arcadia-console-settings-tests "${CMAKE_CURRENT_SOURCE_DIR}")
     add_executable(arcadia-download-tests tests/download-limits.cpp src/download-limits.cpp
         src/archive.cpp src/paths.cpp)

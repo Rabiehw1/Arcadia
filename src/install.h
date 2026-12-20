@@ -45,11 +45,25 @@ bool needsMissingAvx2(const Console& c, const Installed& i);
 InstallState loadState(const Console& c);
 fs::path installDir(const Console& c, const Installed& i);
 
+// Older Kraken releases could cache the executable directory before receiving
+// -config_path. Keep any install that may contain a player's only profile.
+// The stock package includes config/input_configs and GuiConfigs.
+inline bool hasKrakenProfile(const fs::path& dir)
+{
+	for (const char* marker : {"Kraken.buf", "config/config.yml", "config/custom_configs", "config/vfs.yml",
+			"portable", "dev_hdd0", "dev_flash", "savestates", "screenshots", "recordings", "captures", "keys.txt"}) {
+		std::error_code ec;
+		if (fs::exists(dir / marker, ec) || ec)
+			return true;
+	}
+	return false;
+}
+
 // Reads the latest release's manifest.json. Network access.
 bool latestRelease(const Console& c, Release& out, std::string& error);
 
 // Downloads, verifies and unpacks a release, then makes it current.
-// The old current becomes previous; the old previous is deleted.
+// The old current becomes previous. Retain any older install holding a Kraken profile.
 using InstallProgress = std::function<void(const std::string& step, float fraction)>;
 bool installRelease(const Console& c, const Release& r, const InstallProgress& progress,
 		const std::atomic<bool>& cancel, std::string& error);

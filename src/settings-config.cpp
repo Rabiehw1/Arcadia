@@ -9,6 +9,9 @@
 #include <cstdlib>
 #include <sstream>
 #include <stdexcept>
+#include <locale>
+#include <set>
+#include <yaml-cpp/yaml.h>
 
 namespace settings_config {
 
@@ -28,9 +31,9 @@ IniKey iniKey(const std::string &section, const std::string &key, bool mupen) {
   return mupen ? IniKey{lowerAscii(section), lowerAscii(key)} : IniKey{section, key};
 }
 
-// Mupen64Plus keeps the first assignment, ignoring case. Holly reads the last.
-Entries iniEntries(const std::string &source, bool mupen) {
-  Entries entries;
+// Keep every occurrence available to list-valued profiles such as Wyvern.
+template<typename Visit>
+static void scanIni(const std::string &source, bool mupen, Visit visit) {
   std::string section;
   for (size_t a = 0; a < source.size();) {
     auto b = source.find('\n', a);
@@ -53,36 +56,90 @@ Entries iniEntries(const std::string &source, bool mupen) {
           ++pos;
         if (!key.empty()) {
           Entry entry{trim(source.substr(pos, end - pos)), pos, end};
-          auto id = iniKey(section, key, mupen);
-          if (mupen)
-            entries.try_emplace(std::move(id), std::move(entry));
-          else
-            entries.insert_or_assign(std::move(id), std::move(entry));
+          visit(section, key, std::move(entry));
         }
       }
     }
     a = b + 1;
   }
+}
+
+// Mupen64Plus keeps the first assignment, ignoring case. Holly reads the last.
+Entries iniEntries(const std::string &source, bool mupen) {
+  Entries entries;
+  scanIni(source, mupen, [&](const auto &section, const auto &key, Entry entry) {
+    auto id = iniKey(section, key, mupen);
+    if (mupen)
+      entries.try_emplace(std::move(id), std::move(entry));
+    else
+      entries.insert_or_assign(std::move(id), std::move(entry));
+  });
   return entries;
 }
 
+Entries wyvernPadEntries(const std::string &source, int port) {
+  const auto section = "Pad" + std::to_string(port + 1);
+  const auto device = "SDL-" + std::to_string(port) + "/";
+  Entries entries;
+  scanIni(source, false, [&](const auto &group, const auto &key, Entry entry) {
+    if (group != section || entry.value.compare(0, device.size(), device) != 0 ||
+        entry.value.find('&') != std::string::npos)
+      return;
+    // Do not silently pick a winner when one action has two buttons on the same device.
+    if (!entries.emplace(IniKey{group, key}, std::move(entry)).second)
+      throw std::runtime_error("Multiple bindings for " + key + " on this pad. Edit them in Wyvern's Controllers menu.");
+  });
+  return entries;
+}
+
+// Older profiles may contain nothing but Pad2.Type. Only initialize a blank map.
+// A custom map, including a deliberately cleared value, belongs to the player.
+std::string initializeWyvernPad2(std::string source) {
+  static constexpr const char *buttons[][2] = {
+      {"Up", "DPadUp"}, {"Right", "DPadRight"}, {"Down", "DPadDown"}, {"Left", "DPadLeft"},
+      {"Triangle", "FaceNorth"}, {"Circle", "FaceEast"}, {"Cross", "FaceSouth"}, {"Square", "FaceWest"},
+      {"Select", "Back"}, {"Start", "Start"}, {"L1", "LeftShoulder"}, {"L2", "+LeftTrigger"},
+      {"R1", "RightShoulder"}, {"R2", "+RightTrigger"}, {"L3", "LeftStick"}, {"R3", "RightStick"},
+      {"LUp", "-LeftY"}, {"LRight", "+LeftX"}, {"LDown", "+LeftY"}, {"LLeft", "-LeftX"},
+      {"RUp", "-RightY"}, {"RRight", "+RightX"}, {"RDown", "+RightY"}, {"RLeft", "-RightX"},
+      {"LargeMotor", "LargeMotor"}, {"SmallMotor", "SmallMotor"}};
+  const auto ini = iniEntries(source);
+  for (const auto &binding : buttons)
+    if (ini.count({"Pad2", binding[0]}))
+      return source;
+  for (const auto &binding : buttons)
+    source = insertAssignment(std::move(source), "Pad2", binding[0], std::string("SDL-1/") + binding[1], false, false);
+  return source;
+}
+
 void validateValue(const std::string &kind, const std::vector<std::string> &choices,
-                   const std::string &value) {
+                   const std::string &value, std::optional<NumericRange> range) {
   if (kind == "enum" &&
       std::find(choices.begin(), choices.end(), value) == choices.end())
     throw std::runtime_error("Choose a listed value.");
+  auto inRange = [&](double n) {
+    if (range && (n < range->lower || n > range->upper))
+      throw std::runtime_error("The value is outside the emulator's supported range.");
+  };
   if (kind == "integer") {
-    long long n;
-    auto parsed =
-        std::from_chars(value.data(), value.data() + value.size(), n);
-    if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size())
-      throw std::runtime_error("Enter a whole number.");
+    auto parse = [&](auto n) {
+      auto parsed = std::from_chars(value.data(), value.data() + value.size(), n);
+      if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size())
+        throw std::runtime_error("Enter a whole number.");
+      inRange(static_cast<double>(n));
+    };
+    if (range && range->lower >= 0)
+      parse(0ull);
+    else
+      parse(0ll);
   }
   if (kind == "number" || kind == "float") {
     std::istringstream in(value);
+    in.imbue(std::locale::classic());
     double n;
     if (!(in >> n) || !in.eof() || !std::isfinite(n))
       throw std::runtime_error("Enter a finite number.");
+    inRange(n);
   }
 }
 
@@ -166,104 +223,92 @@ void validateMupenChoiceEdit(const Entries &before, const Entries &after, const 
 
 namespace {
 
-struct YamlLine {
-  std::size_t start, end; // the line, without its line break
-  std::size_t indent;
-  std::string key;        // empty for blank, comment and sequence lines
-  std::size_t valueStart, valueEnd;
-  bool opensMap;          // "Key:" with nothing after it
-};
+// Use the emulator's parser to identify real mapping keys and scalar positions.
+// Keep byte ranges for edits so comments, line endings and unknown values survive.
+std::size_t bomSize(const std::string &s) {
+  return s.compare(0, 3, "\xEF\xBB\xBF") == 0 ? 3 : 0;
+}
 
-// Where a mapping key ends: the first ':' followed by a space or the end of the line,
-// outside quotes.
-std::size_t yamlColon(const std::string &line, std::size_t from) {
-  char quote = 0;
-  for (std::size_t i = from; i < line.size(); ++i) {
-    const char c = line[i];
+YAML::Node yamlRoot(const std::string &source) {
+  const auto docs = YAML::LoadAll(source.substr(bomSize(source)));
+  if (docs.empty())
+    return YAML::Node(YAML::NodeType::Map);
+  if (docs.size() != 1 || !docs.front().IsMap())
+    throw std::runtime_error("The profile must contain a single YAML mapping.");
+  return docs.front();
+}
+
+std::size_t scalarEnd(const std::string &s, std::size_t start) {
+  if (start >= s.size() || std::string("|>&*!").find(s[start]) != s.npos)
+    return start;
+  const char quote = s[start] == '"' || s[start] == '\'' ? s[start] : 0;
+  auto end = s.find_first_of("\r\n", start);
+  if (end == s.npos)
+    end = s.size();
+  for (auto i = start + 1; i < end; ++i) {
     if (quote) {
-      if (c == quote)
-        quote = 0;
-      else if (c == '\\' && quote == '"')
+      if (s[i] == '\\' && quote == '"')
         ++i;
-    } else if ((c == '"' || c == '\'') && i == from) {
-      quote = c;
-    } else if (c == ':' && (i + 1 == line.size() || line[i + 1] == ' ' || line[i + 1] == '\t')) {
-      return i;
-    } else if (c == '#' && i > from && (line[i - 1] == ' ' || line[i - 1] == '\t')) {
-      return std::string::npos;
-    }
-  }
-  return std::string::npos;
-}
-
-std::vector<YamlLine> yamlLines(const std::string &source) {
-  std::vector<YamlLine> lines;
-  for (std::size_t a = 0; a <= source.size();) {
-    auto b = source.find('\n', a);
-    if (b == source.npos)
-      b = source.size();
-    auto end = b;
-    if (end > a && source[end - 1] == '\r')
-      --end;
-    YamlLine l{a, end, 0, {}, 0, 0, false};
-    const std::string line = source.substr(a, end - a);
-    const auto first = line.find_first_not_of(' ');
-    if (first != std::string::npos && line[first] != '#' && line[first] != '-' && line.compare(first, 3, "---") != 0 &&
-        line.compare(first, 3, "...") != 0) {
-      l.indent = first;
-      const auto colon = yamlColon(line, first);
-      if (colon != std::string::npos) {
-        l.key = trim(line.substr(first, colon - first));
-        if (l.key.size() >= 2 && (l.key.front() == '"' || l.key.front() == '\'') && l.key.back() == l.key.front())
-          l.key = yamlValue(l.key);
-        auto v = colon + 1;
-        while (v < line.size() && (line[v] == ' ' || line[v] == '\t'))
-          ++v;
-        auto ve = line.size();
-        // A plain value ends at a comment; a quoted one at its closing quote.
-        if (v < line.size() && (line[v] == '"' || line[v] == '\'')) {
-          const char q = line[v];
-          for (auto i = v + 1; i < line.size(); ++i) {
-            if (line[i] == '\\' && q == '"') {
-              ++i;
-              continue;
-            }
-            if (line[i] == q) {
-              if (q == '\'' && i + 1 < line.size() && line[i + 1] == '\'') {
-                ++i;
-                continue;
-              }
-              ve = i + 1;
-              break;
-            }
-          }
-        } else {
-          for (auto i = v; i < line.size(); ++i)
-            if (line[i] == '#' && i > v && (line[i - 1] == ' ' || line[i - 1] == '\t')) {
-              ve = i;
-              break;
-            }
-          while (ve > v && (line[ve - 1] == ' ' || line[ve - 1] == '\t'))
-            --ve;
-        }
-        l.valueStart = a + v;
-        l.valueEnd = a + ve;
-        l.opensMap = v >= ve;
+      else if (s[i] == quote) {
+        if (quote == '\'' && i + 1 < end && s[i + 1] == '\'')
+          ++i;
+        else
+          return i + 1;
       }
-    }
-    lines.push_back(std::move(l));
-    if (b == source.size())
+    } else if (s[i] == '#' && (s[i - 1] == ' ' || s[i - 1] == '\t')) {
+      end = i;
       break;
-    a = b + 1;
+    }
   }
-  return lines;
+  if (quote)
+    return start; // multi-line string
+  while (end > start && (s[end - 1] == ' ' || s[end - 1] == '\t'))
+    --end;
+  return end;
 }
 
-std::string joinSection(const std::vector<std::pair<std::size_t, std::string>> &stack) {
-  std::string section;
-  for (const auto &level : stack)
-    section += (section.empty() ? "" : yamlSectionSeparator) + level.second;
-  return section;
+void indexYaml(const std::string &source, const YAML::Node &node, const std::string &section,
+               Entries *entries, unsigned depth) {
+  if (depth > 64)
+    throw std::runtime_error("Too many nested YAML collections.");
+  if (node.IsSequence()) {
+    for (const auto &child : node) {
+      if (child.Mark().pos <= node.Mark().pos)
+        throw std::runtime_error("YAML aliases cannot be edited independently.");
+      indexYaml(source, child, section, nullptr, depth + 1);
+    }
+    return;
+  }
+  if (!node.IsMap())
+    return;
+  if (node.Style() == YAML::EmitterStyle::Flow)
+    entries = nullptr;
+  std::set<std::string> seen;
+  for (const auto &item : node) {
+    if (!item.first.IsScalar())
+      throw std::runtime_error("Use text keys in the YAML profile.");
+    const auto &key = item.first.Scalar();
+    if (!seen.insert(key).second)
+      throw std::runtime_error("Duplicate YAML key on line " + std::to_string(item.first.Mark().line + 1) + ": " + key);
+    const auto &value = item.second;
+    const auto mark = value.Mark();
+    if (mark.pos < item.first.Mark().pos)
+      throw std::runtime_error("YAML aliases cannot be edited independently.");
+    if (value.IsMap() || value.IsSequence()) {
+      indexYaml(source, value, section.empty() ? key : section + yamlSectionSeparator + key, entries, depth + 1);
+    } else if (entries && mark.line == item.first.Mark().line && mark.pos >= 0) {
+      const std::size_t start = bomSize(source) + mark.pos;
+      const auto end = scalarEnd(source, start);
+      if (end == start)
+        continue;
+      const auto literal = source.substr(start, end - start);
+      // A plain scalar may continue on subsequent lines.
+      if (value.IsScalar() && yamlValue(literal) != value.Scalar())
+        continue;
+      if (!entries->emplace(IniKey{section, key}, Entry{literal, start, end}).second)
+        throw std::runtime_error("Ambiguous YAML setting: " + key);
+    }
+  }
 }
 
 bool yamlPlainSafe(const std::string &value) {
@@ -298,74 +343,14 @@ bool yamlPlainSafe(const std::string &value) {
 
 Entries yamlEntries(const std::string &source) {
   Entries entries;
-  std::vector<std::pair<std::size_t, std::string>> stack; // indent and name of each open map
-  for (const auto &l : yamlLines(source)) {
-    if (l.key.empty())
-      continue;
-    while (!stack.empty() && stack.back().first >= l.indent)
-      stack.pop_back();
-    if (l.opensMap) {
-      stack.emplace_back(l.indent, l.key);
-      continue;
-    }
-    const std::string value = source.substr(l.valueStart, l.valueEnd - l.valueStart);
-    // Flow collections, anchors and block scalars are not settings Arcadia edits.
-    if (!value.empty() && std::string("[{&*|>!").find(value.front()) != std::string::npos)
-      continue;
-    entries.insert_or_assign(IniKey{joinSection(stack), l.key}, Entry{value, l.valueStart, l.valueEnd});
-  }
+  indexYaml(source, yamlRoot(source), "", &entries, 0);
   return entries;
 }
 
 std::string yamlValue(const std::string &literal) {
   const auto text = trim(literal);
-  if (text.size() >= 2 && text.front() == '\'' && text.back() == '\'') {
-    std::string out;
-    for (std::size_t i = 1; i + 1 < text.size(); ++i) {
-      out += text[i];
-      if (text[i] == '\'' && text[i + 1] == '\'')
-        ++i;
-    }
-    return out;
-  }
-  if (text.size() >= 2 && text.front() == '"' && text.back() == '"') {
-    std::string out;
-    for (std::size_t i = 1; i + 1 < text.size(); ++i) {
-      if (text[i] != '\\' || i + 2 >= text.size()) {
-        out += text[i];
-        continue;
-      }
-      const char c = text[++i];
-      switch (c) {
-      case 'n': out += '\n'; break;
-      case 't': out += '\t'; break;
-      case 'r': out += '\r'; break;
-      case '0': out += '\0'; break;
-      case 'x':
-      case 'u': {
-        const std::size_t digits = c == 'x' ? 2 : 4;
-        unsigned code = 0;
-        if (i + digits < text.size() &&
-            std::from_chars(text.data() + i + 1, text.data() + i + 1 + digits, code, 16).ec == std::errc{}) {
-          i += digits;
-          if (code < 0x80)
-            out += char(code);
-          else if (code < 0x800) {
-            out += char(0xC0 | (code >> 6));
-            out += char(0x80 | (code & 0x3F));
-          } else {
-            out += char(0xE0 | (code >> 12));
-            out += char(0x80 | ((code >> 6) & 0x3F));
-            out += char(0x80 | (code & 0x3F));
-          }
-        }
-        break;
-      }
-      default: out += c; break;
-      }
-    }
-    return out;
-  }
+  if (text.size() >= 2 && (text.front() == '\'' || text.front() == '"'))
+    return YAML::Load(text).Scalar();
   return text;
 }
 
@@ -374,17 +359,15 @@ std::string yamlLiteral(const std::string &kind, const std::string &value) {
     return value == "true" || value == "True" || value == "1" ? "true" : "false";
   if (kind != "enum" && kind != "string")
     return value;
-  if (value.find('\n') != value.npos)
+  if (value.find_first_of("\r\n") != value.npos)
     throw std::runtime_error("This value cannot contain line breaks.");
   if (yamlPlainSafe(value))
     return value;
-  std::string out = "\"";
-  for (const char c : value) {
-    if (c == '"' || c == '\\')
-      out += '\\';
-    out += c;
-  }
-  return out + "\"";
+  YAML::Emitter out;
+  out << YAML::DoubleQuoted << value;
+  if (!out.good())
+    throw std::runtime_error("Cannot encode the YAML value.");
+  return out.c_str();
 }
 
 std::string setYamlValue(std::string source, const Entries &entries, const std::string &section,
@@ -405,69 +388,44 @@ std::string setYamlValue(std::string source, const Entries &entries, const std::
     a = b + std::string(yamlSectionSeparator).size();
   }
   const auto nl = source.find("\r\n") == source.npos ? "\n" : "\r\n";
-  const auto lines = yamlLines(source);
-
-  // Find the deepest existing map of the path, and where its block ends.
-  std::size_t depth = 0, insertAt = source.size(), childIndent = 0;
-  bool found = path.empty();
-  {
-    std::vector<std::pair<std::size_t, std::string>> stack;
-    std::size_t mapLine = std::string::npos;
-    for (std::size_t i = 0; i < lines.size(); ++i) {
-      const auto &l = lines[i];
-      if (l.key.empty())
-        continue;
-      while (!stack.empty() && stack.back().first >= l.indent)
-        stack.pop_back();
-      if (!l.opensMap)
-        continue;
-      stack.emplace_back(l.indent, l.key);
-      // Does this map continue the path from the top?
-      if (stack.size() <= path.size()) {
-        bool matches = true;
-        for (std::size_t k = 0; k < stack.size(); ++k)
-          matches = matches && stack[k].second == path[k];
-        if (matches && stack.size() > depth) {
-          depth = stack.size();
-          mapLine = i;
-        }
-      }
+  auto map = yamlRoot(source);
+  std::size_t depth = 0, insertAt = source.size(), indent = 0;
+  // Insert before a YAML document terminator, if present.
+  const auto terminator = source.rfind("\n...");
+  if (terminator != source.npos)
+    insertAt = terminator + 1;
+  for (;;) {
+    if (!map.IsMap() || map.Style() == YAML::EmitterStyle::Flow)
+      throw std::runtime_error("Edit this mapping in the configuration file view.");
+    if (map.size())
+      indent = map.begin()->first.Mark().column;
+    const auto &target = depth < path.size() ? path[depth] : key;
+    auto childIt = map.begin();
+    while (childIt != map.end() && childIt->first.Scalar() != target)
+      ++childIt;
+    if (childIt == map.end())
+      break;
+    if (depth == path.size())
+      throw std::runtime_error("Edit this value in the configuration file view.");
+    const auto child = childIt->second;
+    // The following sibling starts after the last line of this map.
+    if (++childIt != map.end()) {
+      const auto mark = childIt->first.Mark();
+      if (mark.pos < mark.column || mark.column < 0)
+        throw std::runtime_error("Invalid YAML key position.");
+      insertAt = bomSize(source) + mark.pos - mark.column;
     }
-    if (mapLine != std::string::npos) {
-      // The block runs to the last line indented deeper than the map's own line.
-      const auto mapIndent = lines[mapLine].indent;
-      std::size_t last = mapLine;
-      childIndent = mapIndent + 2;
-      bool sawChild = false;
-      for (std::size_t i = mapLine + 1; i < lines.size(); ++i) {
-        const auto &l = lines[i];
-        const bool blank = trim(source.substr(l.start, l.end - l.start)).empty();
-        if (blank)
-          continue;
-        const auto indent = source.find_first_not_of(' ', l.start) - l.start;
-        if (indent <= mapIndent)
-          break;
-        if (!sawChild && !l.key.empty()) {
-          childIndent = indent;
-          sawChild = true;
-        }
-        last = i;
-      }
-      insertAt = std::min(lines[last].end + (source.compare(lines[last].end, 2, "\r\n") == 0 ? 2 : 1), source.size());
-      found = depth == path.size();
-    }
+    map.reset(child);
+    ++depth;
   }
-
   std::string text;
-  if (insertAt == source.size() && !source.empty() && source.back() != '\n')
+  if (insertAt > bomSize(source) && source.at(insertAt - 1) != '\n')
     text += nl;
-  std::size_t indent = depth == 0 ? 0 : childIndent;
   for (std::size_t k = depth; k < path.size(); ++k) {
-    text += std::string(indent, ' ') + path[k] + ":" + nl;
+    text += std::string(indent, ' ') + yamlLiteral("string", path[k]) + ":" + nl;
     indent += 2;
   }
-  (void)found;
-  text += std::string(indent, ' ') + key + ": " + literal + nl;
+  text += std::string(indent, ' ') + yamlLiteral("string", key) + ": " + literal + nl;
   source.insert(insertAt, text);
   return source;
 }
