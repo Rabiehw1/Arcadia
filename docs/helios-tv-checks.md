@@ -19,9 +19,9 @@ The Windows validation builds are on temporary branches. The isolated test harne
 | Wyvern | [eb6895d](https://github.com/Rabiehw1/Wyvern/actions/runs/50674520856) | A local EE graphics test ELF passed borderless display, repeated disconnect and exit with five Down steps. A PS2 game still needs testing. |
 | Kraken | [9bc099a](https://github.com/Rabiehw1/Kraken/actions/runs/50674517797) | Two configuration runs preserved windowed mode and rotated the log. No PS3 firmware and game were configured for a play test. |
 
-The Windows menu sequence covered borderless presentation, a disconnect during the delegated opening, another run with a resume command and a fresh pause, a repeat during navigation and an exit through the menu. The harness used window-directed keyboard messages. Guest frame counters were measured separately for Reality and Waternoose. Live verification for the other nine consoles remains open.
+The Windows menu sequence covered borderless presentation, a disconnect during the delegated opening, another run with a resume command and a fresh pause, a repeat during navigation and an exit through the menu. The harness used window-directed keyboard messages. Guest frame counters were measured separately for Reality and Waternoose. See the separate Moonlight input results below for the live device checks.
 
-The Helios chord test passed, including the one-second hold, independent controllers and release behavior. The display selector chose the primary screen in both enumeration orders. These checks do not cover physical controller reattachment or the TV's audio and display timing. The 0.1.6 preview adds application audio and game-aware capture pacing. The installed 0.1.5 pilot predates these changes.
+The Helios chord test passed, including the one-second hold, independent controllers and release behavior. The display selector chose the primary screen in both enumeration orders. These checks do not cover physical controller reattachment or the TV's audio and display timing. The 0.1.6 preview adds application audio and game-aware capture pacing. The TV input checks below used the installed 0.1.6 preview.
 
 ## 0.1.6 preview evidence
 
@@ -30,10 +30,24 @@ The Helios chord test passed, including the one-second hold, independent control
 | Library | All ten CTest suites passed. The ten staged package checks and eight shared receiver comparisons passed. |
 | Windows process handoff | The actual SDL window and a real child process were recognized by the Helios observer. Switching from 50 to 59.94 and back to the negotiated library rate passed. The observer rejected the publisher as its own child and cleared an exited game. |
 | Audio isolation | A 700 Hz test program played beside an unrelated 1300 Hz program. The selected tone measured over 4,000 times the other tone in the front-left channel for stereo, 5.1 and 7.1. No desktop playback settings changed. |
-| Controllers | Chord timing and reverse-order slot reservation passed. The host keeps a disconnected TV target neutral until the session is torn down. Live Windows XInput port assignment still needs real controllers. |
+| Controllers | Chord timing and reverse-order slot reservation passed. The host keeps a disconnected TV target neutral until the session is torn down. The live test below found a separate Windows device order issue. |
 | Host | Packaging, local-only pairing, listing, restart, persisted test pairing and revocation passed. The test used a separate profile. No game stream ran during the pairing check. |
 
 The measurements above do not establish the TV's physical display mode or the end-to-end delay. A PAL region can still select 60 Hz at runtime. Exercise both modes on the TV and retain the negotiated rate for ambiguous media. The standalone GPU experiment is outside the Phase 3 path.
+
+## TV controller checks with a local pad connected
+
+On December 20, 2026, both controllers appeared as Xbox 360 pads. Three Down presses and three Up presses in the TV library produced 12 state changes on XInput 1 while XInput 0 stayed idle. Holly used SDL joystick 0 for the same TV pad. The order in one input API cannot be used for another. Guide could open a menu independently of the gameplay port.
+
+Only the isolated preview profiles were changed. The [controller check](helios-emulator-integration.md#check-which-controller-reaches-the-game) rejected the previous routes and matched the updated profiles. The results below describe one connection order. A reconnect with different slot numbers and a TV-only launch still need separate checks.
+
+| Game | Physical TV check |
+| --- | --- |
+| Crazy Taxi 2 | The player confirmed menu navigation and gameplay after assigning the TV pad to Maple A. Holly exited cleanly and kept the assignments. |
+| Die Hard Arcade | The player confirmed game input. Titan logged Start, face and D-pad presses on the SDL index assigned to Saturn port one. The updated mapping survived exit. |
+| 007 Agent Under Fire | The player confirmed game input with the GameCube profile explicitly selecting the TV pad. |
+| 007 Everything or Nothing | The saved port-one GUID matches the TV device. Live retest pending. |
+| 007 The World Is Not Enough | The first Moonlight test showed a black picture. The guest continued for 1,000 frames and recorded a Guide menu event. The local Scarab preview at `c4f422a` adds GPU sharing with DXGI. Its hidden orientation, resize and reopen test passed, along with a 420-frame headless run and four menu widths. TV picture retest pending. |
 
 ## Reality pilot results
 

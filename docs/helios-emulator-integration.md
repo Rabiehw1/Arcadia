@@ -85,6 +85,25 @@ Use `-CheckReturn` only after checking the menu order. The harness sends two Dow
 
 The sender returns zero for delivery. The harness also checks that the auto-reset event has been consumed. A pending signal fails the test and is cleared only in that failed test process. This alone cannot prove that the guest actually paused. Compare the first and second menu pictures, verify a stable game clock or frame counter, then confirm that explicit Resume advances it. Check the opening, keyboard and pad input, both ports, native settings persistence and the normal return separately.
 
+### Check which controller reaches the game
+
+Connect a local pad first, then connect Moonlight. With the local pad idle, press and release Down three times and Up three times in the TV library. Observe the button transitions on each Windows XInput user index. Match the active device to the SDL GUID using the device path or the vendor, product and revision when unique. If devices share a GUID, use live input events to distinguish them. Never assume that TV player one, XInput user zero, SDL joystick zero and guest port one identify the same device. A Guide shortcut can listen to all devices even if the menu and game only read port one.
+
+For a preview with explicit bindings, run the read-only check below with the observed Windows index and SDL GUID. Use Python 3.11 or later. Exit the game first so its log is closed. Use fresh logs from the same connection and controller order. Add `--only dreamcast`, `--only saturn`, `--only xbox` or `--only gamecube` to narrow the check.
+
+```powershell
+py tools/check-tv-controller.py cmake-build-tv --xinput $tvIndex --guid $tvGuid
+```
+
+| Emulator | Verify player one |
+| --- | --- |
+| Holly | Match the SDL unique ID to the saved Maple assignment. The port in the initial open message precedes the saved override. |
+| Titan | Match the added gamepad index to the suffix of the first control pad's Start, face and directional bindings. |
+| Coppermine | Check the SDL GUID for port one. Two devices can share a display name. |
+| Gekko | Check the GameCube pad device and its button and stick bindings. The default keyboard profile may choose the first eligible gamepad at runtime. |
+
+A match verifies the saved route only. Test menu movement, Resume, Start, an action button and gameplay movement separately on the TV. Confirm the local pad does not drive player one. Repeat after returning to the library, after reconnecting in reverse order and with the TV pad alone. A saved numeric index may change. Keep temporary routing confined to the isolated preview. For a new adapter, resolve the TV controller at runtime, preserve guest port ownership through reconnect and test that a desktop launch still honors the original preferences.
+
 ## 5. Record acceptance
 
 Use [the live TV checklist](helios-tv-checks.md). For each console record the build SHA, game, region, date, baseline desktop preference, controller layout, entry path, display mode, guest clock before and after disconnect, repeated request, explicit Resume, restored focus, audio scope and negotiated rate. Mark missing media or unsupported host capabilities explicitly. A hosted Windows build, a local Windows run and a physical Moonlight pass are three distinct results.
