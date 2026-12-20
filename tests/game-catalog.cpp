@@ -33,12 +33,26 @@ int main(int argc, char** argv)
 	check(catalog.lookup("gamecube", dir / "Super Mario Sunshine (Europe) (En,Fr,De).rvz").known, "GC");
 	check(catalog.lookup("wii", dir / "Wii Sports (JPN).wbfs").known, "Wii");
 	check(catalog.lookup("xbox360", dir / "Halo 3 [NA]" / "default.xex").known, "Xbox 360");
+	check(catalog.lookup("ps2", dir / "Gran Turismo 4 (USA).iso").year == 2004, "PS2 release");
+	check(catalog.lookup("ps2", dir / "FFX (Europe).chd").title == "Final Fantasy X", "PS2 alias");
+	check(catalog.lookup("ps3", dir / "Gran Turismo 5 (USA)" / "PS3_DISC.SFB").year == 2010, "PS3 folder");
+	check(catalog.lookup("ps3", dir / "LBP (Europe).iso").title == "LittleBigPlanet", "PS3 alias");
 	check(!catalog.lookup("ps1", dir / "Halo 3 (NA).cue").known, "console isolation");
 	check(covers::match({"Test (USA)", "Test (Japan)"}, {"", {"Test"}, "Test [JP].cue"}) ==
 	      "Test (Japan)", "regional artwork");
 	std::string body;
 	check(paths::readFile(bundled, body) && paths::writeFileAtomic(cache, body), "cache write");
 	check(!catalog.loadLocal(cache, bundled), "fresh cache");
+	for (std::string id : {"ps2", "ps3"}) {
+		auto legacy = body;
+		const auto pos = legacy.find("\"" + id + "\": [");
+		check(pos != std::string::npos, "bundled PlayStation catalog");
+		legacy.replace(pos, 5, "\"legacy\"");
+		check(paths::writeFileAtomic(cache, legacy) && catalog.loadLocal(cache, bundled) &&
+		      catalog.lookup("ps2", dir / "FFX.iso").known && catalog.lookup("ps3", dir / "LBP.iso").known,
+		      "upgrade cache missing a PlayStation system");
+	}
+	check(paths::readFile(bundled, body) && paths::writeFileAtomic(cache, body), "restore fresh cache");
 	check(!catalog.parse("{") && !catalog.parse(R"({"ps1":[]})"), "reject incomplete data");
 	check(catalog.lookup("ps1", dir / "007 Racing.chd").known, "keep last good catalog");
 	fs::last_write_time(cache, fs::file_time_type::clock::now() - std::chrono::hours(25));

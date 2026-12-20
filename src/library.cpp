@@ -142,30 +142,27 @@ std::vector<Game> Library::scan(const Console& c) const
 				if (kind != (c.id == "wii" ? NintendoDisc::Wii : NintendoDisc::GameCube))
 					continue;
 			}
-			// So do the two Xboxes' disc images. An unreadable image stays with
-			// the original Xbox, as it always has, unless it is a PS2 disc.
+			// Apply a positive PlayStation identification to every overlapping library.
+			// Nintendo discs have already been identified by their own header above.
+			if (c.id != "gamecube" && c.id != "wii" &&
+				(ext == ".iso" || ext == ".cue" || ext == ".chd" || ext == ".xiso") &&
+				!matchesPlayStationDisc(c.id, playstationDiscKind(it->path())))
+				continue;
 			if ((c.id == "xbox" || c.id == "xbox360") && (ext == ".iso" || ext == ".xiso")) {
 				const XboxDisc kind = xbe::discKind(it->path());
 				if (c.id == "xbox360" ? kind != XboxDisc::Xbox360 : kind == XboxDisc::Xbox360)
 					continue;
-				if (kind == XboxDisc::Unknown && playstationDiscKind(it->path()) == PlayStationDisc::PS2)
-					continue;
 			}
-			// PS2 shares .iso with the Xboxes, Nintendo and PS1 homebrew, and .cue and
-			// .chd with PS1: a PS2 disc image is listed only when the disc says it is
-			// one. A PS1 image stays with PS1 unless it reads as a PS2 disc.
-			if (c.id == "ps2" && (ext == ".iso" || ext == ".cue" || ext == ".chd") &&
-					playstationDiscKind(it->path()) != PlayStationDisc::PS2)
-				continue;
-			if (c.id == "ps1" && (ext == ".cue" || ext == ".chd") &&
-					playstationDiscKind(it->path()) == PlayStationDisc::PS2)
+			// Disc folders use the PS3 marker file as their launch path.
+			if (c.id == "ps3" && ext == ".sfb" && playstationDiscKind(it->path()) != PlayStationDisc::PS3)
 				continue;
 			Game g;
 			g.path = it->path();
 			if (!seen.insert(g.path.lexically_normal()).second) continue;
 			g.title = paths::toUtf8(it->path().stem());
-			// An extracted game is its folder: every one has a default.xex.
-			if (lower(g.title) == "default" && it->path().has_parent_path())
+			// An extracted game is its folder: every one has a default.xex, and every
+			// PlayStation 3 disc folder a PS3_DISC.SFB.
+			if ((lower(g.title) == "default" || (c.id == "ps3" && ext == ".sfb")) && it->path().has_parent_path())
 				g.title = paths::toUtf8(it->path().parent_path().filename());
 			g.size = it->file_size(fec);
 			if (c.id == "xbox") {

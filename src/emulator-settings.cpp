@@ -33,6 +33,7 @@ struct Field {
   std::string section, key, kind, initial;
   std::vector<std::string> choices;
   std::string page, group, title, hint;
+  std::optional<settings_config::NumericRange> range;
   std::string name() const { return section + "." + key; }
 };
 
@@ -91,6 +92,9 @@ std::string jsonText(const Json &j) {
 
 struct Editor {
   bool paged = false, tomlFormat = false, loaded = false, raw = false, dirty = false;
+  // YAML (Kraken's config.yml): sections are map paths, values are YAML scalars.
+  bool yamlFormat = false;
+  int volumeLimit = 100;
   // Mupen64Plus INI (Reality, Scarab): True/False and quoted strings.
   bool mupen = false;
   std::string trueText = "yes", falseText = "no";
@@ -105,6 +109,10 @@ struct Editor {
   std::map<std::string,std::string> pending;
 
   std::string current(const Field &f) const {
+    if (yamlFormat) {
+      auto it = ini.find({f.section, f.key});
+      return it == ini.end() ? f.initial : settings_config::yamlValue(it->second.value);
+    }
     if (!tomlFormat) {
       auto it = ini.find(settings_config::iniKey(f.section, f.key, mupen));
       if (it == ini.end())
@@ -144,6 +152,7 @@ struct Editor {
     paged = !settings.pages.empty();
     mupen = settings.format == SettingsFormat::MupenIni;
     tomlFormat = settings.format == SettingsFormat::Toml;
+    yamlFormat = settings.format == SettingsFormat::Yaml;
     trueText = settings.trueText;
     falseText = settings.falseText;
     file = paths::consoleRoot(c.id) / "data" / paths::fromUtf8(settings.file);
@@ -170,14 +179,25 @@ struct Editor {
     try {
       readProfile(c);
       fields.clear();
+      volumeLimit = 100;
       if (!settings.catalog.empty()) {
         std::string schema;
         if (!paths::readFile(paths::exeDir() / "assets" / paths::fromUtf8(settings.catalog), schema))
           throw std::runtime_error("The settings catalog is missing.");
-        for (const auto &j : Json::parse(schema))
+        for (const auto &j : Json::parse(schema)) {
+          if (j.value("scope", "") == "game")
+            continue;
           fields.push_back({j.at("section"), j.at("key"), j.at("kind"),
                             jsonText(j.at("default")), j.at("choices"),
                             j.value("page",""), j.value("group",""), j.value("title",""), j.value("hint","")});
+          auto &f = fields.back();
+          if (j.contains("min") && j.contains("max")) {
+            f.range = settings_config::NumericRange{j.at("min").get<double>(), j.at("max").get<double>()};
+            if (f.section == settings.volume.section && f.key == settings.volume.key &&
+                f.range->upper >= settings.volumeScale && f.range->upper <= 100 * settings.volumeScale)
+              volumeLimit = int(std::lround(f.range->upper * 100 / settings.volumeScale));
+          }
+        }
       }
       auto addField = [&](const SettingField &setting) {
         const auto field = fieldOf(setting);
@@ -200,9 +220,18 @@ struct Editor {
           table.clear();
         }
       } else {
-        ini = iniEntries(draft, mupen);
+        try {
+          ini = yamlFormat ? settings_config::yamlEntries(draft) : iniEntries(draft, mupen);
+        } catch (const std::exception &e) {
+          raw = true;
+          error = e.what();
+          ini.clear();
+        }
         for (const auto &item : ini) {
           const auto &key = item.first;
+          // Preserve existing overrides in the file without offering them as global controls.
+          if (settings.bindings == BindingStorage::Wyvern && key.first == "EmuCore/Gamefixes")
+            continue;
           if (std::none_of(fields.begin(), fields.end(), [&](const Field &f) {
                 return settings_config::iniKey(f.section, f.key, mupen) == key;
               }))
@@ -223,7 +252,10 @@ struct Editor {
     }
   }
   std::string change(const Field &f) {
-    settings_config::validateValue(f.kind, f.choices, value);
+    settings_config::validateValue(f.kind, f.choices, value, f.range);
+    if (yamlFormat)
+      return settings_config::setYamlValue(draft, ini, f.section, f.key,
+                                           settings_config::yamlLiteral(f.kind, value));
     if (!tomlFormat) {
       const auto literal = mupen ? settings_config::mupenLiteral(f.kind, value) : value;
       return settings_config::setIniValue(draft, ini, f.section, f.key, literal, mupen);
@@ -269,15 +301,40 @@ struct Editor {
           if (tomlFormat)
             edits.table = toml::parse(edits.draft);
           else
-            edits.ini = iniEntries(edits.draft, mupen);
+            edits.ini = yamlFormat ? settings_config::yamlEntries(edits.draft) : iniEntries(edits.draft, mupen);
         }
         result = std::move(edits.draft);
       } else {
         result = raw ? draft : change(fields.at(selected));
       }
+      if (!raw && c.settings.bindings == BindingStorage::Wyvern) {
+        const auto profile = iniEntries(result);
+        auto type = profile.find({"Pad2", "Type"});
+        if (type != profile.end() && type->second.value == "DualShock2")
+          result = settings_config::initializeWyvernPad2(std::move(result));
+      }
       if (tomlFormat)
         (void)toml::parse(result);
-      else if (raw) {
+      else if (yamlFormat) {
+        const auto updated = settings_config::yamlEntries(result);
+        if (raw) {
+          for (const auto &f : fields) {
+            if (!f.range)
+              continue;
+            const auto next = updated.find({f.section, f.key});
+            if (next == updated.end())
+              continue;
+            const auto prev = ini.find(next->first);
+            if (prev != ini.end() && next->second.value == prev->second.value)
+              continue;
+            try {
+              settings_config::validateValue(f.kind, f.choices, settings_config::yamlValue(next->second.value), f.range);
+            } catch (const std::exception &ex) {
+              throw std::runtime_error(f.name() + " - " + ex.what());
+            }
+          }
+        }
+      } else if (raw) {
         std::istringstream input(result);
         std::string line;
         unsigned n = 0;
@@ -465,7 +522,7 @@ struct ButtonMapping {
   fs::path hollyFile;
   std::string hollyBase, hollySource;
   bool hollyExists = false;
-  Entries hollyEntries;
+  Entries hollyEntries, wyvernEntries;
 
   ButtonMapping(const Console &c, Editor &e, SDL_GameController *controller, int player)
       : console(c), editor(e), pad(controller), port(player) {
@@ -513,7 +570,9 @@ struct ButtonMapping {
       titanTable = root + "." + peripheral + ".Binds";
       if (!editor.table.at_path(titanTable).is_table())
         throw std::runtime_error("Start Titan once to create its default controller bindings.");
-    } else if (storage == BindingStorage::SdlNames || storage == BindingStorage::Wyvern) {
+    } else if (storage == BindingStorage::Wyvern) {
+      wyvernEntries = settings_config::wyvernPadEntries(editor.draft, port);
+    } else if (storage == BindingStorage::SdlNames) {
       // Each port's buttons are in the settings file, read through the editor.
       (void)joystick;
     } else if (storage == BindingStorage::Holly) {
@@ -566,15 +625,21 @@ struct ButtonMapping {
     return binding >= 0 ? realityName(binding) : "none";
   }
 
-  int bindingOf(const std::string &value) const {
-    return console.settings.bindings == BindingStorage::Wyvern ? wyvernBinding(value) : realityBinding(value);
-  }
-
   int current(const RemapAction &action) const {
-    if (sdlNamedBindings(console)) {
+    if (console.settings.bindings == BindingStorage::Wyvern) {
+      const auto field = realityField(action);
+      const auto it = wyvernEntries.find({field.section, field.key});
+      if (it != wyvernEntries.end())
+        return wyvernBinding(it->second.value);
+      // Wyvern supplies defaults once, when it upgrades Arcadia's unversioned seed.
+      if (editor.ini.count({"UI", "SettingsVersion"}) || editor.ini.count({field.section, field.key}) || port != 0)
+        return -1;
+      return defaultBinding(action);
+    }
+    if (console.settings.bindings == BindingStorage::SdlNames) {
       const auto field = realityField(action);
       auto it = editor.pending.find(field.name());
-      return bindingOf(it == editor.pending.end() ? editor.current(field) : it->second);
+      return realityBinding(it == editor.pending.end() ? editor.current(field) : it->second);
     }
     if (xboxMap)
       return (*xboxMap)[action.key].value_or(defaultBinding(action));
@@ -595,8 +660,19 @@ struct ButtonMapping {
   }
 
   void save(const RemapAction &action, int button) {
+    // Prepare legacy blank second ports before conflict detection, including a swap
+    // onto a default button. Never report inferred mappings as already saved.
+    const bool wyvern = console.settings.bindings == BindingStorage::Wyvern;
+    std::string initialized;
+    if (wyvern && port == 1 && wyvernEntries.empty()) {
+      initialized = settings_config::initializeWyvernPad2(editor.draft);
+      if (initialized != editor.draft)
+        wyvernEntries = settings_config::wyvernPadEntries(initialized, port);
+      else
+        initialized.clear();
+    }
     const int previous = current(action);
-    if (previous == button)
+    if (previous == button && initialized.empty())
       return;
     const RemapAction *swap = nullptr;
     for (const auto &other : console.settings.actions) {
@@ -611,7 +687,16 @@ struct ButtonMapping {
     }
     if (sdlNamedBindings(console)) {
       Editor updated(editor);
+      if (!initialized.empty())
+        updated.draft = std::move(initialized);
       auto assign = [&](const RemapAction &item, int binding) {
+        if (wyvern) {
+          const auto field = realityField(item);
+          const auto entries = settings_config::wyvernPadEntries(updated.draft, port);
+          updated.draft = settings_config::setIniValue(std::move(updated.draft), entries,
+                                                       field.section, field.key, bindingText(binding), false);
+          return;
+        }
         updated.value = bindingText(binding);
         updated.draft = updated.change(realityField(item));
         updated.ini = iniEntries(updated.draft, updated.mupen);
@@ -846,7 +931,10 @@ static void buttonRemapping(const Console &console, Editor &editor) {
             down = i;
             break;
           }
-        if (capture.pressed == waitingForNeutral) {
+        if (console.settings.bindings == BindingStorage::Wyvern && pressed(SDL_CONTROLLER_BUTTON_GUIDE)) {
+          capture.armed = false;
+          capture.pressed = capture.captured = -1;
+        } else if (capture.pressed == waitingForNeutral) {
           if (down < 0)
             capture.pressed = -1;
         } else if (capture.pressed < 0 && down >= 0) {
@@ -945,9 +1033,9 @@ static void commonSettings(const Console &c, Editor &editor) {
   volumeInput.imbue(std::locale::classic());
   if (!(volumeInput >> volume) || !std::isfinite(volume))
     volume = 0;
-  int percent = int(std::lround(std::clamp(volume * 100 / profile.volumeScale, 0.0, 100.0)));
+  int percent = int(std::lround(std::clamp(volume * 100 / profile.volumeScale, 0.0, double(editor.volumeLimit))));
   ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x * .58f, desk::px(330)));
-  if (ImGui::SliderInt(profile.volumeLabel.c_str(), &percent, 0, 100, "%d%%")) {
+  if (ImGui::SliderInt(profile.volumeLabel.c_str(), &percent, 0, editor.volumeLimit, "%d%%")) {
     if (profile.volumeScale == 100)
       edit(fieldOf(profile.volume), std::to_string(percent));
     else {
@@ -1046,10 +1134,14 @@ static bool pageRow(const ConsoleSettings& settings, const Editor& editor, const
         if(ImGui::Selectable(choiceLabel(settings,f,option).c_str(),option==value)){value=option;changed=true;}
       ImGui::EndCombo();
     }
-  } else if(f.name()==settings.volume.section+"."+settings.volume.key && settings.volumeScale==1) {
-    int percent=int(std::clamp(std::strtod(value.c_str(),nullptr),0.,1.)*100+.5);
-    if(ImGui::SliderInt("##volume",&percent,0,100,"%d%%")){
-      value=std::to_string(percent/100.);changed=true;
+  } else if (f.name() == settings.volume.section + "." + settings.volume.key) {
+    double stored = std::strtod(value.c_str(), nullptr);
+    if (!std::isfinite(stored))
+      stored = 0;
+    int percent = int(std::lround(std::clamp(stored * 100 / settings.volumeScale, 0., double(editor.volumeLimit))));
+    if (ImGui::SliderInt("##volume", &percent, 0, editor.volumeLimit, "%d%%")) {
+      value = settings.volumeScale == 100 ? std::to_string(percent) : std::to_string(percent / 100.);
+      changed = true;
     }
   } else {
     bool secret=f.key.find("token")!=std::string::npos;
@@ -1111,8 +1203,9 @@ static void settingsPages(const Console& console, Editor& e, App* app, size_t in
       if(f.page==name && std::find(groups.begin(),groups.end(),f.group)==groups.end())groups.push_back(f.group);
     for(const auto& group:groups) {
       if (std::none_of(e.fields.begin(),e.fields.end(),[&](const Field& f){return visible(f) && f.group==group;})) continue;
-      ImGui::SeparatorText(group.c_str());
-      if(ImGui::BeginTable(group.c_str(),2,ImGuiTableFlags_SizingStretchProp)){
+      if (!group.empty())
+        ImGui::SeparatorText(group.c_str());
+      if(ImGui::BeginTable(group.empty() ? "##fields" : group.c_str(),2,ImGuiTableFlags_SizingStretchProp)){
         ImGui::TableSetupColumn("Setting",ImGuiTableColumnFlags_WidthStretch,.56f);
         ImGui::TableSetupColumn("Value",ImGuiTableColumnFlags_WidthStretch,.44f);
         for(const auto& f:e.fields) {
@@ -1154,7 +1247,8 @@ bool emulatorStartsFullscreen(const Console &c) {
     if (profile.tomlFormat)
       profile.table = toml::parse(profile.draft);
     else
-      profile.ini = iniEntries(profile.draft, profile.mupen);
+      profile.ini = profile.yamlFormat ? settings_config::yamlEntries(profile.draft)
+                                       : iniEntries(profile.draft, profile.mupen);
     return isOn(profile.current(fieldOf(c.settings.fullscreen)));
   } catch (const std::exception &) {
     return false;

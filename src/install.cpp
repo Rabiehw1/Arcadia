@@ -262,8 +262,11 @@ bool installRelease(const Console& c, const Release& r, const InstallProgress& p
 		error = "saving the install state failed";
 		return false;
 	}
-	if (discard)
-		fs::remove_all(installDir(c, *discard), ec);
+	if (discard && (!state.previous || state.previous->id != discard->id)) {
+		const auto old = installDir(c, *discard);
+		if (c.id != "ps3" || !hasKrakenProfile(old))
+			fs::remove_all(old, ec);
+	}
 	progress("Installed " + c.emulator + " " + r.version, 1.f);
 	return true;
 }
@@ -313,7 +316,7 @@ bool installLauncher(const Console& launcher, const Release& release, const Inst
         fs::create_directory(stage);
         if (!downloadPackage(launcher, release, stage, progress, cancel, error))
             throw std::runtime_error(error.empty() ? "Download cancelled." : error);
-        for (const char *console : { "xbox", "dreamcast", "saturn", "n64", "ps1" })
+        for (const char *console : { "xbox", "dreamcast", "saturn", "n64", "ps1", "gamecube", "wii", "xbox360", "ps2", "ps3" })
             if (!fs::is_regular_file(payload / "consoles" / (std::string(console) + ".json")))
                 throw std::runtime_error("The launcher package is missing its console descriptions.");
         std::vector<fs::path> files;

@@ -149,7 +149,7 @@ Icon consoleIcon(const Console& c)
 		return Icon::Dreamcast;
 	if (c.id == "saturn")
 		return Icon::Saturn;
-	if (c.id == "ps1" || c.id == "ps2")
+	if (c.id == "ps1" || c.id == "ps2" || c.id == "ps3")
 		return Icon::PlayStation;
 	if (c.id == "n64")
 		return Icon::Nintendo64;

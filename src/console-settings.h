@@ -32,6 +32,7 @@ enum class SettingsFormat
 	Toml,      // Coppermine, Titan
 	Ini,       // Holly, Gekko: [section] and key = value
 	MupenIni,  // Reality, Scarab: Mupen64Plus conventions (True/False, quoted strings)
+	Yaml,      // Kraken: config.yml, nested maps; a section is the map path, "Video / Vulkan"
 };
 
 // How the emulator stores controller bindings; each needs its own code in Arcadia.

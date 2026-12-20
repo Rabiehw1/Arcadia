@@ -322,8 +322,13 @@ void App::install(size_t index)
 		}, cancel_, error);
 		post([this, index, ok, error, c, r] {
 			refreshInstall(index);
-			setMessage(ok ? "Installed " + c.emulator + " " + r.version
-					: "Installing " + c.emulator + " failed: " + error);
+			std::string message = ok ? "Installed " + c.emulator + " " + r.version
+					: "Installing " + c.emulator + " failed: " + error;
+			const auto& previous = consoles_[index].installed.previous;
+			if (ok && c.id == "ps3" && previous && hasKrakenProfile(installDir(c, *previous)))
+				message += ". Previous Kraken data was kept in " + paths::toUtf8(installDir(c, *previous)) +
+						". Check this folder if saves are missing.";
+			setMessage(message);
 		});
 		std::lock_guard<std::mutex> _(lock_);
 		jobStep_.clear();

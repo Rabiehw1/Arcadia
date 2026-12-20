@@ -107,7 +107,7 @@ bool GameCatalog::parse(const std::string& body)
 	const auto catalog = json::parse(body, nullptr, false);
 	if (!catalog.is_object()) return false;
 	// Reject incomplete snapshots before replacing a working library.
-	for (const char* id : {"xbox", "dreamcast", "ps1", "saturn", "n64", "gamecube", "wii", "xbox360"}) {
+	for (const char* id : {"xbox", "dreamcast", "ps1", "saturn", "n64", "gamecube", "wii", "xbox360", "ps2", "ps3"}) {
 		const auto section = catalog.find(id);
 		if (section == catalog.end() || !section->is_array() || section->empty()) return false;
 		for (const auto& row : *section) {
@@ -165,6 +165,9 @@ GameInfo GameCatalog::lookup(const std::string& console, const fs::path& disc, c
 	if (stem.size() > 5 && stem.compare(stem.size() - 5, 5, ".xiso") == 0)
 		stem.resize(stem.size() - 5);
 	if (console == "xbox360" && titleKey(stem) == "default" && disc.has_parent_path())
+		stem = paths::toUtf8(disc.parent_path().filename());
+	// A PlayStation 3 disc folder is listed by its PS3_DISC.SFB.
+	if (console == "ps3" && titleKey(stem) == titleKey("PS3_DISC") && disc.has_parent_path())
 		stem = paths::toUtf8(disc.parent_path().filename());
 	GameInfo result = match(console, stem);
 	if (!discTitle.empty()) {
