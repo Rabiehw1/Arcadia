@@ -21,7 +21,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <SDL_syswm.h>
-#include "private_display.h"
+#include "tv-window.h"
 #include "tv-pad.h"
 #endif
 
@@ -157,7 +157,7 @@ int main(int argc, char *argv[])
 	io.IniFilename = nullptr;
 	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
 	desk::initialize(scale);
-	SDL_SetWindowMinimumSize(window, (int)(850 * scale), (int)(540 * scale));
+	if (!privateTV) SDL_SetWindowMinimumSize(window, (int)(850 * scale), (int)(540 * scale));
 	ImGui_ImplSDL2_InitForOpenGL(window, gl);
 	ImGui_ImplOpenGL3_Init("#version 150");
 #ifdef _WIN32
@@ -210,6 +210,8 @@ int main(int argc, char *argv[])
 		const bool returnedToLibrary = wasRunning && !playing;
 		#ifdef _WIN32
 		if (privateTV) {
+			// Avoid raising the library over Reality when the TV reconnects.
+			if (!app.emulatorRunning() && !intro.active()) private_tv::follow_display(window);
 			if (returnedToLibrary) {
 				SDL_SysWMinfo wm {};
 				SDL_VERSION(&wm.version);

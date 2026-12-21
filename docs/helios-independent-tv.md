@@ -21,6 +21,10 @@ Copy the N64 descriptor `consoles/n64.json` alongside the `consoles/n64/` direct
 - Run Reality windowed in private mode with isolated data and `--frames 480`. Verify game audio, no foreground activation, exit code zero and no Windows Application Error after the ROM closes. A callback registered in the video plugin must be removed before it unloads.
 - A headless run with `ARCADIA_PRIVATE_TV=1` and `--frames 600` exercises real-time PCM production. It cannot verify display placement or the Moonlight client. Run `tools/test-private-tv.cpp` and `tools/test-tv-controllers.cpp` separately.
 
+## Automatic display matching
+
+Use Helios 0.1.9 or later and the matching Arcadia and Reality prerelease builds. Change resolution or FPS in Moonlight and reconnect. Check both display bounds and the NVIDIA encoder resolution. Repeat while paused in Reality, then resume and return to the library. The library must fit the new display when it returns. Neither app may activate on the desktop. The stream's requested FPS controls the Windows mode while the game's timing hint can separately cap capture cadence. A 4K stream does not change the N64 graphics plugin's internal resolution multiplier.
+
 ## Reverting the pilot
 
 Exit Reality first, stop streaming and reinstall the previous Helios preview without `-PrivateTV`. Restore the previous launcher pin. Disable only the added virtual adapter if no longer needed. The driver is a separate Windows device and stays installed across service restarts.
