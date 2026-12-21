@@ -37,6 +37,10 @@ See the [TV handoff checklist](helios-tv-checks.md) for the Windows results and 
 
 When configured for a preview, Helios opens or focuses only that preview, even with the released Arcadia open. The preview reads `tv-preview-request.json` and the production launcher reads `tv-request.json`. Use only one isolated preview at a time. Rerun the Helios installer with the new `-PreviewLauncher` path after replacing the test executable. An ordinary Helios install restores the target in Program Files (x86).
 
+## Phase 5 preview
+
+See [Independent TV with Reality](helios-independent-tv.md) for the separate display, controller and audio pilot and its acceptance checks.
+
 ## Developer checks
 
 - Use CMake with `BUILD_TESTING=ON`. For a side-by-side Windows test build set `ARCADIA_ISOLATED_PREVIEW=ON` and use a version ending in `-dev`. Extract into a writable folder. The preview stores launcher data beside the executable and skips legacy library migration. It uses the same Windows service as the installed launcher.

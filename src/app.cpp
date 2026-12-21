@@ -29,6 +29,9 @@ void App::init()
 	library_.load();
 	for (auto& c : loadConsoles(loadErrors_))
 	{
+		#ifdef _WIN32
+		if (GetEnvironmentVariableW(L"ARCADIA_PRIVATE_TV",nullptr,0) && c.id != "n64") continue;
+#endif
 		ConsoleView v;
 		v.console = std::move(c);
 		consoles_.push_back(std::move(v));
@@ -39,6 +42,10 @@ void App::init()
 		rescan(i);
 		consoles_[i].lastSession = readSession(i);
 	}
+	#ifdef _WIN32
+	// Keep the broker-pinned preview and the matching emulator together.
+	if (GetEnvironmentVariableW(L"ARCADIA_PRIVATE_TV",nullptr,0)) return;
+#endif
 	// One anonymous request covers every library, independent of artwork preferences.
 	if (library_.metadataDue()) {
 		metadataWorker_ = std::thread([this] {
@@ -377,6 +384,12 @@ void App::play(size_t index, const Game *game, bool settings)
 		return;
 	}
 #ifdef _WIN32
+	if (GetEnvironmentVariableW(L"ARCADIA_PRIVATE_TV",nullptr,0) &&
+	    (!game || settings || v.console.id != "n64" || !streaming::tvActive() ||
+	     !fs::is_regular_file(installDir(v.console,*v.installed.current)/"data"/"private-tv-v1"))) {
+		setMessage("Independent TV requires the Reality preview.");
+		return;
+	}
 	if (game && !settings) {
 		// Disc information may pass a temporary Game, so own the selection.
 		// Capability belongs to the selected install, so rollback to a legacy

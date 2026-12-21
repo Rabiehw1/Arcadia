@@ -2,6 +2,7 @@
 #include "streaming-session.h"
 #include <windows.h>
 #include <SDL_syswm.h>
+#include "private_display.h"
 #include "region.h"
 #include <algorithm>
 #include <array>
@@ -128,6 +129,10 @@ std::optional<TvRequest> takeRequest(const std::filesystem::path& file)
 
 bool TvWindow::enter(SDL_Window* window, const TvRequest& request)
 {
+    if (GetEnvironmentVariableW(L"ARCADIA_PRIVATE_TV",nullptr,0)) {
+        MONITORINFOEXW tv {};
+        return private_tv::locate(tv);
+    }
     if (!active) {
         flags = SDL_GetWindowFlags(window);
         SDL_RestoreWindow(window);

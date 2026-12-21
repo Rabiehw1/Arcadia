@@ -189,7 +189,7 @@ static bool requestLibrary(App& app,SDL_Window* window)
 #else
     constexpr bool preview=false;
 #endif
-    auto request=takeRequest(home/requestName(preview));
+    auto request=takeRequest(home/(GetEnvironmentVariableW(L"ARCADIA_PRIVATE_TV",nullptr,0) ? "tv-private-request.json" : requestName(preview)));
     if(!request || app.emulatorRunning() || app.introPending())return false;
     load();
     if(!m.tv.enter(window,*request))return false;

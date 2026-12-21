@@ -20,6 +20,9 @@
 #include <string>
 #ifdef _WIN32
 #include <windows.h>
+#include <SDL_syswm.h>
+#include "private_display.h"
+#include "tv-pad.h"
 #endif
 
 int main(int argc, char *argv[])
@@ -28,9 +31,14 @@ int main(int argc, char *argv[])
 	// (for automated tests).
 	const char *shot = nullptr;
 	bool confirmUpdate = false;
+	bool privateTV = false;
+	SDL_GameController *remote = nullptr;
 	for (int i = 1; i < argc; i++) {
 		if (i + 1 < argc && !strcmp(argv[i], "--screenshot"))
 			shot = argv[i + 1];
+		#if defined(_WIN32) && defined(ARCADIA_ISOLATED_PREVIEW)
+		if (!strcmp(argv[i], "--helios-private")) privateTV = true;
+#endif
 		if (!strcmp(argv[i], "--streaming-settings"))streaming::showSettings();
 		if (!strcmp(argv[i], "--confirm-update"))
 			confirmUpdate = true;   // started by a self-update, which waits for us
@@ -72,6 +80,12 @@ int main(int argc, char *argv[])
 #endif
 
 #ifdef _WIN32
+	if (privateTV) {
+		MONITORINFOEXW display {};
+		if (!private_tv::locate(display) || !private_tv::guard() ||
+		    !SetEnvironmentVariableW(L"ARCADIA_PRIVATE_TV", L"1")) return 2;
+		SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+	}
 	SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "101");
 	SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON_SMALL, "101");
 #endif
@@ -100,12 +114,20 @@ int main(int argc, char *argv[])
 #endif
 	SDL_Window *window = SDL_CreateWindow(windowTitle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
 			(int)(1360 * scale), (int)(780 * scale),
-			SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+			SDL_WINDOW_OPENGL | (privateTV ? SDL_WINDOW_HIDDEN | SDL_WINDOW_BORDERLESS : SDL_WINDOW_RESIZABLE) | SDL_WINDOW_ALLOW_HIGHDPI);
 	if (!window)
 	{
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Arcadia", SDL_GetError(), nullptr);
 		return 1;
 	}
+	#ifdef _WIN32
+	if (privateTV) {
+		SDL_SysWMinfo wm {};
+		SDL_VERSION(&wm.version);
+		if (!SDL_GetWindowWMInfo(window, &wm) || !private_tv::place(wm.info.win.window)) return 2;
+		SDL_ShowWindow(window);
+	}
+#endif
 	SDL_GLContext gl = SDL_GL_CreateContext(window);
 	if (!gl)
 	{
@@ -127,7 +149,10 @@ int main(int argc, char *argv[])
 	ImGui_ImplOpenGL3_Init("#version 150");
 #ifdef _WIN32
 	// A connected but idle controller must not hide a second player's Start.
-	ImGui_ImplSDL2_SetGamepadMode(ImGui_ImplSDL2_GamepadMode_AutoAll);
+	if (privateTV) {
+		io.ConfigFlags &= ~(ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad);
+		io.ConfigFlags |= ImGuiConfigFlags_NoMouse | ImGuiConfigFlags_NoMouseCursorChange;
+	} else ImGui_ImplSDL2_SetGamepadMode(ImGui_ImplSDL2_GamepadMode_AutoAll);
 #endif
 
 	App app;
@@ -150,7 +175,7 @@ int main(int argc, char *argv[])
 				(app.emulatorRunning() && !app.editingEmulator() ? 250 : 50));
 		while (got)
 		{
-			ImGui_ImplSDL2_ProcessEvent(&ev);
+			if (!privateTV) ImGui_ImplSDL2_ProcessEvent(&ev);
 			if (ev.type == SDL_QUIT && !app.emulatorRunning())
 				quit = true;
 			else if (ev.type == SDL_QUIT && app.editingEmulator()) {
@@ -170,6 +195,34 @@ int main(int argc, char *argv[])
 		if (quit) break;
 		const bool playing = app.emulatorRunning() && !app.editingEmulator() && !intro.active();
 		const bool returnedToLibrary = wasRunning && !playing;
+		#ifdef _WIN32
+		if (privateTV) {
+			if (returnedToLibrary) {
+				SDL_SysWMinfo wm {};
+				SDL_VERSION(&wm.version);
+				if (!SDL_GetWindowWMInfo(window, &wm) || !private_tv::place(wm.info.win.window)) break;
+			}
+			wasRunning = playing;
+			if (playing) continue;
+			if (remote && !SDL_GameControllerGetAttached(remote)) {
+				ImGui_ImplSDL2_SetGamepadMode(ImGui_ImplSDL2_GamepadMode_AutoAll);
+				SDL_GameControllerClose(remote);
+				remote = nullptr;
+				io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
+				io.ClearInputKeys();
+			}
+			if (!remote) {
+				for (int i=0; i<SDL_NumJoysticks(); ++i) {
+					if (!SDL_IsGameController(i) || !tv_pad::virtual_pad(i)) continue;
+					if ((remote = SDL_GameControllerOpen(i))) {
+						ImGui_ImplSDL2_SetGamepadMode(ImGui_ImplSDL2_GamepadMode_Manual, &remote, 1);
+						io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+						break;
+					}
+				}
+			}
+		}
+#endif
 		if (playing != wasRunning)
 		{
 			wasRunning = playing;
@@ -226,6 +279,7 @@ int main(int argc, char *argv[])
 	intro.stop();
 	ImGui_ImplOpenGL3_Shutdown();
 	ImGui_ImplSDL2_Shutdown();
+	if (remote) SDL_GameControllerClose(remote);
 	desk::shutdown();
 	ImGui::DestroyContext();
 	SDL_GL_DeleteContext(gl);
