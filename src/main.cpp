@@ -112,15 +112,28 @@ int main(int argc, char *argv[])
 #else
 	constexpr auto windowTitle = "Arcadia";
 #endif
-	SDL_Window *window = SDL_CreateWindow(windowTitle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-			(int)(1360 * scale), (int)(780 * scale),
+	int x = SDL_WINDOWPOS_CENTERED, y = SDL_WINDOWPOS_CENTERED;
+	int width = int(1360 * scale), height = int(780 * scale);
+#ifdef _WIN32
+	// SDL can restore its cached windowed bounds when showing a hidden window.
+	// Create it with the final size so both SDL and Windows agree on placement.
+	if (privateTV) {
+		MONITORINFOEXW tv {};
+		if (!private_tv::locate(tv)) return 2;
+		x = tv.rcMonitor.left;
+		y = tv.rcMonitor.top;
+		width = tv.rcMonitor.right - x;
+		height = tv.rcMonitor.bottom - y;
+	}
+#endif
+	SDL_Window *window = SDL_CreateWindow(windowTitle, x, y, width, height,
 			SDL_WINDOW_OPENGL | (privateTV ? SDL_WINDOW_HIDDEN | SDL_WINDOW_BORDERLESS : SDL_WINDOW_RESIZABLE) | SDL_WINDOW_ALLOW_HIGHDPI);
 	if (!window)
 	{
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Arcadia", SDL_GetError(), nullptr);
 		return 1;
 	}
-	#ifdef _WIN32
+#ifdef _WIN32
 	if (privateTV) {
 		SDL_SysWMinfo wm {};
 		SDL_VERSION(&wm.version);
