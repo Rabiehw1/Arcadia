@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "id": "ps2",
+  "wikidata_platform": "Q10680",
   "name": "PlayStation 2",
   "emulator": "Wyvern",
   "description": "PlayStation 2, with Wyvern.",

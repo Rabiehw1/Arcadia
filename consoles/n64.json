@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "id": "n64",
+  "wikidata_platform": "Q184839",
   "name": "Nintendo 64",
   "emulator": "Reality",
   "description": "Nintendo 64, with Reality.",

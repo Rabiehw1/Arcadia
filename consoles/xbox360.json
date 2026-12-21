@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "id": "xbox360",
+  "wikidata_platform": "Q48263",
   "name": "Xbox 360",
   "emulator": "Waternoose",
   "description": "Xbox 360, with Waternoose. Decrypted games need no keys.",

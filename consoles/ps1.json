@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "id": "ps1",
+  "wikidata_platform": "Q10677",
   "name": "PlayStation",
   "emulator": "Scarab",
   "description": "PlayStation, with Scarab.",

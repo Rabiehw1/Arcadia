@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "id": "xbox",
+  "wikidata_platform": "Q132020",
   "name": "Xbox",
   "emulator": "Coppermine",
   "description": "Original Xbox, with Coppermine's clean-room firmware.",

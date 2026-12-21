@@ -1,20 +1,34 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "catalog.h"
 #include "region.h"
-#include <algorithm>
 #include <chrono>
+#include <algorithm>
 #include <cctype>
 #include <nlohmann/json.hpp>
 #include <set>
+#include <regex>
 
 using nlohmann::json;
 
-static std::string titleKey(std::string title)
+static std::string moveArticle(std::string title)
 {
 	for (const std::string article : {", The", ", A", ", An"}) {
-		if (title.size() > article.size() &&
-			title.compare(title.size() - article.size(), article.size(), article) == 0)
-			title = article.substr(2) + " " + title.substr(0, title.size() - article.size());
+		auto pos = title.rfind(article);
+		if (pos == std::string::npos || !pos)
+			continue;
+		auto end = pos + article.size();
+		if (end == title.size() || title.compare(end, 3, " - ") == 0 || title.compare(end, 1, ":") == 0)
+			return article.substr(2) + " " + title.erase(pos, article.size());
+	}
+	return title;
+}
+
+static std::string titleKey(std::string title)
+{
+	title = moveArticle(title);
+	for (const std::string accent : {"é", "É"}) {
+		for (auto pos = title.find(accent); pos != std::string::npos; pos = title.find(accent, pos))
+			title.replace(pos, accent.size(), "e");
 	}
 	for (const std::string mark : {"™", "®", "’", "–", "—"}) {
 		for (auto pos = title.find(mark); pos != std::string::npos; pos = title.find(mark, pos))
@@ -76,9 +90,15 @@ static void readInfo(const json& fields, GameInfo& info)
 		const auto year = fields["year"].get<double>();
 		if (year >= 1 && year <= 9999) {
 			info.year = static_cast<int>(year);
+			info.releaseDate.clear();
 			info.firstRelease = fields.value("first_release", json(false)) == true;
 		}
 	}
+	std::string date;
+	text("release_date", date);
+	static const std::regex iso("[1-9][0-9]{3}-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?");
+	if (std::regex_match(date, iso) && date.substr(0, 4) == std::to_string(info.year))
+		info.releaseDate = date;
 }
 
 bool GameCatalog::loadLocal(const fs::path& cache, const fs::path& bundled)
@@ -92,6 +112,7 @@ bool GameCatalog::loadLocal(const fs::path& cache, const fs::path& bundled)
 			load(cache);
 		return true;
 	}
+	addSupplement(bundled.parent_path() / "game-catalog-ps1.json");
 	const auto age = fs::file_time_type::clock::now() - saved;
 	return age < std::chrono::seconds(0) || age >= std::chrono::hours(24);
 }
@@ -99,7 +120,11 @@ bool GameCatalog::loadLocal(const fs::path& cache, const fs::path& bundled)
 bool GameCatalog::load(const fs::path& file)
 {
 	std::string body;
-	return paths::readFile(file, body) && parse(body);
+	if (!paths::readFile(file, body) || !parse(body))
+		return false;
+	if (file.filename() == "game-catalog.json")
+		addSupplement(file.parent_path() / "game-catalog-ps1.json");
+	return true;
 }
 
 bool GameCatalog::parse(const std::string& body)
@@ -185,37 +210,52 @@ GameInfo GameCatalog::lookup(const std::string& console, const fs::path& disc, c
 
 GameInfo GameCatalog::match(const std::string& console, const std::string& stem) const
 {
-	std::string normalized = stem;
-	// Accept bracketed region tags without treating arbitrary edition labels as regions.
-	for (size_t pos = 0; (pos = normalized.find(" [", pos)) != std::string::npos; ++pos) {
-		auto end = normalized.find(']', pos + 2);
-		if (end == std::string::npos) break;
-		if (regionOrLanguage(normalized.substr(pos + 2, end - pos - 2))) {
-			normalized[pos + 1] = '(';
-			normalized[end] = ')';
-		}
-	}
-	std::string base = normalized, suffix;
-	for (auto pos = normalized.find(" ("); pos != std::string::npos; pos = normalized.find(" (", pos + 2)) {
-		auto end = normalized.find(')', pos + 2);
+	// Only strip known dump annotations. Preserve arbitrary qualifiers and editions.
+	static const std::regex variant(
+		R"(^(disc |disk |cd |rev |english translated |v[0-9]|[0-9]+s$|re$|beta\b|demo\b|proto(type)?\b|unl$))",
+		std::regex::icase);
+	static const std::regex dump(R"([abfhot][0-9]+|T[+-].+)", std::regex::icase);
+	static const std::regex languages("M[0-9]+", std::regex::icase);
+	std::string base, suffix;
+	size_t start = 0;
+	for (auto pos = stem.find_first_of("(["); pos != std::string::npos;
+		 pos = stem.find_first_of("([", pos + 1)) {
+		auto end = stem.find(stem[pos] == '(' ? ')' : ']', pos + 1);
 		if (end == std::string::npos)
 			break;
-		auto tag = normalized.substr(pos + 2, end - pos - 2);
-		if (!regionOrLanguage(tag) && tag.rfind("Disc ", 0) != 0 && tag.rfind("Rev ", 0) != 0)
-			continue;
-		base = normalized.substr(0, pos);
-		suffix = normalized.substr(pos);
-		for (size_t at = 0; (at = suffix.find(" (", at)) != std::string::npos;) {
-			auto close = suffix.find(')', at + 2);
-			if (close == std::string::npos)
-				break;
-			if (regionOrLanguage(suffix.substr(at + 2, close - at - 2)))
-				suffix.erase(at, close - at + 1);
-			else
-				at = close + 1;
+		auto tag = stem.substr(pos + 1, end - pos - 1);
+		auto separator = tag.find_first_of(",-");
+		if (separator != std::string::npos && regionOrLanguage(tag.substr(0, separator))) {
+			auto next = tag.find_first_not_of(" ,-", separator);
+			if (next != std::string::npos && std::regex_search(tag.substr(next), variant))
+				tag.erase(0, next);
 		}
-		break;
+		bool hide = regionOrLanguage(tag) || tag == "!" || std::regex_match(tag, languages);
+		if (!hide && !std::regex_search(tag, variant) && !(stem[pos] == '[' && std::regex_match(tag, dump)))
+			continue;
+		if (!start) {
+			base = stem.substr(0, pos);
+			base.erase(base.find_last_not_of(" _") + 1);
+			if (base.empty())
+				break;
+		} else {
+			suffix += stem.substr(start, pos - start);
+			suffix.erase(suffix.find_last_not_of(" ") + 1);
+		}
+		if (!hide)
+			suffix += std::string(" ") + stem[pos] + tag + stem[end];
+		start = end + 1;
+		pos = end;
 	}
+	if (start)
+		suffix += stem.substr(start);
+	else
+		base = stem;
+	for (size_t i = 0; i < base.size(); ++i)
+		if (base[i] == '_')
+			base[i] = i && base.compare(i, 2, "_s") == 0 &&
+					  (i + 2 == base.size() || base[i + 2] == ' ') ? '\'' : ' ';
+	base = moveArticle(base);
 	GameInfo result;
 	auto key = std::make_pair(console, titleKey(base));
 	auto canonical = names_.find(key);
@@ -227,6 +267,45 @@ GameInfo GameCatalog::match(const std::string& console, const std::string& stem)
 		result = records_[alias->second];
 		result.known = true;
 	}
-	result.title = result.known ? result.title + suffix : stem;
+	result.title = (result.title.empty() ? base : result.title) + suffix;
 	return result;
+}
+void GameCatalog::addSupplement(const fs::path& file)
+{
+	std::string body;
+	if (!paths::readFile(file, body))
+		return;
+	const auto catalog = json::parse(body, nullptr, false);
+	if (!catalog.is_object())
+		return;
+	auto index = [](auto& map, const std::string& console, const std::string& title, int id) {
+		auto [it, added] = map.emplace(std::make_pair(console, titleKey(title)), id);
+		if (!added && it->second != id)
+			it->second = -1; // ambiguous within this console
+	};
+	for (const auto& [console, games] : catalog.items()) {
+		if (!games.is_array())
+			continue;
+		for (const auto& item : games) {
+			if (!item.is_object())
+				continue;
+			GameInfo info;
+			readInfo(item, info);
+			if (info.title.empty())
+				continue;
+			{
+				auto key = std::make_pair(console, titleKey(info.title));
+				if (names_.count(key) || aliases_.count(key))
+					continue; // A refreshed catalog takes precedence, including ambiguous names.
+			}
+			int id = static_cast<int>(records_.size());
+			index(names_, console, info.title, id);
+			auto aliases = item.find("aliases");
+			if (aliases != item.end() && aliases->is_array())
+				for (const auto& alias : *aliases)
+					if (alias.is_string())
+						index(aliases_, console, alias.get<std::string>(), id);
+			records_.push_back(std::move(info));
+		}
+	}
 }

@@ -6,7 +6,7 @@
 #include <vector>
 
 struct GameInfo {
-	std::string title, developer, publisher, genre, players, description;
+	std::string title, developer, publisher, genre, players, description, releaseDate;
 	int year = 0;
 	bool firstRelease = false;
 	bool known = false;  // matched a catalog record
@@ -24,6 +24,7 @@ class GameCatalog
 	GameInfo lookup(const std::string& console, const fs::path& disc, const std::string& discTitle = {}) const;
 
   private:
+	void addSupplement(const fs::path& file);
 	GameInfo match(const std::string& console, const std::string& stem) const;
 	std::vector<GameInfo> records_;
 	std::map<std::pair<std::string, std::string>, int> names_, aliases_;

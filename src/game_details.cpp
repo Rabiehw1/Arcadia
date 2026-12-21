@@ -306,7 +306,8 @@ void gameDetails(App& app, size_t index, const Game& game, const std::string& pa
 	if (ImGui::BeginTable("Game information", 2, ImGuiTableFlags_SizingStretchProp)) {
 		ImGui::TableSetupColumn("Field", ImGuiTableColumnFlags_WidthStretch, .34f);
 		ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, .66f);
-		field(info.firstRelease ? "First release" : "Release", info.year ? std::to_string(info.year) : "");
+		field(info.firstRelease ? "First release" : "Release", !info.releaseDate.empty() ? info.releaseDate :
+			  info.year ? std::to_string(info.year) : "");
 		field("Developer", info.developer);
 		field("Publisher", info.publisher);
 		field("Genre", info.genre);

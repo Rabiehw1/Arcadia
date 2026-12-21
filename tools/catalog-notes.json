@@ -22,7 +22,8 @@
   },
   "xbox": {
     "Q558962": {
-      "year": 2003, "genre": "Action-adventure",
+      "year": 2003,
+      "genre": "Action-adventure",
       "description": "A gang war draws Batman into the streets of Gotham. When Commissioner Gordon disappears, the trail leads through the city's sewers to Arkham Asylum."
     },
     "Q2567348": {
@@ -34,7 +35,13 @@
       "description": "Lead Sergeant Joe Hartsock's squad through Normandy after D-Day. Position one fire team to cover the other as you advance from hedgerows into contested towns."
     },
     "Q3284341": {
-      "aliases": ["DreamWorks Over the Hedge"], "year": 2006, "developer": "Edge of Reality", "genre": "Action-adventure", "players": "1–2",
+      "aliases": [
+        "DreamWorks Over the Hedge"
+      ],
+      "year": 2006,
+      "developer": "Edge of Reality",
+      "genre": "Action-adventure",
+      "players": "1–2",
       "description": "RJ, Verne, Hammy and Stella sneak into suburban backyards on a series of heists. Switch between the animals or tackle the neighborhood with a second player."
     },
     "Q2667534": {
@@ -42,26 +49,473 @@
       "description": "Stranded on a tropical archipelago, Jack Carver turns the jungle against the mercenaries pursuing him. Set traps, move through cover and discover Jack's feral abilities."
     },
     "instincts-evolution": {
-      "title": "Far Cry Instincts: Evolution", "year": 2006, "developer": "Ubisoft Montreal", "publisher": "Ubisoft", "genre": "First-person shooter", "players": "Single and multiplayer",
+      "title": "Far Cry Instincts: Evolution",
+      "year": 2006,
+      "developer": "Ubisoft Montreal",
+      "publisher": "Ubisoft",
+      "genre": "First-person shooter",
+      "players": "Single and multiplayer",
       "description": "Jack Carver takes a job with Kade in Micronesia. When an arms deal goes wrong, Jack must use his feral abilities to survive another island manhunt."
     },
     "Q54843": {
-      "developer": "LucasArts", "publisher": "LucasArts", "genre": "Action-adventure", "players": "1–2",
+      "developer": "LucasArts",
+      "publisher": "LucasArts",
+      "genre": "Action-adventure",
+      "players": "1–2",
       "description": "Follow a young Obi-Wan Kenobi through missions leading into The Phantom Menace. Guide his lightsaber through duels and draw on the Force to get past enemies."
     },
     "Q3574828": {
-      "aliases": ["Zapper"], "genre": "Platformer", "players": "1–4",
+      "aliases": [
+        "Zapper"
+      ],
+      "genre": "Platformer",
+      "players": "1–4",
       "description": "Zapper follows Maggie the magpie to rescue his younger brother, Zipper. Hop between safe squares and use his electric antennae to clear a path."
+    },
+    "Q2101882": {
+      "title": "Def Jam: Fight for NY",
+      "aliases": [
+        "DJFFNY"
+      ]
+    },
+    "Q719960": {
+      "exclude": true
+    },
+    "Q116783524": {
+      "aliases": [
+        "Harry Potter and the Sorcerer's Stone"
+      ]
+    },
+    "Q276217": {
+      "developer": "Bungie",
+      "publisher": "Microsoft Game Studios",
+      "players": "1–4 local · up to 16 via System Link",
+      "description": "As Master Chief, fight the Covenant across an artificial ring world and uncover the purpose of Halo. Play the campaign alone or with a partner."
     }
   },
   "dreamcast": {
     "Q1470515": {
-      "aliases": ["Jet Grind Radio", "De La Jet Set Radio"], "developer": "Smilebit", "genre": "Action · Skating",
+      "aliases": [
+        "Jet Grind Radio",
+        "De La Jet Set Radio"
+      ],
+      "developer": "Smilebit",
+      "genre": "Action · Skating",
       "description": "Skate the streets of Tokyo-to with the GGs. Grind rails, tag rival territory and stay ahead of the police while the city's pirate radio station supplies the soundtrack."
     },
     "Q1139272": {
-      "year": 2000, "genre": "Arcade racing",
+      "year": 2000,
+      "genre": "Arcade racing",
       "description": "Pick up fares and find your own route across the city. Shortcuts, near misses and a quick drop-off keep the meter running."
+    },
+    "Q4037078": {
+      "aliases": [
+        "Daytona USA"
+      ]
+    },
+    "Q2709135": {
+      "aliases": [
+        "Disney-Pixar Toy Story 2 - Buzz Lightyear to the Rescue!"
+      ]
+    },
+    "Q2435959": {
+      "aliases": [
+        "Sega Rally 2"
+      ]
+    },
+    "Q198096": {
+      "aliases": [
+        "The King of Fighters - Dream Match 1999"
+      ]
+    },
+    "Q1071919": {
+      "aliases": [
+        "The King of Fighters - Evolution"
+      ]
     }
+  },
+  "n64": {
+    "Q14761493": {
+      "title": "AeroFighters Assault",
+      "year": 1997,
+      "release_date": "1997-10-30",
+      "developer": "Paradigm Entertainment",
+      "publisher": "Video System",
+      "genre": "Combat flight simulation",
+      "players": "1–2",
+      "description": "Choose a fighter and fly with your squadron against the forces of Phutta Morgana. Evade missiles, attack ground targets and take on a friend in split-screen aerial combat."
+    },
+    "Q369086": {
+      "aliases": [
+        "007 - GoldenEye"
+      ]
+    },
+    "Q2909712": {
+      "title": "Bomberman 64 (Japan, 2001)"
+    },
+    "Q220665": {
+      "title": "Space Invaders (1978)"
+    },
+    "Q784447": {
+      "aliases": [
+        "Bust-A-Move '99"
+      ]
+    },
+    "Q3176640": {
+      "aliases": [
+        "Bust-A-Move 2 - Arcade Edition"
+      ]
+    },
+    "Q2960825": {
+      "aliases": [
+        "Charlie Blast's Territory"
+      ]
+    },
+    "Q109909293": {
+      "aliases": [
+        "Clay Fighter - Sculptor's Cut"
+      ]
+    },
+    "Q2745706": {
+      "aliases": [
+        "Clay Fighter 63 1-3"
+      ]
+    },
+    "Q868523": {
+      "aliases": [
+        "Command and Conquer 3D"
+      ]
+    },
+    "Q3093039": {
+      "aliases": [
+        "Deadly Arts"
+      ]
+    },
+    "Q3071637": {
+      "aliases": [
+        "Fighter's Destiny 2"
+      ]
+    },
+    "Q1143139": {
+      "aliases": [
+        "Gex 64 - Enter the Gecko"
+      ]
+    },
+    "Q3149583": {
+      "aliases": [
+        "In-Fisherman Bass Hunter 64"
+      ]
+    },
+    "Q3198120": {
+      "aliases": [
+        "Kobe Bryant's NBA Courtside"
+      ]
+    },
+    "Q1758447": {
+      "aliases": [
+        "Mario Golf 64"
+      ]
+    },
+    "Q3179262": {
+      "title": "Mega Man 64",
+      "aliases": [
+        "Mega Man Legends"
+      ]
+    },
+    "Q3312024": {
+      "aliases": [
+        "Micro Machines 64 Turbo"
+      ]
+    },
+    "Q6843142": {
+      "aliases": [
+        "Midway's Greatest Arcade Hits Volume 1"
+      ]
+    },
+    "Q168615": {
+      "aliases": [
+        "N64 1080 Snowboarding"
+      ]
+    },
+    "Q3351655": {
+      "aliases": [
+        "Nagano Olympic Hockey '98"
+      ]
+    },
+    "Q3346033": {
+      "aliases": [
+        "Nuclear Strike 64"
+      ]
+    },
+    "Q3109941": {
+      "aliases": [
+        "RR64 - Ridge Racer 64"
+      ]
+    },
+    "Q55217": {
+      "aliases": [
+        "Star Wars - Episode 1 - Racer"
+      ]
+    },
+    "Q3504117": {
+      "aliases": [
+        "Super Bowling 64"
+      ]
+    },
+    "Q2709135": {
+      "aliases": [
+        "Toy Story 2"
+      ]
+    },
+    "Q920886": {
+      "aliases": [
+        "Transformers - Beast Wars Transmetal"
+      ]
+    },
+    "Q2616525": {
+      "aliases": [
+        "Xena Warrior Princess - Talisman of Fate"
+      ]
+    },
+    "Q545348": {
+      "aliases": [
+        "King Hill 64 - Extreme Snowboarding"
+      ]
+    },
+    "local-nfl-blitz-special-edition": {
+      "title": "NFL Blitz Special Edition",
+      "year": 2001,
+      "developer": "Point of View",
+      "publisher": "Midway",
+      "genre": "Arcade football",
+      "description": "Call plays and race down the field in seven-on-seven football with exaggerated tackles and updated NFL rosters."
+    }
+  },
+  "gamecube": {
+    "Q639955": {
+      "players": "1",
+      "description": "Clean up Isle Delfino with FLUDD, a water pack that lets Mario hover over gaps and wash away graffiti as he pursues his double."
+    },
+    "Q869511": {
+      "players": "1",
+      "description": "Guide Crash and Coco through elemental hazards to collect crystals and stop Cortex and his new creation, Crunch."
+    }
+  },
+  "wii": {
+    "Q170489": {
+      "players": "1–2",
+      "description": "Jump between tiny planets and follow shifting gravity to collect Power Stars. A second player can aim at enemies and gather Star Bits."
+    }
+  },
+  "ps1": {
+    "Q2878054": {
+      "aliases": [
+        "3D-Kaleidoscope - Baby Universe"
+      ]
+    },
+    "Q2818204": {
+      "aliases": [
+        "70's Robot Anime Geppy-X - The Super Boosted Armor"
+      ]
+    },
+    "Q2337997": {
+      "aliases": [
+        "Alone in the Dark - One-Eyed Jack's Revenge"
+      ]
+    },
+    "Q3621383": {
+      "aliases": [
+        "Arc the Lad Collection - Arc the Lad"
+      ]
+    },
+    "Q4785045": {
+      "aliases": [
+        "Arc the Lad Collection - Arc the Lad II"
+      ]
+    },
+    "Q4785044": {
+      "aliases": [
+        "Arc the Lad Collection - Arc the Lad III"
+      ]
+    },
+    "Q2749298": {
+      "aliases": [
+        "Baroque - Yuganda Mousou"
+      ]
+    },
+    "Q2738032": {
+      "aliases": [
+        "Bakumatsu Roman - Gekka no Kenshin"
+      ]
+    },
+    "Q2239766": {
+      "description": "Lead Scarface Squadron through a series of combat sorties. Destroy targets in the air and on the ground to earn money for new aircraft."
+    },
+    "Q3549559": {},
+    "Q140699031": {},
+    "Q4833833": {},
+    "Q4839884": {},
+    "Q4878283": {},
+    "Q60552120": {},
+    "Q4925615": {},
+    "Q2642660": {
+      "aliases": [
+        "Aladdin in Nasira's Revenge"
+      ]
+    },
+    "Q142088807": {
+      "exclude": true
+    },
+    "Q142111180": {
+      "year": 1996,
+      "players": "1",
+      "description": "Explore Whipstaff Manor as Casper. Learn to change shape, solve puzzles and help Kat find her way through the mansion."
+    }
+  },
+  "saturn": {
+    "Q1060660": {},
+    "Q1853876": {},
+    "Q2911866": {},
+    "Q2982976": {},
+    "Q3002601": {},
+    "Q5186875": {},
+    "Q2110870": {},
+    "Q577926": {
+      "year": 1996,
+      "players": "1",
+      "description": "Guide Jim through strange worlds using his head as a whip. Carry pigs, bounce puppies to safety and race to rescue Princess What’s-Her-Name."
+    },
+    "Q4038731": {
+      "year": 1996,
+      "players": "1–2",
+      "description": "Battle in enclosed arenas, smash your opponent’s armor and knock them through the walls of the ring."
+    },
+    "Q3082829": {},
+    "Q62591892": {},
+    "Q6016025": {},
+    "Q24960000": {},
+    "Q2397143": {},
+    "Q3275491": {},
+    "Q6753311": {},
+    "Q1203511": {},
+    "Q3315545": {},
+    "Q1300499": {},
+    "Q428548": {},
+    "Q614287": {},
+    "Q3418569": {},
+    "Q3440993": {},
+    "Q7435300": {},
+    "Q3492579": {},
+    "Q7600708": {},
+    "Q153602": {},
+    "Q3028642": {},
+    "Q1543280": {},
+    "Q7853277": {},
+    "Q1313980": {},
+    "Q2410458": {},
+    "Q3560849": {},
+    "Q3569361": {},
+    "Q74109008": {},
+    "Q692715": {},
+    "Q2337997": {
+      "aliases": [
+        "Alone in the Dark - One-Eyed Jack's Revenge"
+      ]
+    },
+    "Q2880343": {
+      "aliases": [
+        "Baku Baku Animal - World Zookeeper Contest"
+      ]
+    },
+    "Q810984": {
+      "aliases": [
+        "Battle Arena Toshinden Remix"
+      ]
+    },
+    "Q3176640": {
+      "aliases": [
+        "Bust-A-Move 2 - Arcade Edition"
+      ]
+    },
+    "Q784447": {
+      "aliases": [
+        "Bust-A-Move 3"
+      ]
+    },
+    "Q2339542": {
+      "aliases": [
+        "Clockwork Knight - Pepperouchau's Adventure"
+      ]
+    },
+    "Q2979513": {
+      "aliases": [
+        "Clockwork Knight 2 - Pepperouchau's Adventure"
+      ]
+    },
+    "Q2207258": {
+      "aliases": [
+        "Corpse Killer - Graveyard Edition"
+      ]
+    },
+    "Q5251094": {
+      "aliases": [
+        "Defcon 5 - Peace Has a Price..."
+      ]
+    },
+    "Q1423930": {
+      "aliases": [
+        "Hexen"
+      ]
+    },
+    "Q1114989": {
+      "aliases": [
+        "Hi-Octane - The Track Fights Back!"
+      ]
+    },
+    "Q3428563": {
+      "aliases": [
+        "Revolution X - Music Is the Weapon"
+      ]
+    },
+    "Q3476648": {
+      "exclude": true
+    },
+    "Q2081133": {
+      "aliases": [
+        "Street Fighter Alpha - Warriors' Dreams"
+      ]
+    },
+    "Q94946848": {
+      "aliases": [
+        "Virtua Racing"
+      ]
+    },
+    "Q1213291": {
+      "players": "1–2",
+      "aliases": [
+        "Dynamite Deka"
+      ],
+      "description": "Fight through a skyscraper to rescue the president’s daughter. Team up with a second player and use furniture and weapons found along the way."
+    },
+    "Q2248339": {
+      "year": 1995,
+      "players": "1–4",
+      "genre": "Arcade basketball",
+      "description": "Play two-on-two basketball with turbo boosts and towering dunks. Sink three consecutive shots with the same player to catch fire."
+    },
+    "Q142088807": {
+      "exclude": true
+    },
+    "Q142111180": {
+      "year": 1996,
+      "players": "1",
+      "description": "Explore Whipstaff Manor as Casper. Learn to change shape, solve puzzles and help Kat find her way through the mansion."
+    },
+    "Q65084777": {
+      "aliases": [
+        "Courier Crisis - The Saga of the Modern Fatalist"
+      ]
+    },
+    "Q60552120": {}
   }
 }

@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "id": "gamecube",
+  "wikidata_platform": "Q182172",
   "name": "GameCube",
   "emulator": "Gekko",
   "description": "Nintendo GameCube, with Gekko.",

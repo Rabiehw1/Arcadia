@@ -1,0 +1,712 @@
+{
+  "ps1": [
+    {
+      "title": "A2 Racer - Europa Tour",
+      "developer": "Davilex",
+      "publisher": "Davilex",
+      "genre": "Driving / Racing",
+      "year": 2000,
+      "release_date": "2000-09-29",
+      "description": "Davilex developed and published A2 Racer - Europa Tour for PlayStation."
+    },
+    {
+      "title": "Activision Classics",
+      "developer": "Livesay Technologies, Inc",
+      "publisher": "Activision, Inc",
+      "genre": "Action / Compilation",
+      "year": 1998,
+      "release_date": "1998-09-30",
+      "description": "Livesay Technologies, Inc developed Activision Classics for PlayStation. Activision, Inc published the game."
+    },
+    {
+      "title": "Actua Soccer 3",
+      "developer": "Gremlin Graphics",
+      "publisher": "Gremlin Graphics",
+      "genre": "Soccer",
+      "year": 1998,
+      "release_date": "1998-12-04",
+      "description": "Gremlin Graphics developed and published Actua Soccer 3 for PlayStation."
+    },
+    {
+      "title": "Actua Soccer - Club Edition",
+      "developer": "Gremlin Graphics",
+      "publisher": "Gremlin Graphics",
+      "genre": "Soccer",
+      "year": 1997,
+      "release_date": "1997-05-01",
+      "description": "Gremlin Graphics developed and published Actua Soccer - Club Edition for PlayStation."
+    },
+    {
+      "title": "Addie no Okurimono - To Moze, from Addie",
+      "developer": "Sony",
+      "publisher": "Sony",
+      "genre": "Puzzle / Adventure",
+      "year": 2000,
+      "release_date": "2000-02-03",
+      "description": "Sony developed and published Addie no Okurimono - To Moze, from Addie for PlayStation."
+    },
+    {
+      "title": "Adidas Power Soccer 2",
+      "developer": "Shen Technologies SARL",
+      "publisher": "Psygnosis",
+      "genre": "Soccer",
+      "year": 1997,
+      "release_date": "1997-12-10",
+      "description": "Shen Technologies SARL developed Adidas Power Soccer 2 for PlayStation. Psygnosis published the game."
+    },
+    {
+      "title": "Adidas Power Soccer '98",
+      "developer": "Shen",
+      "publisher": "Psygnosis",
+      "genre": "Soccer",
+      "year": 1998,
+      "release_date": "1998-06-24",
+      "description": "Shen developed Adidas Power Soccer '98 for PlayStation. Psygnosis published the game."
+    },
+    {
+      "title": "AFL '99",
+      "developer": "Electronic Arts",
+      "publisher": "Electronic Arts",
+      "genre": "Sports",
+      "description": "Take an Australian rules football team onto the field and link passes, marks and kicks to score goals."
+    },
+    {
+      "title": "Agile Warrior - F-111X",
+      "developer": "Black Ops Entertainment",
+      "publisher": "Virgin Interactive",
+      "genre": "Action / Shooter",
+      "year": 1996,
+      "release_date": "1996-03-10",
+      "description": "Black Ops Entertainment developed Agile Warrior - F-111X for PlayStation. Virgin Interactive published the game."
+    },
+    {
+      "title": "AirGrave",
+      "developer": "Santos",
+      "publisher": "Santos",
+      "genre": "Shooter",
+      "year": 1996,
+      "release_date": "1996-11-29",
+      "description": "Santos developed and published AirGrave for PlayStation."
+    },
+    {
+      "title": "Air Management '96",
+      "developer": "Koei",
+      "publisher": "Koei",
+      "genre": "Simulation",
+      "year": 1996,
+      "release_date": "1996-03-22",
+      "description": "Koei developed and published Air Management '96 for PlayStation."
+    },
+    {
+      "title": "Alex Ferguson's Player Manager 2001",
+      "developer": "Anco",
+      "publisher": "3DO",
+      "genre": "Soccer / Manager",
+      "year": 2000,
+      "release_date": "2000-11-24",
+      "description": "Anco developed Alex Ferguson's Player Manager 2001 for PlayStation. 3DO published the game."
+    },
+    {
+      "title": "Alex Ferguson's Player Manager 2002",
+      "developer": "Anco",
+      "publisher": "UBI Soft Entertainment",
+      "genre": "Soccer Management",
+      "year": 2002,
+      "release_date": "2002-05-17",
+      "description": "Anco developed Alex Ferguson's Player Manager 2002 for PlayStation. UBI Soft Entertainment published the game."
+    },
+    {
+      "title": "Alexi Lalas International Soccer",
+      "developer": "Z-Axis, Ltd",
+      "publisher": "Take 2 Interactive",
+      "genre": "Soccer",
+      "year": 1999,
+      "release_date": "1999-04-28",
+      "description": "Z-Axis, Ltd developed Alexi Lalas International Soccer for PlayStation. Take 2 Interactive published the game."
+    },
+    {
+      "title": "All Star Action",
+      "developer": "Mere Mortals",
+      "publisher": "Phoenix Games",
+      "genre": "Action / Racing / Sports",
+      "year": 2003,
+      "release_date": "2003-06-05",
+      "description": "Mere Mortals developed All Star Action for PlayStation. Phoenix Games published the game."
+    },
+    {
+      "title": "All-Star Slammin' D-Ball",
+      "developer": "Access",
+      "publisher": "A1 Games",
+      "genre": "Sports / Dodgeball",
+      "year": 2002,
+      "release_date": "2002-02-12",
+      "description": "Access developed All-Star Slammin' D-Ball for PlayStation. A1 Games published the game."
+    },
+    {
+      "title": "All Star Soccer",
+      "developer": "Eidos Interactive",
+      "publisher": "Eidos Interactive",
+      "genre": "Soccer",
+      "year": 1997,
+      "release_date": "1997-08-01",
+      "description": "Eidos Interactive developed and published All Star Soccer for PlayStation."
+    },
+    {
+      "title": "American Pool",
+      "developer": "Digicube",
+      "publisher": "Midas Interactive Entertainment",
+      "genre": "Sports / Pool",
+      "year": 2003,
+      "release_date": "2003-08-08",
+      "description": "Digicube developed American Pool for PlayStation. Midas Interactive Entertainment published the game."
+    },
+    {
+      "title": "Animal Football",
+      "developer": "The Code Monkeys Ltd",
+      "publisher": "Phoenix Games",
+      "genre": "Jigsaw puzzle",
+      "year": 2003,
+      "release_date": "2003-06-27",
+      "description": "The Code Monkeys Ltd developed Animal Football for PlayStation. Phoenix Games published the game."
+    },
+    {
+      "title": "Aquanaut no Kyuujitsu 2",
+      "developer": "Artdink",
+      "publisher": "Artdink",
+      "genre": "Simulation",
+      "year": 1999,
+      "release_date": "1999-07-01",
+      "description": "Artdink developed and published Aquanaut no Kyuujitsu 2 for PlayStation."
+    },
+    {
+      "title": "Aquanaut no Kyuujitsu - Memories of Summer 1996",
+      "developer": "Artdink",
+      "publisher": "Artdink",
+      "genre": "Simulation",
+      "year": 1996,
+      "release_date": "1996-07-19",
+      "description": "Artdink developed and published Aquanaut no Kyuujitsu - Memories of Summer 1996 for PlayStation."
+    },
+    {
+      "title": "Arcade Gears - ImageFight and X Multiply",
+      "developer": "Xing Entertainment",
+      "publisher": "Xing Entertainment",
+      "genre": "Shooter",
+      "year": 1998,
+      "release_date": "1998-03-19",
+      "description": "Xing Entertainment developed and published Arcade Gears - ImageFight and X Multiply for PlayStation."
+    },
+    {
+      "title": "Arcade Gears - Pu-Li-Ru-La",
+      "developer": "Taito",
+      "publisher": "Xing Entertainment",
+      "genre": "Action / Beat'em Up",
+      "year": 1997,
+      "release_date": "1997-08-28",
+      "description": "Taito developed Arcade Gears - Pu-Li-Ru-La for PlayStation. Xing Entertainment published the game."
+    },
+    {
+      "title": "Arcade Gears - Wonder 3",
+      "developer": "Capcom",
+      "publisher": "Xing Entertainment",
+      "genre": "Action / Shooter / Puzzle",
+      "year": 1998,
+      "release_date": "1998-04-02",
+      "description": "Capcom developed Arcade Gears - Wonder 3 for PlayStation. Xing Entertainment published the game."
+    },
+    {
+      "title": "Arcade Hits - Crazy Climber",
+      "developer": "Nichibutsu",
+      "publisher": "Hamster",
+      "genre": "Action",
+      "year": 2002,
+      "release_date": "2002-05-23",
+      "description": "Nichibutsu developed Arcade Hits - Crazy Climber for PlayStation. Hamster published the game."
+    },
+    {
+      "title": "Arcade Hits - Frisky Tom",
+      "developer": "Nichibutsu",
+      "publisher": "Hamster",
+      "genre": "Action",
+      "year": 2002,
+      "release_date": "2002-07-25",
+      "description": "Nichibutsu developed Arcade Hits - Frisky Tom for PlayStation. Hamster published the game."
+    },
+    {
+      "title": "Arcade Hits - Moon Cresta",
+      "developer": "Nihon Bussan",
+      "publisher": "Hamster",
+      "genre": "Shooter",
+      "year": 2002,
+      "release_date": "2002-06-20",
+      "description": "Nihon Bussan developed Arcade Hits - Moon Cresta for PlayStation. Hamster published the game."
+    },
+    {
+      "title": "Arcade Hits - Raiden",
+      "developer": "Seibu Kaihatsu",
+      "publisher": "Hamster",
+      "genre": "Shooter",
+      "year": 2002,
+      "release_date": "2002-11-28",
+      "description": "Seibu Kaihatsu developed Arcade Hits - Raiden for PlayStation. Hamster published the game."
+    },
+    {
+      "title": "Arcade Party Pak",
+      "developer": "Digital Eclipse Software, Inc",
+      "publisher": "Midway Home Entertainment",
+      "genre": "Action / Shooter / Driving",
+      "year": 2000,
+      "release_date": "2000-03-16",
+      "description": "Digital Eclipse Software, Inc developed Arcade Party Pak for PlayStation. Midway Home Entertainment published the game."
+    },
+    {
+      "title": "Arcade's Greatest Hits - The Atari Collection 1",
+      "developer": "Digital Eclipse Software, Inc",
+      "publisher": "GT Interactive",
+      "genre": "Action / Shooter",
+      "year": 1997,
+      "release_date": "1997-12-20",
+      "description": "Digital Eclipse Software, Inc developed Arcade's Greatest Hits - The Atari Collection 1 for PlayStation. GT Interactive published the game."
+    },
+    {
+      "title": "Arcade's Greatest Hits - The Atari Collection 2",
+      "developer": "Digital Eclipse Software, Inc",
+      "publisher": "GT Interactive",
+      "genre": "Action / Shooter",
+      "year": 1998,
+      "release_date": "1998-06-01",
+      "description": "Digital Eclipse Software, Inc developed Arcade's Greatest Hits - The Atari Collection 2 for PlayStation. GT Interactive published the game."
+    },
+    {
+      "title": "Arcade's Greatest Hits - The Midway Collection 2",
+      "developer": "Digital Eclipse Software, Inc",
+      "publisher": "GT Interactive",
+      "genre": "Action",
+      "year": 1998,
+      "release_date": "1998-06-10",
+      "description": "Digital Eclipse Software, Inc developed Arcade's Greatest Hits - The Midway Collection 2 for PlayStation. GT Interactive published the game."
+    },
+    {
+      "title": "Arc the Lad Collection - Arc Arena - Monster Tournament",
+      "developer": "G-Craft",
+      "publisher": "Working Designs",
+      "genre": "RPG",
+      "year": 2002,
+      "release_date": "2002-04-18",
+      "description": "G-Craft developed Arc the Lad Collection - Arc Arena - Monster Tournament for PlayStation. Working Designs published the game."
+    },
+    {
+      "title": "Armed Fighter",
+      "developer": "D&M'sK System",
+      "publisher": "Banpresto",
+      "genre": "Fighting",
+      "year": 1998,
+      "release_date": "1998-08-10",
+      "description": "D&M'sK System developed Armed Fighter for PlayStation. Banpresto published the game."
+    },
+    {
+      "title": "Army Men - World War",
+      "developer": "3DO",
+      "publisher": "3DO",
+      "genre": "Action / Shooter",
+      "year": 2000,
+      "release_date": "2000-04-04",
+      "description": "3DO developed and published Army Men - World War for PlayStation."
+    },
+    {
+      "title": "Asuka 120% Excellent - Burning Fest. Excellent",
+      "developer": "Fill in Cafe",
+      "publisher": "Family Soft",
+      "genre": "Fighter",
+      "year": 1997,
+      "release_date": "1997-09-05",
+      "description": "Fill in Cafe developed Asuka 120% Excellent - Burning Fest. Excellent for PlayStation. Family Soft published the game."
+    },
+    {
+      "title": "Asuka 120% Final - Burning Fest. Final",
+      "developer": "Family Soft",
+      "publisher": "Family Soft",
+      "genre": "Fighter",
+      "year": 1999,
+      "release_date": "1999-05-27",
+      "description": "Family Soft developed and published Asuka 120% Final - Burning Fest. Final for PlayStation."
+    },
+    {
+      "title": "Asuka 120% Special - Burning Fest. Special",
+      "developer": "Fill in Cafe",
+      "publisher": "Family Soft",
+      "genre": "Fighter",
+      "year": 1996,
+      "release_date": "1996-03-29",
+      "description": "Fill in Cafe developed Asuka 120% Special - Burning Fest. Special for PlayStation. Family Soft published the game."
+    },
+    {
+      "title": "Atari Anniversary Edition Redux",
+      "developer": "Digital Eclipse Software, Inc",
+      "publisher": "Infogrames Interactive, Inc",
+      "genre": "Action / Shooter",
+      "year": 2002,
+      "release_date": "2002-03-01",
+      "description": "Digital Eclipse Software, Inc developed Atari Anniversary Edition Redux for PlayStation. Infogrames Interactive, Inc published the game."
+    },
+    {
+      "title": "Athena no Kateiban - Family Games",
+      "developer": "Athena",
+      "publisher": "Athena",
+      "genre": "Board",
+      "year": 1996,
+      "release_date": "1996-03-22",
+      "description": "Athena developed and published Athena no Kateiban - Family Games for PlayStation."
+    },
+    {
+      "title": "Atlantis - The Lost Continent",
+      "developer": "The Code Monkeys Ltd",
+      "publisher": "Phoenix Games",
+      "genre": "Jigsaw Puzzle",
+      "year": 2003,
+      "description": "The Code Monkeys Ltd developed Atlantis - The Lost Continent for PlayStation. Phoenix Games published the game."
+    },
+    {
+      "title": "ATV Racers",
+      "developer": "Miracle Designs",
+      "publisher": "Midas Interactive Entertainment",
+      "genre": "Driving / Racing",
+      "year": 2003,
+      "release_date": "2003-06-30",
+      "description": "Miracle Designs developed ATV Racers for PlayStation. Midas Interactive Entertainment published the game."
+    },
+    {
+      "title": "Ayrton Senna Kart Duel",
+      "developer": "Gaps",
+      "publisher": "Sunsoft",
+      "genre": "Driving / Racing",
+      "year": 1996,
+      "release_date": "1996-12-01",
+      "description": "Gaps developed Ayrton Senna Kart Duel for PlayStation. Sunsoft published the game."
+    },
+    {
+      "title": "Ayrton Senna Kart Duel 2",
+      "developer": "Gaps",
+      "publisher": "Sunsoft",
+      "genre": "Driving / Racing",
+      "year": 1997,
+      "release_date": "1997-01-15",
+      "description": "Gaps developed Ayrton Senna Kart Duel 2 for PlayStation. Sunsoft published the game."
+    },
+    {
+      "title": "Ayrton Senna Kart Duel Special",
+      "developer": "Gaps",
+      "publisher": "Gaps",
+      "genre": "Driving / Racing",
+      "year": 1999,
+      "release_date": "1999-04-28",
+      "description": "Gaps developed and published Ayrton Senna Kart Duel Special for PlayStation."
+    },
+    {
+      "title": "Baby Felix Tennis",
+      "developer": "LSP",
+      "publisher": "LSP",
+      "genre": "Tennis",
+      "year": 2002,
+      "release_date": "2002-12-07",
+      "description": "LSP developed and published Baby Felix Tennis for PlayStation."
+    },
+    {
+      "title": "Backgammon",
+      "developer": "Altron",
+      "publisher": "Altron",
+      "genre": "Board / Backgammon",
+      "year": 1999,
+      "release_date": "1999-01-14",
+      "description": "Altron developed and published Backgammon for PlayStation."
+    },
+    {
+      "title": "Backstreet Billiards",
+      "developer": "Argent",
+      "publisher": "ASCII Entertainment",
+      "genre": "Billiard",
+      "year": 1998,
+      "release_date": "1998-10-01",
+      "description": "Argent developed Backstreet Billiards for PlayStation. ASCII Entertainment published the game."
+    },
+    {
+      "title": "Bakuryuu",
+      "developer": "Fujimic Inc",
+      "publisher": "Fujimic Inc",
+      "genre": "Sports / Kajak Racing",
+      "year": 2000,
+      "release_date": "2000-09-14",
+      "description": "Fujimic Inc developed and published Bakuryuu for PlayStation."
+    },
+    {
+      "title": "Ballerburg - Castle Chaos",
+      "developer": "Ascaron",
+      "publisher": "Mud Duck Productions",
+      "genre": "Strategy / Action",
+      "year": 2003,
+      "release_date": "2003-01-04",
+      "description": "Ascaron developed Ballerburg - Castle Chaos for PlayStation. Mud Duck Productions published the game."
+    },
+    {
+      "title": "Barbie Gotta Have Games",
+      "developer": "Digital Illusions CE AB",
+      "publisher": "Vivendi Universal Games, Inc",
+      "genre": "Mini Games",
+      "year": 2003,
+      "release_date": "2003-11-07",
+      "description": "Digital Illusions CE AB developed Barbie Gotta Have Games for PlayStation. Vivendi Universal Games, Inc published the game."
+    },
+    {
+      "title": "Bassing Beat 2",
+      "developer": "Hearty Robin",
+      "publisher": "Easily Staffi",
+      "genre": "Fishing",
+      "year": 2000,
+      "release_date": "2000-08-10",
+      "description": "Hearty Robin developed Bassing Beat 2 for PlayStation. Easily Staffi published the game."
+    },
+    {
+      "title": "Battle Athletess - Daiundoukai GTO",
+      "developer": "Exrays",
+      "publisher": "Hamster",
+      "genre": "Action / Sports",
+      "year": 2000,
+      "release_date": "2000-07-27",
+      "description": "Exrays developed Battle Athletess - Daiundoukai GTO for PlayStation. Hamster published the game."
+    },
+    {
+      "title": "Beatmania Append 3rdMix",
+      "developer": "KCEJ",
+      "publisher": "Konami",
+      "genre": "Music",
+      "year": 1998,
+      "release_date": "1998-12-23",
+      "description": "KCEJ developed Beatmania Append 3rdMix for PlayStation. Konami published the game."
+    },
+    {
+      "title": "Beatmania Append 4thMix - The Beat Goes On",
+      "developer": "KCEJ",
+      "publisher": "Konami",
+      "genre": "Music",
+      "year": 1999,
+      "release_date": "1999-09-09",
+      "description": "KCEJ developed Beatmania Append 4thMix - The Beat Goes On for PlayStation. Konami published the game."
+    },
+    {
+      "title": "Beatmania Append 5thMix - Time to Get Down",
+      "developer": "KCEJ",
+      "publisher": "Konami",
+      "genre": "Music",
+      "year": 2000,
+      "release_date": "2000-12-03",
+      "description": "KCEJ developed Beatmania Append 5thMix - Time to Get Down for PlayStation. Konami published the game."
+    },
+    {
+      "title": "Beatmania Append Club Mix",
+      "developer": "KCEJ",
+      "publisher": "Konami",
+      "genre": "Music",
+      "year": 2000,
+      "release_date": "2000-12-21",
+      "description": "KCEJ developed Beatmania Append Club Mix for PlayStation. Konami published the game."
+    },
+    {
+      "title": "Beatmania Append GottaMix 2 - Going Global",
+      "developer": "KCEJ",
+      "publisher": "Konami",
+      "genre": "Music",
+      "year": 2000,
+      "release_date": "2000-09-07",
+      "description": "KCEJ developed Beatmania Append GottaMix 2 - Going Global for PlayStation. Konami published the game."
+    },
+    {
+      "title": "Beatmania Best Hits",
+      "developer": "KCEJ",
+      "publisher": "Konami",
+      "genre": "Music",
+      "year": 2000,
+      "release_date": "2000-07-27",
+      "description": "KCEJ developed Beatmania Best Hits for PlayStation. Konami published the game."
+    },
+    {
+      "title": "Beatmania, Featuring Dreams Come True",
+      "developer": "KCEJ",
+      "publisher": "Konami",
+      "genre": "Music",
+      "year": 2000,
+      "release_date": "2000-07-27",
+      "description": "KCEJ developed Beatmania, Featuring Dreams Come True for PlayStation. Konami published the game."
+    },
+    {
+      "title": "Beatmania - The Sound of Tokyo",
+      "developer": "KCEJ",
+      "publisher": "Konami",
+      "genre": "Music",
+      "year": 2001,
+      "release_date": "2001-09-23",
+      "description": "KCEJ developed Beatmania - The Sound of Tokyo for PlayStation. Konami published the game."
+    },
+    {
+      "title": "Beyblade",
+      "developer": "Takara",
+      "publisher": "Atari",
+      "genre": "Action",
+      "year": 2003,
+      "release_date": "2003-08-22",
+      "description": "Takara developed Beyblade for PlayStation. Atari published the game."
+    },
+    {
+      "title": "Big Bass Fishing",
+      "developer": "Coresoft, Inc",
+      "publisher": "Take-Two Interactive",
+      "genre": "Fishing",
+      "year": 2002,
+      "release_date": "2002-05-26",
+      "description": "Coresoft, Inc developed Big Bass Fishing for PlayStation. Take-Two Interactive published the game."
+    },
+    {
+      "title": "Big Challenge Golf - Tokyo Yomiuri Country Club-hen",
+      "developer": "VAP (NTV)",
+      "publisher": "VAP (NTV)",
+      "genre": "Golf",
+      "year": 1997,
+      "release_date": "1997-03-14",
+      "description": "VAP (NTV) developed and published Big Challenge Golf - Tokyo Yomiuri Country Club-hen for PlayStation."
+    },
+    {
+      "title": "Big League Slugger Baseball",
+      "developer": "Now Productions",
+      "publisher": "A1 Games",
+      "genre": "Baseball",
+      "year": 2003,
+      "release_date": "2003-07-08",
+      "description": "Now Productions developed Big League Slugger Baseball for PlayStation. A1 Games published the game."
+    },
+    {
+      "title": "Big Ol' Bass 2",
+      "developer": "KCE Nagoya",
+      "publisher": "Konami",
+      "genre": "Sports / Fishing",
+      "year": 2000,
+      "release_date": "2000-11-10",
+      "description": "KCE Nagoya developed Big Ol' Bass 2 for PlayStation. Konami published the game."
+    },
+    {
+      "title": "Big Strike Bowling",
+      "developer": "Coresoft, Inc",
+      "publisher": "Gotham Games",
+      "genre": "Bowling",
+      "year": 2003,
+      "release_date": "2003-04-17",
+      "description": "Coresoft, Inc developed Big Strike Bowling for PlayStation. Gotham Games published the game."
+    },
+    {
+      "title": "Billiards",
+      "developer": "A1 Games / Success",
+      "publisher": "Agetec",
+      "genre": "Billiard",
+      "year": 2001,
+      "release_date": "2001-07-09",
+      "description": "A1 Games / Success developed Billiards for PlayStation. Agetec published the game."
+    },
+    {
+      "title": "Bishi Bashi Special",
+      "developer": "KCE Sapporo",
+      "publisher": "Konami",
+      "genre": "Mini Games",
+      "year": 2000,
+      "release_date": "2000-07-07",
+      "description": "KCE Sapporo developed Bishi Bashi Special for PlayStation. Konami published the game."
+    },
+    {
+      "title": "Bishi Bashi Special 2",
+      "developer": "KCE Sapporo",
+      "publisher": "Konami",
+      "genre": "Mini Games",
+      "year": 1999,
+      "release_date": "1999-02-09",
+      "description": "KCE Sapporo developed Bishi Bashi Special 2 for PlayStation. Konami published the game."
+    },
+    {
+      "title": "Bishoujo Senshi Sailor Moon SuperS - Shin Shuyaku Soudatsusen",
+      "developer": "Angel Studios",
+      "publisher": "Angel",
+      "genre": "Fighting",
+      "year": 1996,
+      "release_date": "1996-03-08",
+      "description": "Angel Studios developed Bishoujo Senshi Sailor Moon SuperS - Shin Shuyaku Soudatsusen for PlayStation. Angel published the game."
+    },
+    {
+      "title": "Black Bass With Blue Marlin",
+      "developer": "HOT-B",
+      "publisher": "HOT-B USA Inc",
+      "genre": "Fishing",
+      "year": 1999,
+      "release_date": "1999-11-18",
+      "description": "HOT-B developed Black Bass With Blue Marlin for PlayStation. HOT-B USA Inc published the game."
+    },
+    {
+      "title": "Blaze & Blade Busters",
+      "developer": "T&E Soft",
+      "publisher": "T&E Soft",
+      "genre": "Action / RPG",
+      "year": 1998,
+      "release_date": "1998-09-23",
+      "description": "T&E Soft developed and published Blaze & Blade Busters for PlayStation."
+    },
+    {
+      "title": "Blockids",
+      "developer": "Athena",
+      "publisher": "Zoo Digital Publishing",
+      "genre": "Breakout",
+      "year": 2004,
+      "release_date": "2004-05-01",
+      "description": "Athena developed Blockids for PlayStation. Zoo Digital Publishing published the game."
+    },
+    {
+      "title": "Block Kuzushi",
+      "developer": "Now Production",
+      "publisher": "Hamster",
+      "genre": "Breakout",
+      "year": 2003,
+      "release_date": "2003-04-24",
+      "description": "Now Production developed Block Kuzushi for PlayStation. Hamster published the game."
+    },
+    {
+      "title": "Block Kuzushi 2",
+      "developer": "Tamsoft",
+      "publisher": "Marvelous Entertainment Inc",
+      "genre": "Breakout",
+      "year": 2000,
+      "release_date": "2000-02-03",
+      "description": "Tamsoft developed Block Kuzushi 2 for PlayStation. Marvelous Entertainment Inc published the game."
+    },
+    {
+      "title": "Block Kuzushi - Deden no Gyakushuu",
+      "developer": "Island Creation",
+      "publisher": "Island Creation",
+      "genre": "Breakout",
+      "year": 1996,
+      "release_date": "1996-05-31",
+      "description": "Island Creation developed and published Block Kuzushi - Deden no Gyakushuu for PlayStation."
+    },
+    {
+      "title": "Block Kuzushi - Kowashite Help!",
+      "developer": "Now Production",
+      "publisher": "Media Gallop",
+      "genre": "Breakout",
+      "year": 2000,
+      "release_date": "2000-12-07",
+      "description": "Now Production developed Block Kuzushi - Kowashite Help! for PlayStation. Media Gallop published the game."
+    },
+    {
+      "title": "Block Wars",
+      "developer": "Opera House / Marchen Breaker",
+      "publisher": "Pony Canyon",
+      "genre": "Breakout",
+      "year": 2001,
+      "release_date": "2001-09-06",
+      "description": "Opera House / Marchen Breaker developed Block Wars for PlayStation. Pony Canyon published the game."
+    }
+  ]
+}
