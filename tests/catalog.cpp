@@ -71,7 +71,12 @@ try {
 			std::cout << id << ' ' << field << ' ' << hits << '/' << rows.size() << '\n';
 			check(hits * 100 >= rows.size() * (std::string(field) == "players" ? 60 : 70), id + " lost " + field);
 		}
-		auto game = catalog.lookup(id, paths::fromUtf8(sample + " (USA).iso"));
+		// A colon introduces an alternate data stream on Windows.
+		// Keep the canonical title assertion and use a valid disc filename.
+		auto filename = sample;
+		for (char& ch : filename)
+			if (ch == ':') ch = '-';
+		auto game = catalog.lookup(id, paths::fromUtf8(filename + " (USA).iso"));
 		check(game.known && game.title == sample && game.year && !game.developer.empty() && !game.publisher.empty()
 			  && !game.genre.empty() && !game.players.empty() && !game.description.empty(), sample + " incomplete");
 	}

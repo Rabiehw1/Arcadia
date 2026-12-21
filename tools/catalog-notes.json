@@ -1,25 +1,4 @@
 {
-  "ps1": {
-    "Q28136682": {
-      "year": 2000, "developer": "Black Ops Entertainment", "publisher": "Electronic Arts", "players": "1",
-      "aliases": ["The World Is Not Enough", "007 - World Is Not Enough, The"],
-      "description": "James Bond follows a trail of stolen money from Bilbao to an oil pipeline in Azerbaijan. Use gadgets, stealth and weapons to protect an oil heiress."
-    },
-    "Q1195880": {
-      "description": "Bond sets out to stop a media tycoon from provoking a war between Britain and China. Missions alternate between third-person combat, skiing and driving."
-    },
-    "Q576673": {
-      "players": "1–2",
-      "description": "Drive gadget-equipped cars from the Bond films through missions involving pursuit, sabotage and escape, or challenge a second driver in split-screen play."
-    },
-    "Q11186312": {
-      "developer": "Jorudan", "publisher": "Jorudan", "genre": "Basketball", "players": "1–2",
-      "description": "Choose a street basketball player and take on a single opponent in half-court games. Work past your defender with dribbles and feints to set up a shot or dunk."
-    }
-  },
-  "n64": {
-    "Q1217501": {"aliases": ["007 - The World Is Not Enough", "007 - World Is Not Enough, The"]}
-  },
   "xbox": {
     "Q558962": {
       "year": 2003,
@@ -135,6 +114,7 @@
     }
   },
   "n64": {
+    "Q1217501": {"aliases": ["007 - The World Is Not Enough", "007 - World Is Not Enough, The"]},
     "Q14761493": {
       "title": "AeroFighters Assault",
       "year": 1997,
@@ -308,6 +288,22 @@
     }
   },
   "ps1": {
+    "Q28136682": {
+      "year": 2000, "developer": "Black Ops Entertainment", "publisher": "Electronic Arts", "players": "1",
+      "aliases": ["The World Is Not Enough", "007 - World Is Not Enough, The"],
+      "description": "James Bond follows a trail of stolen money from Bilbao to an oil pipeline in Azerbaijan. Use gadgets, stealth and weapons to protect an oil heiress."
+    },
+    "Q1195880": {
+      "description": "Bond sets out to stop a media tycoon from provoking a war between Britain and China. Missions alternate between third-person combat, skiing and driving."
+    },
+    "Q576673": {
+      "players": "1–2",
+      "description": "Drive gadget-equipped cars from the Bond films through missions involving pursuit, sabotage and escape, or challenge a second driver in split-screen play."
+    },
+    "Q11186312": {
+      "developer": "Jorudan", "publisher": "Jorudan", "genre": "Basketball", "players": "1–2",
+      "description": "Choose a street basketball player and take on a single opponent in half-court games. Work past your defender with dribbles and feints to set up a shot or dunk."
+    },
     "Q2878054": {
       "aliases": [
         "3D-Kaleidoscope - Baby Universe"

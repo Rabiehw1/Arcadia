@@ -75,10 +75,19 @@ def describe(entry):
     return " ".join(details) or text
 
 
+def unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate catalog-notes.json key: {key}")
+        result[key] = value
+    return result
+
+
 def main(source):
     platforms = systems()
     labels = json.loads((source / "labels.json").read_bytes())["items"]
-    notes = json.loads((ROOT / "tools/catalog-notes.json").read_bytes())
+    notes = json.loads((ROOT / "tools/catalog-notes.json").read_bytes(), object_pairs_hook=unique_fields)
     catalog = {system: {} for system in platforms}
     for file in sorted((source / "games").glob("*.json")):
         for record in json.loads(file.read_bytes()):
