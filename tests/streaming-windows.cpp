@@ -14,6 +14,26 @@ static void require(bool ok,const char* what)
 }
 int main(int argc,char** argv)
 {
+    if(argc==3 && std::string_view(argv[1])=="--update-state"){
+        try{
+            std::cout<<(serviceUpdateAvailable(argv[2])?"update available":"up to date")<<'\n';
+            return 0;
+        }catch(const std::exception& e){
+            std::cerr<<e.what()<<'\n';
+            return 1;
+        }
+    }
+    if(argc==2 && std::string_view(argv[1])=="--status"){
+        try{
+            auto status=hostRequest({{"action","status"}});
+            std::cout<<Json{{"version",status.at("version")},{"active",status.at("active")},
+                {"paired",status.value("clients",Json::array()).size()}}.dump()<<'\n';
+            return 0;
+        }catch(const std::exception& e){
+            std::cerr<<e.what()<<'\n';
+            return 1;
+        }
+    }
     if(argc!=2 || std::string(argv[1])!="--isolated-loopback")return 2;
     bool started=false;
     auto com=CoInitializeEx(nullptr,COINIT_MULTITHREADED);

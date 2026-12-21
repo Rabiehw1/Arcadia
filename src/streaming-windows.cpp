@@ -12,7 +12,10 @@
 #include <wincodec.h>
 #include <wrl/client.h>
 #include <wincrypt.h>
+#include <array>
 #include <atomic>
+#include <charconv>
+#include <string_view>
 #include <memory>
 #include <stdexcept>
 
@@ -146,24 +149,77 @@ static void setup(const fs::path& file,const std::wstring& args)
         throw std::runtime_error("Setup did not complete. Check Windows permissions.");
 }
 
-void install(bool driver)
+static fs::path serviceImage(SC_HANDLE svc)
+{
+    DWORD needed=0;
+    QueryServiceConfigW(svc,nullptr,0,&needed);
+    std::vector<unsigned char> bytes(needed);
+    auto config=reinterpret_cast<QUERY_SERVICE_CONFIGW*>(bytes.data());
+    if(!needed || !QueryServiceConfigW(svc,config,needed,&needed))
+        throw std::runtime_error("Could not read the installed Helios service path.");
+    std::wstring image=config->lpBinaryPathName;
+    if(image.size()>2 && image.front()==L'"' && image.back()==L'"')
+        return image.substr(1,image.size()-2);
+    throw std::runtime_error("The installed Helios service has an unexpected path.");
+}
+
+static std::array<unsigned,3> imageVersion(const fs::path& image)
+{
+    DWORD ignored=0;
+    auto size=GetFileVersionInfoSizeW(image.c_str(),&ignored);
+    std::vector<unsigned char> data(size);
+    void* value=nullptr;
+    UINT bytes=0;
+    if(!size || !GetFileVersionInfoW(image.c_str(),0,size,data.data()) ||
+       !VerQueryValueW(data.data(),L"\\",&value,&bytes) || bytes<sizeof(VS_FIXEDFILEINFO))
+        throw std::runtime_error("Could not read the installed Helios version.");
+    auto version=static_cast<const VS_FIXEDFILEINFO*>(value);
+    if(version->dwSignature!=0xfeef04bd)
+        throw std::runtime_error("The installed Helios version is invalid.");
+    // Helios splits the release patch into its base-100 quotient and remainder.
+    return {HIWORD(version->dwFileVersionMS),LOWORD(version->dwFileVersionMS),
+            100u*HIWORD(version->dwFileVersionLS)+LOWORD(version->dwFileVersionLS)};
+}
+
+static std::array<unsigned,3> releaseVersion(std::string_view text)
+{
+    std::array<unsigned,3> version{};
+    for(size_t i=0;i<3;i++){
+        auto separator=text.find('.');
+        auto part=text.substr(0,separator);
+        if(part.empty())
+            throw std::runtime_error("The Helios release version is invalid.");
+        auto parsed=std::from_chars(part.data(),part.data()+part.size(),version[i]);
+        if(parsed.ec!=std::errc{} || parsed.ptr!=part.data()+part.size() ||
+           version[i]>(i<2?65535u:6553599u) || ((i<2)!=(separator!=text.npos)))
+            throw std::runtime_error("The Helios release version is invalid.");
+        if(i<2)text.remove_prefix(separator+1);
+    }
+    return version;
+}
+
+bool serviceUpdateAvailable(std::string_view version)
+{
+    const auto latest=releaseVersion(version);
+    Service scm(OpenSCManagerW(nullptr,nullptr,SC_MANAGER_CONNECT),CloseServiceHandle);
+    if(!scm)throw std::runtime_error("Could not access Windows Service Control Manager.");
+    Service svc(OpenServiceW(scm.get(),brand::service,SERVICE_QUERY_CONFIG),CloseServiceHandle);
+    if(!svc && GetLastError()!=ERROR_SERVICE_DOES_NOT_EXIST)
+        throw std::runtime_error("Could not read the installed Helios service.");
+    return !svc || imageVersion(serviceImage(svc.get()))<latest;
+}
+
+bool install(bool driver)
 {
     if(driver){
-        if(driverInstalled())return;
+        if(driverInstalled())return false;
         auto svc=service(brand::service,SERVICE_QUERY_CONFIG);
-        DWORD needed=0;
-        if(svc)QueryServiceConfigW(svc.get(),nullptr,0,&needed);
-        std::vector<unsigned char> buf(needed);
-        auto cfg=reinterpret_cast<QUERY_SERVICE_CONFIGW*>(buf.data());
-        if(!needed || !QueryServiceConfigW(svc.get(),cfg,needed,&needed))
-            throw std::runtime_error("Install the streaming service first.");
-        std::wstring exe=cfg->lpBinaryPathName;
-        if(exe.size()>2 && exe.front()=='"' && exe.back()=='"')exe=exe.substr(1,exe.size()-2);
-        fs::path file=fs::path(exe).parent_path()/"controller"/brand::driver;
+        if(!svc)throw std::runtime_error("Install the streaming service first.");
+        auto file=serviceImage(svc.get()).parent_path()/"controller"/brand::driver;
         std::string digest;
         if(!Sha256::file(file,digest)||digest!=brand::driverHash)throw std::runtime_error("Controller installer verification failed.");
         setup(file,L"");
-        return;
+        return true;
     }
     Console c;
     c.id=brand::id;c.name=brand::product;c.emulator=brand::name;c.repo=brand::repository;
@@ -171,15 +227,28 @@ void install(bool driver)
     Release release;
     std::string error;
     if(!latestRelease(c,release,error))throw std::runtime_error(error);
+    if(!serviceUpdateAvailable(release.version))return false;
+    const auto latest=releaseVersion(release.version);
+
     std::atomic<bool> cancel{false};
     if(!installRelease(c,release,[](const std::string&,float){},cancel,error))throw std::runtime_error(error);
     auto state=loadState(c);
     if(!state.current)throw std::runtime_error("No verified package is available.");
-    auto script=installDir(c,*state.current)/"install-service.ps1";
-    if(!fs::is_regular_file(script))throw std::runtime_error("The service installer is missing.");
-    wchar_t system[MAX_PATH]={};
-    if(!GetSystemDirectoryW(system,MAX_PATH))throw std::runtime_error("Missing Windows system directory.");
-    setup(fs::path(system)/"WindowsPowerShell"/"v1.0"/"powershell.exe",L"-NoProfile -NonInteractive -File \""+script.wstring()+L"\"");
+    auto dir=installDir(c,*state.current);
+    auto file=dir/"helios-setup.exe";
+    auto installerHandle=CreateFileW(file.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
+        FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
+    Handle installer(installerHandle==INVALID_HANDLE_VALUE?nullptr:installerHandle,CloseHandle);
+    BY_HANDLE_FILE_INFORMATION info{};
+    if(!installer || !GetFileInformationByHandle(installer.get(),&info) ||
+       (info.dwFileAttributes&(FILE_ATTRIBUTE_REPARSE_POINT|FILE_ATTRIBUTE_DIRECTORY)))
+        throw std::runtime_error("The Helios release does not include the native Windows installer.");
+    if(imageVersion(dir/"helios-service.exe")!=latest)
+        throw std::runtime_error("The Helios service version does not match the release.");
+    // Recheck in case another Arcadia window installed the release during the download.
+    if(!serviceUpdateAvailable(release.version))return false;
+    setup(file,L"--install");
+    return true;
 }
 
 // Re-encode a local cover as a small PNG. Never hand a file path to the service.

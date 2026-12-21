@@ -3,6 +3,7 @@
 #include "streaming.h"
 #include "paths.h"
 #include <nlohmann/json.hpp>
+#include <string_view>
 #include <utility>
 
 namespace streaming {
@@ -12,7 +13,8 @@ Addresses adapters();
 Json hostRequest(const Json& request);
 bool serviceInstalled();
 bool driverInstalled();
-void install(bool driver);
+bool serviceUpdateAvailable(std::string_view releaseVersion);
+bool install(bool driver);
 std::string cover(const fs::path& input);
 fs::path hostProfile();
 }

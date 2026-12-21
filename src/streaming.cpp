@@ -113,8 +113,7 @@ static void submit(Json command,std::vector<Tile> games={})
         } com;
         auto action=command.at("action").get<std::string>();
         if(action=="install" || action=="driver"){
-            install(action=="driver");
-            return Json::object();
+            return Json{{"changed",install(action=="driver")}};
         }
         if(action=="start"){
             command["games"]=Json::array();
@@ -138,7 +137,8 @@ static void finish(const App& app)
         if(m.action=="install"||m.action=="driver"){
             m.installed=serviceInstalled();
             m.driver=driverInstalled();
-            m.message="Setup finished.";
+            m.message=result.value("changed",false)?"Setup finished.":
+                m.action=="install"?"Helios is up to date.":"Controller driver is already installed.";
         }else{
             m.attached=m.ready=true;
             bool wasActive=m.active;
