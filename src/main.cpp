@@ -81,6 +81,7 @@ int main(int argc, char *argv[])
 
 #ifdef _WIN32
 	if (privateTV) {
+		SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
 		MONITORINFOEXW display {};
 		if (!private_tv::locate(display) || !private_tv::guard() ||
 		    !SetEnvironmentVariableW(L"ARCADIA_PRIVATE_TV", L"1")) return 2;
