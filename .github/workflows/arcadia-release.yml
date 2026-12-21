@@ -95,6 +95,9 @@ jobs:
         test -f artifact/consoles/ps2.json
         test -f artifact/consoles/ps3.json
         test -s artifact/assets/branding/power-on.mp4
+        for scene in Broadway Coppermine Gekko Holly Kraken Reality Scarab Titan Waternoose Wyvern; do
+          test -s "artifact/assets/branding/renderer/$scene.bin" || exit 1
+        done
         for app in titan coppermine reality scarab holly gekko broadway; do
           test -s "artifact/assets/branding/openings/$app.mp4" || exit 1
         done

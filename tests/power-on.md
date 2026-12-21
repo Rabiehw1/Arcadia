@@ -1,3 +1,7 @@
+## Real-time renderer
+
+Check all ten systems with matching builds. Capture Windows debug output for the emulator process and confirm `Arcadia Power On: real-time renderer active`. Check the static and lettering crackles with loopback audio, the cut at frame 120, the final fade at frame 269 and the first game frame. Compare against a second launch with `ARCADIA_FORCE_VIDEO=1`. Remove the variable after the check. In a disposable install, truncate one texture bank and verify movie fallback without duplicate audio. Repeat skip and controller-release checks in both modes, including during cold shader compilation. Confirm that the existing boot events still overlap the opening on a real game. For Waternoose check the emulator log for the opening and completion events and capture the actual window. It uses its own log format.
+
 ## Native console sequence
 
 Use a matching emulator build with the startup marker. Run check-power-on.ps1 for

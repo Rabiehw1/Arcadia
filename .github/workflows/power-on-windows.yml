@@ -1,0 +1,70 @@
+name: Power On Windows validation
+on:
+  push:
+    branches: [validation-power-on-renderer]
+permissions:
+  contents: read
+jobs:
+  windows:
+    name: Build Windows x86-64
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: cmd
+    steps:
+    - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+      with:
+        arch: x64
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      with:
+        persist-credentials: false
+        ref: ${{ github.sha }}
+    - name: Build
+      run: |
+        cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=artifact -DARCADIA_VERSION=0.1.${{ github.run_number }}
+        cmake --build build --config Release --target install
+        ctest --test-dir build -C Release --output-on-failure
+    - name: Check the build answers to its version
+      shell: bash
+      run: |
+        test -f artifact/arcadia.exe
+        test -f artifact/consoles/xbox.json
+        test -f artifact/consoles/dreamcast.json
+        test -f artifact/consoles/saturn.json
+        test -f artifact/consoles/n64.json
+        test -f artifact/consoles/ps1.json
+        test -f artifact/consoles/gamecube.json
+        test -f artifact/consoles/wii.json
+        test -f artifact/consoles/xbox360.json
+        test -f artifact/consoles/ps2.json
+        test -f artifact/consoles/ps3.json
+        test -s artifact/assets/branding/power-on.mp4
+        for scene in Broadway Coppermine Gekko Holly Kraken Reality Scarab Titan Waternoose Wyvern; do
+          test -s "artifact/assets/branding/renderer/$scene.bin" || exit 1
+        done
+        for app in titan coppermine reality scarab holly gekko broadway; do
+          test -s "artifact/assets/branding/openings/$app.mp4" || exit 1
+        done
+        test -s artifact/assets/interface.bmp
+        test -s artifact/assets/game-catalog.json
+        test -s artifact/assets/xbox-settings.json
+        test -s artifact/assets/dreamcast-settings.json
+        test -s artifact/assets/n64-settings.json
+        test -s artifact/assets/ps1-settings.json
+        test -s artifact/assets/gamecube-settings.json
+        test -s artifact/assets/wii-settings.json
+        test -s artifact/assets/xbox360-settings.json
+        test -s artifact/assets/ps2-settings.json
+        test -s artifact/assets/ps3-settings.json
+        test -s artifact/assets/thumbnail-placeholder.png
+        test -s artifact/assets/detail-placeholder.png
+        grep -a -q "Arcadia/0.1.${{ github.run_number }}" artifact/arcadia.exe
+    - name: Package
+      shell: bash
+      run: |
+        cd artifact
+        7z a "../arcadia-0.1.${{ github.run_number }}-windows-x86_64.zip" .
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: arcadia-windows-x86_64
+        path: arcadia-0.1.${{ github.run_number }}-windows-x86_64.zip
