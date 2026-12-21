@@ -4,7 +4,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$ConsoleRoot,
-    [ValidateSet('xbox','saturn','dreamcast','ps1','n64','gamecube','wii')][string[]]$Systems = @('xbox','saturn','dreamcast','ps1','n64','gamecube','wii')
+    [ValidateSet('xbox','saturn','dreamcast','ps1','n64','gamecube','wii','ps2','ps3')][string[]]$Systems = @('xbox','saturn','dreamcast','ps1','n64','gamecube','wii')
 )
 $ErrorActionPreference = 'Stop'
 foreach ($system in $Systems) {
