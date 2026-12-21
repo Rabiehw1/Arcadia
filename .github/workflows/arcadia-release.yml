@@ -179,8 +179,8 @@ jobs:
       env:
         ARCADIA_SIGNING_KEY: ${{ secrets.ARCADIA_SIGNING_KEY }}
       run: |
-        # Arcadia checks manifest.json.sig against the keys built into it
-        # before installing its own updates (src/release-signature.cpp).
+        # Optional. Arcadia does not require or check manifest.json.sig; the
+        # key must still be one listed in src/release-signature.cpp.
         if [ -z "$ARCADIA_SIGNING_KEY" ]; then
           echo "::warning::ARCADIA_SIGNING_KEY is not set in the release environment: this release is unsigned"
           exit 0

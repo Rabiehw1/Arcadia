@@ -17,7 +17,7 @@ Closing the host dashboard or Arcadia leaves background hosting enabled. An expl
 
 Helios 0.1.1 includes a service supervisor, a session broker, a host, a dashboard and an optional controller installer. The supervisor is installed in Program Files. The service keeps its own protected, per-account copy of the host identity and paired devices. Never distribute local host state, pairing files or keys.
 
-Arcadia checks the signed Helios release manifest and the Windows archive digest before offering elevated setup. The controller installer has its own pinned digest and is offered only if the driver is absent. A live install or update requires a published signed release in the configured Helios repository. During preview testing use the already installed service.
+Arcadia reads the Helios release manifest and checks the Windows archive's size and SHA-256 digest before offering elevated setup. Release signatures are not required or checked. The controller installer has its own pinned digest and is offered only if the driver is absent. A live install or update requires a published release in the configured Helios repository. During preview testing use the already installed service.
 
 ## Launch behavior
 

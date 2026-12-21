@@ -6,6 +6,10 @@
 // built into it (release-signature.cpp), so a changed manifest, package or
 // a signature from any other key is refused.
 //
+// Arcadia's installer no longer calls this: release signatures are optional
+// and unchecked. It remains for the release workflow's trusted-key list and
+// its tests.
+//
 // Key rotation: add the new key to kTrustedKeys and release that build
 // while still signing with the old key; once users have it, sign with the
 // new key; drop the old key a release later.

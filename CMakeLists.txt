@@ -80,9 +80,6 @@ add_executable(arcadia WIN32
     src/archive.cpp
     src/download-limits.cpp
     src/launcher-update.cpp
-    src/release-signature.cpp
-    third_party/monocypher/monocypher.c
-    third_party/monocypher/monocypher-ed25519.c
     src/cpu.cpp
     src/library.cpp
     src/nintendo-disc.cpp
@@ -103,7 +100,6 @@ add_executable(arcadia WIN32
     src/game_details.cpp
     src/ui.cpp)
 target_compile_definitions(arcadia PRIVATE ARCADIA_VERSION="${ARCADIA_VERSION}")
-target_include_directories(arcadia PRIVATE third_party/monocypher)
 target_link_libraries(arcadia PRIVATE imgui SDL2::SDL2main nlohmann_json::nlohmann_json chdr-static miniz tomlplusplus::tomlplusplus yaml-cpp::yaml-cpp)
 if(WIN32)
     enable_language(RC)
@@ -149,10 +145,8 @@ if(BUILD_TESTING)
         # Explicit target only. Never start a system service during unattended CTest.
         add_executable(arcadia-service-check EXCLUDE_FROM_ALL tests/streaming-windows.cpp
             src/streaming-windows.cpp src/streaming-tiles.cpp src/install.cpp src/archive.cpp
-            src/launcher-update.cpp src/release-signature.cpp src/cpu.cpp src/sha256.cpp
-            src/paths.cpp src/process.cpp src/http.cpp src/download-limits.cpp third_party/monocypher/monocypher.c
-            third_party/monocypher/monocypher-ed25519.c)
-        target_include_directories(arcadia-service-check PRIVATE third_party/monocypher)
+            src/launcher-update.cpp src/cpu.cpp src/sha256.cpp
+            src/paths.cpp src/process.cpp src/http.cpp src/download-limits.cpp)
         target_compile_definitions(arcadia-service-check PRIVATE _WIN32_WINNT=0x0A00 UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN ARCADIA_VERSION="${ARCADIA_VERSION}")
         target_link_libraries(arcadia-service-check PRIVATE nlohmann_json::nlohmann_json miniz
             winhttp shell32 windowscodecs ole32 uuid advapi32 iphlpapi ws2_32 crypt32)

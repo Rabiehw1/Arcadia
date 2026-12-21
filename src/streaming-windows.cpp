@@ -167,7 +167,7 @@ void install(bool driver)
     }
     Console c;
     c.id=brand::id;c.name=brand::product;c.emulator=brand::name;c.repo=brand::repository;
-    c.package=brand::package;c.exe=brand::executable;c.requireSignature=true;
+    c.package=brand::package;c.exe=brand::executable;
     Release release;
     std::string error;
     if(!latestRelease(c,release,error))throw std::runtime_error(error);

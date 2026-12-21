@@ -46,7 +46,7 @@ Arcadia down.
 
 On Windows, Arcadia checks its own release at startup. When an update is available it verifies the package, installs it in place and reopens automatically. The sidebar **Check for updates** button runs the same update immediately. Emulator updates remain available in each console's Settings tab.
 
-**How self-updates are checked.** Arcadia's release manifest (version, platform, package name, size and SHA-256) is signed with Ed25519 in the release workflow; Arcadia accepts it only with a signature from a key built into it (`src/release-signature.cpp`). The package is then size-limited while downloading and checked against the manifest's size and SHA-256 before it is unpacked. The old files are kept until the new `arcadia.exe` reports that it started; if it doesn't within a minute, or the update is interrupted (Arcadia closed, power lost), the previous version is put back the next time Arcadia starts. Once Arcadia has installed a signed release it refuses unsigned ones. The signing key is the `ARCADIA_SIGNING_KEY` secret of the repository's `release` environment; to rotate it, add the new public key to `kTrustedKeys`, release, then switch the secret and remove the old key a release later.
+**How self-updates are checked.** Arcadia reads the release manifest (version, platform, package name, size and SHA-256) from the latest GitHub release over HTTPS. Release signatures are neither required nor checked, for Arcadia's own updates or for the Helios streaming package. The package is size-limited while downloading and checked against the manifest's size and SHA-256 before it is unpacked. The old files are kept until the new `arcadia.exe` reports that it started; if it doesn't within a minute, or the update is interrupted (Arcadia closed, power lost), the previous version is put back the next time Arcadia starts. If the `ARCADIA_SIGNING_KEY` secret is set in the repository's `release` environment, the workflow still publishes `manifest.json.sig` beside the manifest, but Arcadia ignores it.
 
 **Interrupted update.** Start Arcadia again to recover. Automatic replacement of a running executable requires hard links and extended rename support (modern Windows on local NTFS). Arcadia keeps a backup link and swaps the executable name in one operation, including during rollback. If the filesystem refuses this operation, the update stops. If recovery reports an error, keep the journal and backup folder intact, close other copies of Arcadia, check directory permissions and restart.
 
@@ -252,7 +252,7 @@ OpenGL development packages and are for development only.
 `arcadia --screenshot shot.bmp` saves frame 30 and exits, for UI tests.
 `ctest` runs the configuration, download-limit and self-update tests.
 
-`third_party/monocypher` is Monocypher 4.0.2 (BSD-2-Clause or CC0), used to check release signatures.
+`third_party/monocypher` is Monocypher 4.0.2 (BSD-2-Clause or CC0), used by the release-signature tests. Arcadia itself does not check release signatures.
 
 ## Licence
 

@@ -198,7 +198,6 @@ bool App::updateLauncher()
     launcher.package = "windows-x86_64";
     launcher.exe = "arcadia.exe";
     launcher.emulator = "Arcadia";
-    launcher.signedReleases = true;
     Release release;
     std::string error;
     std::array<unsigned,3> latest{}, current{};

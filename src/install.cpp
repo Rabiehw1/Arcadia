@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "install.h"
 #include "archive.h"
-#include "release-signature.h"
 #include "launcher-update.h"
 #include "http.h"
 #include "process.h"
@@ -82,36 +81,6 @@ fs::path installDir(const Console& c, const Installed& i)
 	return paths::consoleRoot(c.id) / ("install-" + i.id);
 }
 
-// Once Arcadia has installed from a signed manifest, unsigned ones are
-// refused (an attacker can't strip the signature to bypass the check).
-// Set kRequireSignedReleases once every supported release is signed.
-static constexpr bool kRequireSignedReleases = false;
-
-static fs::path signedSeenMarker()
-{
-	return paths::dataRoot() / "signed-releases-seen";
-}
-
-static bool checkSignature(const std::string& base, const std::string& manifest, std::string& error, bool required)
-{
-	std::string sig, fetchError;
-	if (!http::get(base + "manifest.json.sig", sig, fetchError))
-	{
-		std::error_code ec;
-		if (required || kRequireSignedReleases || fs::exists(signedSeenMarker(), ec))
-		{
-			error = "the release is not signed (" + fetchError + ")";
-			return false;
-		}
-		return true;    // a release from before signing
-	}
-	std::string keyId;
-	if (!verifyManifestSignature(manifest, sig, keyId, error))
-		return false;
-	if (!required) paths::writeFileAtomic(signedSeenMarker(), keyId + "\n");
-	return true;
-}
-
 bool latestRelease(const Console& c, Release& out, std::string& error)
 {
 	std::string body;
@@ -129,8 +98,6 @@ bool latestRelease(const Console& c, Release& out, std::string& error)
 		std::string base = "https://github.com/" + c.repo + "/releases/download/" + out.tag + "/";
 		if (!http::get(base + "manifest.json", body, error))
 			return false;
-		if ((c.signedReleases || c.requireSignature) && !checkSignature(base, body, error, c.requireSignature))
-			return false;
 		json m = json::parse(body);
 		if (m.value("schema", 0) != 1 || m.value("tag", std::string()) != out.tag)
 		{
@@ -145,7 +112,7 @@ bool latestRelease(const Console& c, Release& out, std::string& error)
 		if (!c.packageAvx2.empty() && assets.contains(c.packageAvx2) && cpu::hasAvx2())
 			out.package = c.packageAvx2;
 		const json& a = assets.at(out.package);
-		// Signed manifests name each asset's platform; it must be the one chosen.
+		// A manifest that names each asset's platform must name the one chosen.
 		if (a.contains("platform") && a.at("platform").get<std::string>() != out.package)
 		{
 			error = "the release manifest lists the " + out.package + " package for another platform";

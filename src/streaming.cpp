@@ -323,7 +323,7 @@ void settings(App& app)
     }
     ImGui::BeginGroup();
     text(Face::GameTitle,brand::product);
-    if(m.busy())ImGui::TextDisabled("%s",m.action=="start"?"Starting the video encoder…":m.action=="install"?"Checking and installing the signed Windows package…":"Working…");
+    if(m.busy())ImGui::TextDisabled("%s",m.action=="start"?"Starting the video encoder…":m.action=="install"?"Checking and installing the Windows package…":"Working…");
     else if(!m.installed)ImGui::TextDisabled("Windows service not installed");
     else if(!m.attached)ImGui::TextDisabled("Connecting to the local service…");
     else if(!m.active)ImGui::TextDisabled("Windows service ready   /   Streaming off");
@@ -382,7 +382,7 @@ void settings(App& app)
     ImGui::SeparatorText("Windows setup");
     if(m.installed)ImGui::TextDisabled("Host %s    /    %s",m.status.value("version","").c_str(),
         m.driver?"Virtual Xbox controller installed":"Virtual Xbox controller driver not detected");
-    else ImGui::TextWrapped("Install the signed Windows host once to stream your library to Moonlight.");
+    else ImGui::TextWrapped("Install the Windows host once to stream your library to Moonlight.");
     ImGui::BeginDisabled(m.active || app.busy());
     if(ImGui::Button(m.installed?"Check and install update":"Install streaming host"))submit({{"action","install"}});
     if(m.installed && !m.driver){

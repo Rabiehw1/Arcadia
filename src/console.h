@@ -28,10 +28,6 @@ struct Console
 	std::string description;
 	// libretro-thumbnails system folder ("Microsoft - Xbox"); empty for none.
 	std::string thumbnails;
-	// Releases carry manifest.json.sig, checked against Arcadia's trusted keys
-	// (release-signature.h). Set for Arcadia's own updates.
-	bool signedReleases = false;
-	bool requireSignature = false; // Machine-wide installers never accept legacy unsigned packages.
 	// Optional "settings" block; settings.present is false without one, and the
 	// console then has no emulator configuration in Arcadia.
 	ConsoleSettings settings;
