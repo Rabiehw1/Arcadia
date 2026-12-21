@@ -1,10 +1,10 @@
 # Phase 5 • Independent TV preview
 
-This pilot covers Reality on Windows in the signed-in user's session. Keep all three repositories on `prerelease/helios-tv`. Use a separate Arcadia build with `ARCADIA_ISOLATED_PREVIEW=ON`, its own data folder and saves, and a matched Reality install including the frontend, video, audio, input plugins and both capability files in data. The preview filters the library to N64 and skips automatic updates.
+This Windows preview covers Reality, Coppermine, Waternoose, Gekko, Broadway, Scarab, Wyvern, Kraken, Titan and Holly. Keep every repository on `prerelease/helios-tv`. Build Arcadia with `ARCADIA_ISOLATED_PREVIEW=ON`. Use dedicated data, caches and saves. Private launches require the selected install’s capability marker. Automatic updates stay disabled.
 
 ## Package preflight
 
-Copy the N64 descriptor `consoles/n64.json` alongside the `consoles/n64/` directory. The directory alone leaves the game list empty even when a ROM folder is set. Run `py tools/check-tv-preview.py <preview-folder> --only n64` before registration. Verify that the private library shows the expected games, uses the whole virtual display on first launch, and leaves keyboard focus on the physical screen.
+Copy each consoles/<id>.json descriptor and matching consoles/<id>/ directory. Stage only trusted prerelease packages with `py tools/check-tv-preview.py <preview-folder> --stage-private`. This checks binary signatures of the interfaces, creates the marker and seeds missing GameCube and Wii bindings. It cannot authenticate a build. Keep this directory separate from the desktop installation. Audit without writes using `--private` instead. Include all Reality plugins. Wyvern and Kraken use the launcher opening. Other emulators own their openings. For every new console repeat the checks below with a real game, including reconnecting during gameplay. Record missing media separately. Static checks cannot establish runtime isolation.
 
 ## Setup
 
@@ -23,8 +23,8 @@ Copy the N64 descriptor `consoles/n64.json` alongside the `consoles/n64/` direct
 
 ## Automatic display matching
 
-Use Helios 0.1.9 or later and the matching Arcadia and Reality prerelease builds. Change resolution or FPS in Moonlight and reconnect. Check both display bounds and the NVIDIA encoder resolution. Repeat while paused in Reality, then resume and return to the library. The library must fit the new display when it returns. Neither app may activate on the desktop. The stream's requested FPS controls the Windows mode while the game's timing hint can separately cap capture cadence. A 4K stream does not change the N64 graphics plugin's internal resolution multiplier.
+Use Helios 0.1.10 or later and the matching Arcadia and emulator prerelease builds. Change resolution or FPS in Moonlight and reconnect. Check both display bounds and the NVIDIA encoder resolution. Repeat while paused in each emulator, then resume and return to the library. The library must fit the new display when it returns. Neither app may activate on the desktop. The stream's requested FPS controls the Windows mode while the game's timing hint can separately cap capture cadence. A 4K stream does not change the N64 graphics plugin's internal resolution multiplier.
 
 ## Reverting the pilot
 
-Exit Reality first, stop streaming and reinstall the previous Helios preview without `-PrivateTV`. Restore the previous launcher pin. Disable only the added virtual adapter if no longer needed. The driver is a separate Windows device and stays installed across service restarts.
+Exit the game first, stop streaming and reinstall the previous Helios preview without `-PrivateTV`. Restore the previous launcher pin. Disable only the added virtual adapter if no longer needed. The driver is a separate Windows device and stays installed across service restarts.

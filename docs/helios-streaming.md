@@ -39,7 +39,7 @@ When configured for a preview, Helios opens or focuses only that preview, even w
 
 ## Phase 5 preview
 
-See [Independent TV with Reality](helios-independent-tv.md) for the separate display, controller and audio pilot and its acceptance checks.
+See [Independent TV across emulators](helios-independent-tv.md) for the separate display, controller and audio pilot and its acceptance checks.
 
 ## Developer checks
 

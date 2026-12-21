@@ -29,9 +29,6 @@ void App::init()
 	library_.load();
 	for (auto& c : loadConsoles(loadErrors_))
 	{
-		#ifdef _WIN32
-		if (GetEnvironmentVariableW(L"ARCADIA_PRIVATE_TV",nullptr,0) && c.id != "n64") continue;
-#endif
 		ConsoleView v;
 		v.console = std::move(c);
 		consoles_.push_back(std::move(v));
@@ -385,9 +382,9 @@ void App::play(size_t index, const Game *game, bool settings)
 	}
 #ifdef _WIN32
 	if (GetEnvironmentVariableW(L"ARCADIA_PRIVATE_TV",nullptr,0) &&
-	    (!game || settings || v.console.id != "n64" || !streaming::tvActive() ||
+	    (!game || settings || !streaming::tvActive() ||
 	     !fs::is_regular_file(installDir(v.console,*v.installed.current)/"data"/"private-tv-v1"))) {
-		setMessage("Independent TV requires the Reality preview.");
+		setMessage("Independent TV requires a matching private TV emulator build.");
 		return;
 	}
 	if (game && !settings) {

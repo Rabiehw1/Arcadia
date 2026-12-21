@@ -84,7 +84,11 @@ int main(int argc, char *argv[])
 		SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
 		MONITORINFOEXW display {};
 		if (!private_tv::locate(display) || !private_tv::guard() ||
-		    !SetEnvironmentVariableW(L"ARCADIA_PRIVATE_TV", L"1")) return 2;
+		    !SetEnvironmentVariableW(L"ARCADIA_PRIVATE_TV", L"1") ||
+		    !SetEnvironmentVariableW(L"SDL_AUDIODRIVER", L"dummy") ||
+		    !SetEnvironmentVariableW(L"SDL_AUDIO_DRIVER", L"dummy") ||
+		    !SetEnvironmentVariableW(L"SDL_JOYSTICK_RAWINPUT", L"1") ||
+		    !SetEnvironmentVariableW(L"SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", L"1")) return 2;
 		SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
 	}
 	SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "101");
@@ -211,7 +215,7 @@ int main(int argc, char *argv[])
 		const bool returnedToLibrary = wasRunning && !playing;
 		#ifdef _WIN32
 		if (privateTV) {
-			// Avoid raising the library over Reality when the TV reconnects.
+			// Avoid raising the library over the emulator when the TV reconnects.
 			if (!app.emulatorRunning() && !intro.active()) private_tv::follow_display(window);
 			if (returnedToLibrary) {
 				SDL_SysWMinfo wm {};

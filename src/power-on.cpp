@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "power-on.h"
+#include "tv_sound.h"
 #include "streaming.h"
 #include "app.h"
 #include "emulator-settings.h"
@@ -20,6 +21,7 @@
 #include <thread>
 
 using Microsoft::WRL::ComPtr;
+static tv_pcm::sink privateIntro;
 
 void PowerOn::trace(const char* message, unsigned long pid) const
 {
@@ -319,6 +321,10 @@ struct PowerOn::Stream {
 
 void PowerOn::closeMedia()
 {
+	if (tv_pcm::enabled()) {
+		if (cover_ && cover_->hwnd) RemovePropW(cover_->hwnd,L"Arcadia.TV.Intro.v1");
+		privateIntro.stop();
+	}
 	if (stream_) {
 		{
 			std::lock_guard<std::mutex> lock(stream_->mutex);
@@ -373,6 +379,13 @@ bool PowerOn::updateVideo(uint64_t now)
 		cover_->paint();
 	}
 	if (state_ == State::Loading) {
+		if (tv_pcm::enabled()) {
+			if (!privateIntro.start(rate) || !privateIntro.put(stream.audio.data(),int(stream.audio.size()))) return false;
+			since_ = SDL_GetTicks64();
+			state_ = State::Playing;
+			trace("film-start");
+			return true;
+		}
 		SDL_AudioSpec spec{};
 		spec.freq = rate;
 		spec.format = AUDIO_S16LSB;
@@ -393,7 +406,7 @@ bool PowerOn::updateVideo(uint64_t now)
 		return true;
 	}
 	return now - since_ < duration ||
-		(now - since_ < duration + 250 && SDL_GetQueuedAudioSize(audio_) != 0);
+		(now - since_ < duration + 250 && (tv_pcm::enabled() ? privateIntro.queued() : SDL_GetQueuedAudioSize(audio_)) != 0);
 }
 
 void PowerOn::draw(App& app, SDL_Window* window)
@@ -420,6 +433,7 @@ void PowerOn::draw(App& app, SDL_Window* window)
 			neutral_ = 0;
 			return;
 		}
+		if (tv_pcm::enabled()) SetPropW(cover_->hwnd,L"Arcadia.TV.Intro.v1",reinterpret_cast<HANDLE>(1));
 		state_ = State::Loading;
 		stream_ = std::make_shared<Stream>();
 		auto file = paths::exeDir() / "assets" / "branding" / "power-on.mp4";
@@ -433,12 +447,12 @@ void PowerOn::draw(App& app, SDL_Window* window)
 	DWORD front = 0;
 	GetWindowThreadProcessId(GetForegroundWindow(), &front);
 	if (cover_->hwnd && front) {
-		bool show = front == GetCurrentProcessId() || (app.emulatorRunning() && front == app.emulatorPid());
+		bool show = (tv_pcm::enabled() && !app.emulatorRunning()) || front == GetCurrentProcessId() || (app.emulatorRunning() && front == app.emulatorPid());
 		if (show != bool(IsWindowVisible(cover_->hwnd)))
 			ShowWindow(cover_->hwnd, show ? SW_SHOWNOACTIVATE : SW_HIDE);
 	}
 	if (state_ == State::Loading || state_ == State::Playing) {
-		const bool skip = armed_ && held && (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS);
+		const bool skip = armed_ && held && (tv_pcm::enabled() || (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS));
 		if (!held) armed_ = true;
 		if (skip || !updateVideo(now)) {
 			trace(skip ? "skip-pressed" : "film-ended");
@@ -499,7 +513,7 @@ void PowerOn::draw(App& app, SDL_Window* window)
 			if (cover_->modeChanged && cover_->taskbar && fillsMonitor(search.window))
 				cover_->taskbar->MarkFullscreenWindow(search.window, TRUE);
 			visible_ = now;
-			if (front == GetCurrentProcessId()) SetForegroundWindow(search.window);
+			if (!tv_pcm::enabled() && front == GetCurrentProcessId()) SetForegroundWindow(search.window);
 			trace("emulator-visible", search.pid);
 		}
 		if (cover_->modeChanged && now - since_ < 3500 && taskbarAbove(search.window)) {
