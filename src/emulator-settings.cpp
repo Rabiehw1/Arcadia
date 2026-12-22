@@ -94,6 +94,8 @@ struct Editor {
   bool paged = false, tomlFormat = false, loaded = false, raw = false, dirty = false;
   // YAML (Kraken's config.yml): sections are map paths, values are YAML scalars.
   bool yamlFormat = false;
+  // XML (Espresso's settings.xml): sections are element paths, "@name" keys are attributes.
+  bool xmlFormat = false;
   int volumeLimit = 100;
   // Mupen64Plus INI (Reality, Scarab): True/False and quoted strings.
   bool mupen = false;
@@ -109,9 +111,11 @@ struct Editor {
   std::map<std::string,std::string> pending;
 
   std::string current(const Field &f) const {
-    if (yamlFormat) {
+    if (yamlFormat || xmlFormat) {
       auto it = ini.find({f.section, f.key});
-      return it == ini.end() ? f.initial : settings_config::yamlValue(it->second.value);
+      if (it == ini.end())
+        return f.initial;
+      return yamlFormat ? settings_config::yamlValue(it->second.value) : settings_config::xmlValue(it->second.value);
     }
     if (!tomlFormat) {
       auto it = ini.find(settings_config::iniKey(f.section, f.key, mupen));
@@ -140,6 +144,14 @@ struct Editor {
                    [](unsigned char ch) { return char(std::tolower(ch)); });
     return lower == "true" || lower == "false" ? lower : v;
   }
+  // The values in a YAML, XML or INI draft.
+  Entries entriesOf(const std::string &text) const {
+    if (yamlFormat)
+      return settings_config::yamlEntries(text);
+    if (xmlFormat)
+      return settings_config::xmlEntries(text);
+    return iniEntries(text, mupen);
+  }
   // Text for a boolean in this file's format.
   const std::string &boolText(bool on) const { return on ? trueText : falseText; }
   void select(int i) {
@@ -153,6 +165,7 @@ struct Editor {
     mupen = settings.format == SettingsFormat::MupenIni;
     tomlFormat = settings.format == SettingsFormat::Toml;
     yamlFormat = settings.format == SettingsFormat::Yaml;
+    xmlFormat = settings.format == SettingsFormat::Xml;
     trueText = settings.trueText;
     falseText = settings.falseText;
     file = paths::consoleRoot(c.id) / "data" / paths::fromUtf8(settings.file);
@@ -221,7 +234,7 @@ struct Editor {
         }
       } else {
         try {
-          ini = yamlFormat ? settings_config::yamlEntries(draft) : iniEntries(draft, mupen);
+          ini = entriesOf(draft);
         } catch (const std::exception &e) {
           raw = true;
           error = e.what();
@@ -256,6 +269,9 @@ struct Editor {
     if (yamlFormat)
       return settings_config::setYamlValue(draft, ini, f.section, f.key,
                                            settings_config::yamlLiteral(f.kind, value));
+    if (xmlFormat)
+      return settings_config::setXmlValue(draft, ini, f.section, f.key,
+                                          settings_config::xmlLiteral(f.kind, value));
     if (!tomlFormat) {
       const auto literal = mupen ? settings_config::mupenLiteral(f.kind, value) : value;
       return settings_config::setIniValue(draft, ini, f.section, f.key, literal, mupen);
@@ -301,7 +317,7 @@ struct Editor {
           if (tomlFormat)
             edits.table = toml::parse(edits.draft);
           else
-            edits.ini = yamlFormat ? settings_config::yamlEntries(edits.draft) : iniEntries(edits.draft, mupen);
+            edits.ini = edits.entriesOf(edits.draft);
         }
         result = std::move(edits.draft);
       } else {
@@ -315,8 +331,9 @@ struct Editor {
       }
       if (tomlFormat)
         (void)toml::parse(result);
-      else if (yamlFormat) {
-        const auto updated = settings_config::yamlEntries(result);
+      else if (yamlFormat || xmlFormat) {
+        // Also checks that the file still reads.
+        const auto updated = entriesOf(result);
         if (raw) {
           for (const auto &f : fields) {
             if (!f.range)
@@ -328,7 +345,10 @@ struct Editor {
             if (prev != ini.end() && next->second.value == prev->second.value)
               continue;
             try {
-              settings_config::validateValue(f.kind, f.choices, settings_config::yamlValue(next->second.value), f.range);
+              settings_config::validateValue(f.kind, f.choices,
+                                             yamlFormat ? settings_config::yamlValue(next->second.value)
+                                                        : settings_config::xmlValue(next->second.value),
+                                             f.range);
             } catch (const std::exception &ex) {
               throw std::runtime_error(f.name() + " - " + ex.what());
             }
@@ -1247,8 +1267,7 @@ bool emulatorStartsFullscreen(const Console &c) {
     if (profile.tomlFormat)
       profile.table = toml::parse(profile.draft);
     else
-      profile.ini = profile.yamlFormat ? settings_config::yamlEntries(profile.draft)
-                                       : iniEntries(profile.draft, profile.mupen);
+      profile.ini = profile.entriesOf(profile.draft);
     return isOn(profile.current(fieldOf(c.settings.fullscreen)));
   } catch (const std::exception &) {
     return false;

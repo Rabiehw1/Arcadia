@@ -114,6 +114,7 @@ jobs:
         test -f artifact/consoles/xbox360.json
         test -f artifact/consoles/ps2.json
         test -f artifact/consoles/ps3.json
+        test -f artifact/consoles/wiiu.json
         test -s artifact/assets/branding/power-on.mp4
         for scene in Broadway Coppermine Gekko Holly Kraken Reality Scarab Titan Waternoose Wyvern; do
           test -s "artifact/assets/branding/renderer/$scene.bin" || exit 1
@@ -134,6 +135,7 @@ jobs:
         test -s artifact/assets/xbox360-settings.json
         test -s artifact/assets/ps2-settings.json
         test -s artifact/assets/ps3-settings.json
+        test -s artifact/assets/wiiu-settings.json
         test -s artifact/assets/thumbnail-placeholder.png
         test -s artifact/assets/detail-placeholder.png
         grep -a -q "Arcadia/${{ needs.tag.outputs.version }}" artifact/arcadia.exe

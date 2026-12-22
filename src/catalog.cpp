@@ -194,6 +194,10 @@ GameInfo GameCatalog::lookup(const std::string& console, const fs::path& disc, c
 	// A PlayStation 3 disc folder is listed by its PS3_DISC.SFB.
 	if (console == "ps3" && titleKey(stem) == titleKey("PS3_DISC") && disc.has_parent_path())
 		stem = paths::toUtf8(disc.parent_path().filename());
+	// An extracted Wii U game is listed by its folder, not by code/<program>.rpx.
+	if (console == "wiiu" && disc.has_parent_path() && disc.parent_path().has_parent_path() &&
+		titleKey(paths::toUtf8(disc.parent_path().filename())) == titleKey("code"))
+		stem = paths::toUtf8(disc.parent_path().parent_path().filename());
 	GameInfo result = match(console, stem);
 	if (!discTitle.empty()) {
 		// The disc's own title wins; the file name only helps find the

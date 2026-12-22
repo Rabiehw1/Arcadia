@@ -50,7 +50,8 @@ try {
 		{"n64", {380, "AeroFighters Assault"}}, {"ps1", {1850, "Ace Combat 2"}},
 		{"saturn", {470, "Die Hard Arcade"}}, {"wii", {1540, "Super Mario Galaxy"}},
 		{"xbox360", {1700, "Halo 3"}}, {"ps2", {2700, "Gran Turismo 4"}},
-		{"ps3", {1800, "Gran Turismo 5"}}, {"xbox", {920, "Halo: Combat Evolved"}}};
+		{"ps3", {1800, "Gran Turismo 5"}}, {"xbox", {920, "Halo: Combat Evolved"}},
+		{"wiiu", {800, "Mario Kart 8"}}};
 	size_t consoles = 0;
 	for (auto& entry : fs::directory_iterator(root / "consoles")) {
 		if (entry.path().extension() != ".json")

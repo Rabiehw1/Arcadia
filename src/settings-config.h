@@ -47,4 +47,14 @@ std::string yamlLiteral(const std::string &kind, const std::string &value);
 std::string setYamlValue(std::string source, const Entries &entries, const std::string &section,
                          const std::string &key, const std::string &literal);
 
+// XML as Cemu and Espresso write settings.xml: nested elements, one value per leaf element
+// ("<api>1</api>") or attribute. A setting's section is the path of elements above it,
+// joined with "/" ("content/Graphic"), and an attribute's key starts with "@"
+// ("content/Input/DSUC" and "@host"). Elements that repeat (lists) are left alone.
+Entries xmlEntries(const std::string &source);
+std::string xmlValue(const std::string &literal);
+std::string xmlLiteral(const std::string &kind, const std::string &value);
+std::string setXmlValue(std::string source, const Entries &entries, const std::string &section,
+                        const std::string &key, const std::string &literal);
+
 } // namespace settings_config

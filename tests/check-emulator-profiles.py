@@ -15,6 +15,7 @@ reality = root.parent / "Reality/external/mupen64plus-core/src/api/config.c"
 scarab = root.parent / "Playstation-1/external/beetle-psx"
 wyvern = root.parent / "Wyvern"
 kraken = root.parent / "Kraken"
+espresso = root.parent / "Expresso"
 
 
 def definition(path, key):
@@ -78,5 +79,10 @@ for row in ps3_rows:
     assert '"' + row["key"] + '"' in kraken_config, "assets/ps3-settings.json: " + row["key"]
 assert "Start games in fullscreen mode: true" in profile("ps3", "config/config.yml")
 assert '+ "config.yml"' in (kraken / "kraken/Emu/System.cpp").read_text(encoding="utf-8")
+# Espresso keeps settings.xml in its data folder; the catalogue comes from espresso --list-settings.
+assert 'GetConfigPath("settings.xml")' in (espresso / "src/gui/wxgui/CemuApp.cpp").read_text()
+assert json.loads((espresso / "bin/resources/settings-catalogue.json").read_text()) == json.loads(
+    (root / "assets/wiiu-settings.json").read_text()), "assets/wiiu-settings.json is out of date"
+assert "<fullscreen>true</fullscreen>" in profile("wiiu")["settings.xml"]
 print(f"Matched {main}, {filename}, Wyvern.ini, config.yml ({len(ps3_rows)} Kraken settings), "
       f"and {len(keys)} unique Scarab options.")

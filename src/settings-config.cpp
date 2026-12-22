@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <cctype>
 #include <clocale>
 #include <cstdio>
 #include <cstdlib>
@@ -427,6 +428,408 @@ std::string setYamlValue(std::string source, const Entries &entries, const std::
   }
   text += std::string(indent, ' ') + yamlLiteral("string", key) + ": " + literal + nl;
   source.insert(insertAt, text);
+  return source;
+}
+
+// ---- XML (Espresso's settings.xml) ----------------------------------------------------------
+
+namespace {
+
+struct XmlNode {
+  std::string name, path;      // path includes the node's own name: "content/Graphic"
+  std::size_t openStart = 0;   // '<' of the start tag
+  std::size_t attrInsert = 0;  // where a new attribute goes: before "/>" or ">"
+  std::size_t openEnd = 0;     // just after the start tag's '>'
+  std::size_t closeStart = std::string::npos; // '<' of the end tag; npos when self-closing
+  bool selfClosing = false, hasChildren = false, hasCdata = false;
+  std::string indent;          // whitespace before the start tag on its line
+  std::vector<std::pair<std::string, std::pair<std::size_t, std::size_t>>> attributes;
+};
+
+bool xmlNameChar(char ch) {
+  return std::isalnum(static_cast<unsigned char>(ch)) || ch == '_' || ch == '-' || ch == '.' || ch == ':' ||
+         static_cast<unsigned char>(ch) >= 0x80;
+}
+
+std::string lineIndent(const std::string &source, std::size_t at) {
+  std::size_t a = at;
+  while (a > 0 && (source[a - 1] == ' ' || source[a - 1] == '\t'))
+    --a;
+  if (a == 0 || source[a - 1] == '\n')
+    return source.substr(a, at - a);
+  return {};
+}
+
+// Every element in document order; throws when the file is not well-formed enough to edit.
+std::vector<XmlNode> xmlNodes(const std::string &source) {
+  std::vector<XmlNode> nodes;
+  std::vector<std::size_t> open;
+  const auto bad = [](const std::string &why) { return std::runtime_error("The settings file isn't valid XML: " + why); };
+  std::size_t i = bomSize(source);
+  bool rootClosed = false;
+  while (i < source.size()) {
+    const auto lt = source.find('<', i);
+    if (lt == source.npos)
+      break;
+    if (source.compare(lt, 4, "<!--") == 0) {
+      const auto e = source.find("-->", lt + 4);
+      if (e == source.npos)
+        throw bad("an unclosed comment");
+      i = e + 3;
+      continue;
+    }
+    if (source.compare(lt, 2, "<?") == 0) {
+      const auto e = source.find("?>", lt + 2);
+      if (e == source.npos)
+        throw bad("an unclosed declaration");
+      i = e + 2;
+      continue;
+    }
+    if (source.compare(lt, 9, "<![CDATA[") == 0) {
+      const auto e = source.find("]]>", lt + 9);
+      if (e == source.npos || open.empty())
+        throw bad("misplaced CDATA");
+      nodes[open.back()].hasCdata = true;
+      i = e + 3;
+      continue;
+    }
+    if (source.compare(lt, 2, "<!") == 0) {
+      const auto e = source.find('>', lt + 2);
+      if (e == source.npos)
+        throw bad("an unclosed declaration");
+      i = e + 1;
+      continue;
+    }
+    if (source.compare(lt, 2, "</") == 0) {
+      std::size_t a = lt + 2, b = a;
+      while (b < source.size() && xmlNameChar(source[b]))
+        ++b;
+      const auto name = source.substr(a, b - a);
+      const auto e = source.find('>', b);
+      if (e == source.npos || open.empty() || nodes[open.back()].name != name)
+        throw bad("a mismatched end tag </" + name + ">");
+      nodes[open.back()].closeStart = lt;
+      open.pop_back();
+      if (open.empty())
+        rootClosed = true;
+      i = e + 1;
+      continue;
+    }
+    // a start tag
+    if (rootClosed)
+      throw bad("more than one root element");
+    XmlNode node;
+    node.openStart = lt;
+    node.indent = lineIndent(source, lt);
+    std::size_t a = lt + 1, b = a;
+    while (b < source.size() && xmlNameChar(source[b]))
+      ++b;
+    if (b == a)
+      throw bad("a stray '<'");
+    node.name = source.substr(a, b - a);
+    node.path = open.empty() ? node.name : nodes[open.back()].path + "/" + node.name;
+    std::size_t k = b;
+    for (;;) {
+      while (k < source.size() && std::isspace(static_cast<unsigned char>(source[k])))
+        ++k;
+      if (k >= source.size())
+        throw bad("an unclosed start tag <" + node.name + ">");
+      if (source[k] == '>') {
+        node.attrInsert = k;
+        node.openEnd = k + 1;
+        break;
+      }
+      if (source.compare(k, 2, "/>") == 0) {
+        node.attrInsert = k;
+        node.openEnd = k + 2;
+        node.selfClosing = true;
+        break;
+      }
+      std::size_t n = k;
+      while (n < source.size() && xmlNameChar(source[n]))
+        ++n;
+      if (n == k)
+        throw bad("an attribute without a name in <" + node.name + ">");
+      const auto attr = source.substr(k, n - k);
+      while (n < source.size() && std::isspace(static_cast<unsigned char>(source[n])))
+        ++n;
+      if (n >= source.size() || source[n] != '=')
+        throw bad("an attribute without a value in <" + node.name + ">");
+      ++n;
+      while (n < source.size() && std::isspace(static_cast<unsigned char>(source[n])))
+        ++n;
+      if (n >= source.size() || (source[n] != '"' && source[n] != '\''))
+        throw bad("an unquoted attribute in <" + node.name + ">");
+      const char quote = source[n];
+      const auto close = source.find(quote, n + 1);
+      if (close == source.npos)
+        throw bad("an unclosed attribute in <" + node.name + ">");
+      node.attributes.push_back({attr, {n + 1, close}});
+      k = close + 1;
+    }
+    if (!open.empty())
+      nodes[open.back()].hasChildren = true;
+    nodes.push_back(node);
+    if (!node.selfClosing)
+      open.push_back(nodes.size() - 1);
+    else if (open.empty())
+      rootClosed = true;
+    i = node.openEnd;
+  }
+  if (!open.empty())
+    throw bad("<" + nodes[open.back()].name + "> is never closed");
+  return nodes;
+}
+
+std::string xmlEscape(const std::string &value) {
+  std::string out;
+  for (char ch : value) {
+    switch (ch) {
+    case '&': out += "&amp;"; break;
+    case '<': out += "&lt;"; break;
+    case '>': out += "&gt;"; break;
+    case '"': out += "&quot;"; break;
+    default: out += ch;
+    }
+  }
+  return out;
+}
+
+void appendUtf8(std::string &out, unsigned long cp) {
+  if (cp < 0x80) {
+    out += char(cp);
+  } else if (cp < 0x800) {
+    out += char(0xC0 | (cp >> 6));
+    out += char(0x80 | (cp & 0x3F));
+  } else if (cp < 0x10000) {
+    out += char(0xE0 | (cp >> 12));
+    out += char(0x80 | ((cp >> 6) & 0x3F));
+    out += char(0x80 | (cp & 0x3F));
+  } else {
+    out += char(0xF0 | (cp >> 18));
+    out += char(0x80 | ((cp >> 12) & 0x3F));
+    out += char(0x80 | ((cp >> 6) & 0x3F));
+    out += char(0x80 | (cp & 0x3F));
+  }
+}
+
+std::vector<std::string> splitPath(const std::string &section) {
+  std::vector<std::string> parts;
+  for (std::size_t a = 0; a <= section.size();) {
+    const auto b = section.find('/', a);
+    const auto part = section.substr(a, b == section.npos ? b : b - a);
+    if (!part.empty())
+      parts.push_back(part);
+    if (b == section.npos)
+      break;
+    a = b + 1;
+  }
+  return parts;
+}
+
+} // namespace
+
+Entries xmlEntries(const std::string &source) {
+  Entries entries;
+  std::set<IniKey> repeated;
+  const auto add = [&](IniKey id, Entry entry) {
+    if (repeated.count(id))
+      return;
+    if (!entries.emplace(id, std::move(entry)).second) {
+      entries.erase(id);
+      repeated.insert(id);
+    }
+  };
+  const auto nodes = xmlNodes(source);
+  for (const auto &node : nodes) {
+    for (const auto &[attr, range] : node.attributes)
+      add({node.path, "@" + attr}, Entry{source.substr(range.first, range.second - range.first), range.first, range.second});
+    const auto slash = node.path.rfind('/');
+    if (slash == node.path.npos || node.hasChildren || node.hasCdata)
+      continue; // the root, or an element that holds others
+    const auto section = node.path.substr(0, slash);
+    if (node.selfClosing)
+      add({section, node.name}, Entry{"", node.attrInsert, node.openEnd});
+    else
+      add({section, node.name}, Entry{source.substr(node.openEnd, node.closeStart - node.openEnd), node.openEnd, node.closeStart});
+  }
+  return entries;
+}
+
+std::string xmlValue(const std::string &literal) {
+  const auto text = trim(literal);
+  std::string out;
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    if (text[i] != '&') {
+      out += text[i];
+      continue;
+    }
+    const auto semi = text.find(';', i);
+    if (semi == text.npos) {
+      out += text[i];
+      continue;
+    }
+    const auto name = text.substr(i + 1, semi - i - 1);
+    if (name == "amp") out += '&';
+    else if (name == "lt") out += '<';
+    else if (name == "gt") out += '>';
+    else if (name == "quot") out += '"';
+    else if (name == "apos") out += '\'';
+    else if (name.size() > 1 && name[0] == '#') {
+      const bool hex = name[1] == 'x' || name[1] == 'X';
+      const auto digits = name.substr(hex ? 2 : 1);
+      char *end = nullptr;
+      const unsigned long cp = std::strtoul(digits.c_str(), &end, hex ? 16 : 10);
+      if (digits.empty() || *end || cp == 0 || cp > 0x10FFFF) {
+        out += text.substr(i, semi - i + 1);
+        i = semi;
+        continue;
+      }
+      appendUtf8(out, cp);
+    } else {
+      out += text.substr(i, semi - i + 1);
+    }
+    i = semi;
+  }
+  return out;
+}
+
+std::string xmlLiteral(const std::string &kind, const std::string &value) {
+  if (kind == "bool")
+    return value == "true" || value == "True" || value == "1" ? "true" : "false";
+  for (unsigned char ch : value)
+    if (ch < 0x20)
+      throw std::runtime_error("This value cannot contain line breaks or tabs.");
+  return xmlEscape(value);
+}
+
+std::string setXmlValue(std::string source, const Entries &entries, const std::string &section,
+                        const std::string &key, const std::string &literal) {
+  if (key.empty() || section.empty())
+    throw std::runtime_error("A setting needs a section and a key.");
+  const bool attribute = key.front() == '@';
+  const auto it = entries.find(IniKey{section, key});
+  if (it != entries.end()) {
+    // A self-closing element ("<name/>") gets its text and an end tag.
+    if (!attribute && source.compare(it->second.start, 2, "/>") == 0)
+      source.replace(it->second.start, it->second.end - it->second.start, ">" + literal + "</" + key + ">");
+    else
+      source.replace(it->second.start, it->second.end - it->second.start, literal);
+    return source;
+  }
+
+  const auto nl = source.find("\r\n") == source.npos ? "\n" : "\r\n";
+  auto path = splitPath(section);
+  std::string attrName;
+  if (attribute) {
+    attrName = key.substr(1);
+  } else {
+    path.push_back(key);
+  }
+  const auto nodes = xmlNodes(source);
+  const auto findNode = [&](const std::string &p) -> const XmlNode * {
+    const XmlNode *found = nullptr;
+    for (const auto &node : nodes)
+      if (node.path == p) {
+        if (found)
+          throw std::runtime_error("Edit this value in the configuration file view.");
+        found = &node;
+      }
+    return found;
+  };
+
+  // The new elements from path[from] on, opened and closed at base + unit per level.
+  const auto elements = [&](std::size_t from, const std::string &base, const std::string &unit) {
+    std::string text;
+    const auto ind = [&](std::size_t d) {
+      std::string out = base;
+      for (std::size_t k = from; k <= d; ++k)
+        out += unit;
+      return out;
+    };
+    for (std::size_t d = from; d < path.size(); ++d) {
+      const bool last = d + 1 == path.size();
+      text += ind(d) + "<" + path[d];
+      if (last && attribute)
+        text += " " + attrName + "=\"" + literal + "\"/>";
+      else if (last)
+        text += ">" + literal + "</" + path[d] + ">";
+      else
+        text += ">";
+      text += nl;
+    }
+    for (std::size_t d = path.size() - 1; d-- > from;)
+      text += ind(d) + "</" + path[d] + ">" + nl;
+    return text;
+  };
+
+  // No root element yet: write the whole document.
+  if (nodes.empty()) {
+    if (path.size() < 2 && !attribute)
+      throw std::runtime_error("A setting needs a section and a key.");
+    std::string text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
+    text += nl;
+    // the root at no indent, its children four spaces in
+    std::string root = elements(0, "", "    ");
+    // elements() indents the root by one unit; take it back off every line
+    std::string fixed;
+    for (std::size_t a = 0; a < root.size();) {
+      auto b = root.find('\n', a);
+      if (b == root.npos)
+        b = root.size() - 1;
+      fixed += root.substr(a + 4, b + 1 - a - 4);
+      a = b + 1;
+    }
+    return source + (source.empty() || source.back() == '\n' ? "" : nl) + text + fixed;
+  }
+  if (nodes.front().name != path.front())
+    throw std::runtime_error("The settings file's root element is <" + nodes.front().name + ">, not <" + path.front() + ">.");
+
+  // The deepest element that already exists.
+  std::size_t depth = 1;
+  const XmlNode *parent = findNode(path.front());
+  while (depth < path.size()) {
+    const auto *child = findNode(parent->path + "/" + path[depth]);
+    if (!child)
+      break;
+    parent = child;
+    ++depth;
+  }
+  if (attribute && depth == path.size()) {
+    // The element is there without the attribute.
+    source.insert(parent->attrInsert, " " + attrName + "=\"" + literal + "\"");
+    return source;
+  }
+  if (!attribute && depth == path.size())
+    throw std::runtime_error("Edit this value in the configuration file view.");
+
+  // Indentation: one step more than the parent, as its other children use.
+  std::string unit = "    ";
+  for (const auto &node : nodes)
+    if (node.path.rfind(parent->path + "/", 0) == 0 && node.path.find('/', parent->path.size() + 1) == node.path.npos &&
+        node.indent.size() > parent->indent.size() && node.indent.compare(0, parent->indent.size(), parent->indent) == 0) {
+      unit = node.indent.substr(parent->indent.size());
+      break;
+    }
+  const std::string block = elements(depth, parent->indent, unit);
+
+  if (parent->selfClosing) {
+    // "<name .../>" becomes "<name ...>", the new element and "</name>".
+    source.replace(parent->attrInsert, parent->openEnd - parent->attrInsert,
+                   ">" + std::string(nl) + block + parent->indent + "</" + parent->name + ">");
+    return source;
+  }
+  if (!parent->hasChildren && !trim(source.substr(parent->openEnd, parent->closeStart - parent->openEnd)).empty())
+    throw std::runtime_error("Edit this value in the configuration file view.");
+  // Before the end tag: at the start of its line when it is alone there.
+  std::size_t at = parent->closeStart;
+  std::size_t lineStart = at;
+  while (lineStart > 0 && (source[lineStart - 1] == ' ' || source[lineStart - 1] == '\t'))
+    --lineStart;
+  if (lineStart > 0 && source[lineStart - 1] == '\n')
+    source.insert(lineStart, block);
+  else
+    source.insert(at, std::string(nl) + block + parent->indent);
   return source;
 }
 

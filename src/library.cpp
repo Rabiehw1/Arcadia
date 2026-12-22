@@ -2,6 +2,7 @@
 #include "library.h"
 #include "nintendo-disc.h"
 #include "playstation-disc.h"
+#include "wiiu-game.h"
 #include "xbe.h"
 #include <algorithm>
 #include <cstdio>
@@ -153,6 +154,9 @@ std::vector<Game> Library::scan(const Console& c) const
 				if (c.id == "xbox360" ? kind != XboxDisc::Xbox360 : kind == XboxDisc::Xbox360)
 					continue;
 			}
+			// An extracted Wii U game is started from the program its code/cos.xml names.
+			if (c.id == "wiiu" && ext == ".rpx" && !wiiu::isStartProgram(it->path()))
+				continue;
 			// Disc folders use the PS3 marker file as their launch path.
 			if (c.id == "ps3" && ext == ".sfb" && playstationDiscKind(it->path()) != PlayStationDisc::PS3)
 				continue;
@@ -165,6 +169,14 @@ std::vector<Game> Library::scan(const Console& c) const
 			if ((lower(g.title) == "default" || (c.id == "ps3" && ext == ".sfb")) && it->path().has_parent_path())
 				g.title = paths::toUtf8(it->path().parent_path().filename());
 			g.size = it->file_size(fec);
+			// An extracted Wii U game is its folder, named by its meta/meta.xml.
+			if (c.id == "wiiu" && ext == ".rpx") {
+				const auto folder = wiiu::gameFolder(g.path);
+				if (!folder.empty()) {
+					g.title = paths::toUtf8(folder.filename());
+					g.discTitle = wiiu::metaTitle(folder);
+				}
+			}
 			if (c.id == "xbox") {
 				const DiscTitle& t = discTitle(g.path, g.size);
 				g.titleId = t.id;

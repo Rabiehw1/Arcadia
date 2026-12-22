@@ -138,12 +138,49 @@ static void checkKraken(const fs::path &assets, const ConsoleSettings &settings)
     check(seen.count(id) == 1, "required Kraken field " + id.second);
 }
 
+// Espresso's catalogue is written into a fresh settings.xml, one setting at a time, and read back.
+static void checkEspresso(const fs::path &assets, const ConsoleSettings &settings, const std::string &initial) {
+  using namespace settings_config;
+  std::ifstream input(assets / settings.catalog);
+  const auto rows = json::parse(input);
+  std::set<IniKey> seen;
+  std::set<std::string> pages;
+  check(rows.size() >= 60, "Espresso setting count");
+  std::string profile = initial;
+  Entries entries = xmlEntries(profile);
+  for (const auto &row : rows) {
+    const auto section = row.at("section").get<std::string>();
+    const auto key = row.at("key").get<std::string>();
+    const auto kind = row.at("kind").get<std::string>();
+    const auto id = section + "." + key;
+    const auto &def = row.at("default");
+    const auto value = def.is_string() ? def.get<std::string>() : def.dump();
+    check(seen.emplace(section, key).second, "unique Wii U setting " + id);
+    check(section == "content" || section.rfind("content/", 0) == 0, "settings.xml path " + id);
+    pages.insert(row.at("page").get<std::string>());
+    std::optional<NumericRange> range;
+    if (row.contains("min") && row.contains("max"))
+      range = NumericRange{row.at("min").get<double>(), row.at("max").get<double>()};
+    validateValue(kind, row.at("choices").get<std::vector<std::string>>(), value, range);
+    profile = setXmlValue(std::move(profile), entries, section, key, xmlLiteral(kind, value));
+    entries = xmlEntries(profile);
+    const auto stored = xmlValue(entries.at({section, key}).value);
+    check(kind == "bool" ? stored == (value == "true" ? "true" : "false") : stored == value, "Espresso XML round trip " + id);
+  }
+  check(xmlValue(entries.at({"content", "fullscreen"}).value) == "false", "catalogue default replaces the first-run value");
+  check(pages == std::set<std::string>(settings.pages.begin(), settings.pages.end()), "all Espresso pages visible");
+  for (const auto &setting : settings.video)
+    check(seen.count({setting.section, setting.key}) == 1, "Espresso common video field " + setting.key);
+  for (const auto &id : {IniKey{settings.volume.section, settings.volume.key}, IniKey{settings.fullscreen.section, settings.fullscreen.key}})
+    check(seen.count(id) == 1, "required Espresso field " + id.second);
+}
+
 int main(int argc, char **argv) {
   const fs::path root = argc > 1 ? argv[1] : ".";
   const auto consoles = root / "consoles";
   const auto assets = root / "assets";
 
-  for (const auto &id : {"xbox", "dreamcast", "saturn", "n64", "ps1", "gamecube", "wii", "xbox360", "ps2", "ps3"}) {
+  for (const auto &id : {"xbox", "dreamcast", "saturn", "n64", "ps1", "gamecube", "wii", "xbox360", "ps2", "ps3", "wiiu"}) {
     try {
       const auto s = load(consoles, id);
       check(s.present && !s.file.empty(), std::string(id) + ": settings file");
@@ -240,6 +277,24 @@ int main(int argc, char **argv) {
   check(ps3.video.size() == 5 && ps3.video[2].key == "Resolution Scale" && ps3.video[2].choices.size() == 4 &&
             ps3.video[2].labels[0] == "Native (720p)",
         "ps3 video settings");
+
+  {
+    std::ifstream in(consoles / "wiiu.json");
+    const auto descriptor = json::parse(in);
+    const auto wiiu = parseConsoleSettings(descriptor.at("settings"));
+    checkEspresso(assets, wiiu, descriptor.at("initial_files").at("settings.xml").get<std::string>());
+    check(wiiu.format == SettingsFormat::Xml && wiiu.file == "settings.xml" && !wiiu.inArcadia &&
+              wiiu.trueText == "true" && wiiu.falseText == "false",
+          "wiiu file");
+    check(wiiu.fullscreen.section == "content" && wiiu.fullscreen.key == "fullscreen" &&
+              wiiu.volume.section == "content/Audio" && wiiu.volume.key == "TVVolume" && wiiu.volumeScale == 100,
+          "wiiu fields");
+    check(wiiu.catalog == "wiiu-settings.json" && wiiu.ports.empty() && wiiu.bindings == BindingStorage::None &&
+              wiiu.pages.size() == 5 && wiiu.pages[0] == "General" && wiiu.pages[4] == "Wii U",
+          "wiiu catalogue and pages");
+    check(wiiu.video.size() == 4 && wiiu.video[1].key == "GamePadScreen" && wiiu.video[1].labels[1] == "Beside the TV picture",
+          "wiiu video settings");
+  }
 
   check(portText("Input-Reality-Port{n}", 3) == "Input-Reality-Port3", "port number");
   check(portText("Port {letter}", 2) == "Port B", "port letter");

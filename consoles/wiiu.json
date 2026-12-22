@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "id": "wiiu",
+  "wikidata_platform": "Q56942",
+  "name": "Wii U",
+  "emulator": "Espresso",
+  "description": "Wii U, with Espresso. Decrypted games need no keys; encrypted discs need your own.",
+  "thumbnails": "Nintendo - Wii U",
+  "repo": "Rabiehw1/Expresso",
+  "package": "windows-x86_64",
+  "exe": "espresso.exe",
+  "extensions": [
+    ".wua",
+    ".wud",
+    ".wux",
+    ".rpx",
+    ".wuhb"
+  ],
+  "args": [
+    "-config_path",
+    "{data}",
+    "-logs_path",
+    "{logs}"
+  ],
+  "game_args": [
+    "-g",
+    "{game}"
+  ],
+  "initial_files": {
+    "settings.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<content>\n    <fullscreen>true</fullscreen>\n</content>\n"
+  },
+  "settings": {
+    "file": "settings.xml",
+    "format": "xml",
+    "catalog": "wiiu-settings.json",
+    "first": "content/Graphic.api",
+    "fullscreen": {
+      "section": "content",
+      "key": "fullscreen",
+      "kind": "bool",
+      "default": true
+    },
+    "volume": {
+      "section": "content/Audio",
+      "key": "TVVolume",
+      "kind": "integer",
+      "default": 50,
+      "scale": 100,
+      "label": "TV volume"
+    },
+    "video": [
+      {
+        "section": "content/Graphic",
+        "key": "api",
+        "kind": "enum",
+        "default": "1",
+        "choices": [
+          "0",
+          "1"
+        ],
+        "labels": [
+          "OpenGL",
+          "Vulkan"
+        ],
+        "title": "Renderer"
+      },
+      {
+        "section": "content/Graphic",
+        "key": "GamePadScreen",
+        "kind": "enum",
+        "default": "0",
+        "choices": [
+          "0",
+          "1",
+          "2"
+        ],
+        "labels": [
+          "Hidden",
+          "Beside the TV picture",
+          "In place of the TV picture"
+        ],
+        "title": "GamePad screen"
+      },
+      {
+        "section": "content/Graphic",
+        "key": "VSync",
+        "kind": "enum",
+        "default": "0",
+        "choices": [
+          "0",
+          "1",
+          "2",
+          "3"
+        ],
+        "labels": [
+          "Off",
+          "Double buffering",
+          "Triple buffering",
+          "Match the emulated display"
+        ],
+        "title": "Vertical sync"
+      },
+      {
+        "section": "content/Graphic",
+        "key": "FullscreenScaling",
+        "kind": "enum",
+        "default": "0",
+        "choices": [
+          "0",
+          "1"
+        ],
+        "labels": [
+          "Keep the shape",
+          "Stretch to the window"
+        ],
+        "title": "Picture size"
+      }
+    ],
+    "pages": {
+      "list": [
+        "General",
+        "Video",
+        "Audio",
+        "Controllers",
+        "Wii U"
+      ],
+      "actions": {
+        "Controllers": "Launch {emulator} for controller mapping",
+        "Wii U": "Launch {emulator} for accounts and system files"
+      }
+    }
+  }
+}

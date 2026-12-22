@@ -141,6 +141,7 @@ Use Reality’s `src/video/game_menu.cpp` and Scarab’s `src/menu.cpp` as refer
 | `ps1` | `scarab.cfg`, Mupen-style INI | PGXP, memory cards and multi-disc selection |
 | `gamecube` | `Config/Gekko.ini` and native companion files | GameCube ports, memory cards and graphics enhancements |
 | `wii` | `Config/Gekko.ini` and native companion files | Wii Remotes, motion controls and Wii system settings |
+| `wiiu` | `settings.xml`, XML (Espresso) | GamePad screen layout, accounts, graphic packs and controller profiles |
 
 Resolve files relative to the data directory for the launched console. Gekko and Broadway share code and filenames. Keep their data roots independent. Route each setting through the emulator’s own configuration layer, including settings stored in companion files.
 

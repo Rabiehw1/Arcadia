@@ -4,7 +4,7 @@ The interface icons, Arcadia arch, and two default artwork images are part of Ar
 
 The game catalog contains English and multilingual title labels, aliases, release years, credits, genres, play modes and short descriptions from Wikidata. The snapshot is distributed under CC0. It is packaged with Arcadia for use offline. [Wikidata snapshot and source notes](https://github.com/focalnull/focalnull-data/tree/7505b4449e315a99e3b3682c20a5bc616782a2ed/sources/wikidata-details)
 
-The PlayStation 2 and PlayStation 3 entries use the [20 December import snapshot](https://github.com/focalnull/focalnull-data/tree/48823a992034edc1907def8e9f58339213935cba/sources/wikidata-details). The earlier eight systems retain their existing records.
+The PlayStation 2, PlayStation 3 and Wii U entries use the [20 December import snapshot](https://github.com/focalnull/focalnull-data/tree/48823a992034edc1907def8e9f58339213935cba/sources/wikidata-details). The earlier eight systems retain their existing records.
 
 Arcadia adds platform-specific credits, regional title matches and original summaries in `tools/catalog-notes.json`. Sources include [Kemco's launch announcement](https://www.nintendoworldreport.com/pr/8407/batman-dark-tomorrow-released), [Activision's console credits and play modes](https://investor.activision.com/node/16811), [Revolution Software](https://store.steampowered.com/developer/Revolution) and the games' original manuals and credits.
 

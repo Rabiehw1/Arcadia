@@ -11,13 +11,15 @@ TARGETS = {
     "Holly": "core",
     "Scarab": "src",
     "Coppermine": "ui/xui",
-    "Waternoose": "src/xenia/app"
+    "Waternoose": "src/xenia/app",
+    "Expresso": "src/gui/wxgui/GameMenu"
 }
 NOTICES = {
     "Gekko": "// Modified by Gekko and Broadway contributors on 2026-12-20 for Arcadia TV.\n",
     "Kraken": "// Modified by Kraken contributors on 2026-12-20 for Arcadia TV.\n",
     "Wyvern": "// SPDX-FileCopyrightText: 2026 Wyvern contributors\n",
     "Titan": "// Titan contributors modified this file on 2026-12-20 for Arcadia TV.\n",
+    "Expresso": "// SPDX-FileCopyrightText: 2026 Espresso contributors\n",
 }
 
 

@@ -26,6 +26,14 @@ check_fullscreen(gamecube Config/Gekko.ini Display "Fullscreen = True")
 check_fullscreen(wii Config/Gekko.ini Display "Fullscreen = True")
 check_fullscreen(ps2 inis/Wyvern.ini UI "StartFullscreen = true")
 
+# Espresso's settings.xml is XML: the root element holds the setting, four spaces in.
+file(READ "${CMAKE_CURRENT_LIST_DIR}/../consoles/wiiu.json" wiiu_descriptor)
+string(JSON wiiu_profile GET "${wiiu_descriptor}" initial_files "settings.xml")
+string(FIND "${wiiu_profile}" "<content>\n    <fullscreen>true</fullscreen>\n" wiiu_match)
+if(wiiu_match EQUAL -1)
+    message(FATAL_ERROR "wiiu must start fullscreen with a fresh settings.xml")
+endif()
+
 # Kraken's config.yml is YAML: Miscellaneous holds the setting, two spaces in.
 file(READ "${CMAKE_CURRENT_LIST_DIR}/../consoles/ps3.json" ps3_descriptor)
 string(JSON ps3_profile GET "${ps3_descriptor}" initial_files "config/config.yml")

@@ -84,6 +84,7 @@ add_executable(arcadia WIN32
     src/library.cpp
     src/nintendo-disc.cpp
     src/playstation-disc.cpp
+    src/wiiu-game.cpp
     src/xbe.cpp
     src/covers.cpp
     src/catalog.cpp
@@ -182,6 +183,15 @@ if(BUILD_TESTING)
     add_executable(arcadia-yaml-config-tests tests/yaml-config.cpp src/settings-config.cpp)
     target_link_libraries(arcadia-yaml-config-tests PRIVATE yaml-cpp::yaml-cpp)
     add_test(NAME yaml-config COMMAND arcadia-yaml-config-tests)
+    add_executable(arcadia-xml-config-tests tests/xml-config.cpp src/settings-config.cpp)
+    target_link_libraries(arcadia-xml-config-tests PRIVATE yaml-cpp::yaml-cpp)
+    add_test(NAME xml-config COMMAND arcadia-xml-config-tests)
+    add_executable(arcadia-wiiu-game-tests tests/wiiu-game.cpp src/wiiu-game.cpp src/paths.cpp)
+    if(WIN32)
+        target_link_libraries(arcadia-wiiu-game-tests PRIVATE shell32 ole32 uuid)
+        target_compile_definitions(arcadia-wiiu-game-tests PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+    endif()
+    add_test(NAME wiiu-game COMMAND arcadia-wiiu-game-tests)
     add_executable(arcadia-console-settings-tests tests/console-settings.cpp src/console-settings.cpp src/settings-config.cpp)
     target_link_libraries(arcadia-console-settings-tests PRIVATE nlohmann_json::nlohmann_json yaml-cpp::yaml-cpp)
     add_test(NAME console-settings COMMAND arcadia-console-settings-tests "${CMAKE_CURRENT_SOURCE_DIR}")

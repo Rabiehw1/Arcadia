@@ -33,6 +33,7 @@ enum class SettingsFormat
 	Ini,       // Holly, Gekko: [section] and key = value
 	MupenIni,  // Reality, Scarab: Mupen64Plus conventions (True/False, quoted strings)
 	Yaml,      // Kraken: config.yml, nested maps; a section is the map path, "Video / Vulkan"
+	Xml,       // Espresso: settings.xml; a section is the element path, "content/Graphic"; "@key" is an attribute
 };
 
 // How the emulator stores controller bindings; each needs its own code in Arcadia.

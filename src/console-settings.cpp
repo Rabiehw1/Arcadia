@@ -81,6 +81,8 @@ SettingsFormat format(const std::string &name) {
     return SettingsFormat::MupenIni;
   if (name == "yaml")
     return SettingsFormat::Yaml;
+  if (name == "xml")
+    return SettingsFormat::Xml;
   throw std::runtime_error("unknown settings format \"" + name + "\"");
 }
 

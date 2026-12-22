@@ -16,6 +16,7 @@ Arcadia at your games and press Play.
 | Xbox 360  | Waternoose | [Rabiehw1/Xbox360](https://github.com/Rabiehw1/Xbox360) |
 | PlayStation 2 | Wyvern | [Rabiehw1/Wyvern](https://github.com/Rabiehw1/Wyvern) |
 | PlayStation 3 | Kraken | [Rabiehw1/Kraken](https://github.com/Rabiehw1/Kraken) |
+| Wii U | Espresso | [Rabiehw1/Expresso](https://github.com/Rabiehw1/Expresso) |
 
 Reality needs no BIOS or firmware files: the N64 boots from code on each cartridge. It plays `.z64`, `.n64` and `.v64` games. Its settings cover full screen, vertical sync, internal resolution, the console's video filters, volume, the pak in each of the four controller ports (chosen per game by default, so games with rumble get a Rumble Pak), and button remapping, including the triggers. On a controller, Back + Start returns to Arcadia and Back + LB / RB saves or loads a state.
 
@@ -34,6 +35,10 @@ Port 1 starts as a DualShock 2. Enable port 2 to play with a second controller. 
 Kraken, built from RPCS3, has no firmware of its own and contains none of Sony's keys. Before the first game, select **Start without a game** (or **Launch Kraken to install firmware and games** on the VFS page of its settings), install the PS3 system software you downloaded from Sony with *File → Install Firmware*, and put your own `keys.txt` in Kraken's data folder (`consoles\ps3\data`); the Kraken README lists the keys. It plays decrypted disc images (`.iso`) and disc folders, listed by their `PS3_DISC.SFB` under the folder's name. The Xboxes and the PlayStation 3 share `.iso`, so Arcadia reads each disc and lists it under the right console. Arcadia checks the marker signature in both formats. Set up controllers in Kraken’s window. In a game, press Guide (the PS button) or Escape to open the Arcadia game menu. Both buttons go back one level, and LB and RB change settings tabs.
 
 Arcadia edits Kraken’s global profile in `consoles\ps3\data\config\config.yml`. Volume runs from 0 to 200 percent. When a title has its own profile, the game menu saves changes there. Changes to a read-only override last for the current session. Older Kraken builds could save data beside `kraken.exe`. Arcadia keeps those installation folders during updates. If a save is missing, check the previous installation’s `dev_hdd0` and `savestates` folders. Back up both profiles before combining them.
+
+Espresso, built from Cemu, plays Wii U games you dumped from your own console. It ships none of Nintendo's firmware, keys or games. Decrypted games need no keys: `.wua` archives, `.rpx` programs, `.wuhb` homebrew and extracted game folders (with `code`, `content` and `meta` inside), which Arcadia lists once under the title in `meta/meta.xml`. Encrypted disc images (`.wud`, `.wux`) need your own keys in Espresso's data folder (`consoles\wiiu\data`): the disc keys in `keys.txt` and the common key in `console_keys.txt`; the Espresso README lists the names. Without them Espresso names the missing key and doesn't start the game. Set up controllers, accounts and graphic packs with **Launch Espresso for controller mapping** on the Controllers page of its settings, or in a game: press Guide or Escape to open the Arcadia game menu. The game and its sound pause; Save state and Load state are greyed out, as Espresso has no save states yet. **Video → GamePad screen** hides the GamePad picture, shows it beside the TV picture or swaps the two.
+
+Arcadia edits Espresso's `consoles\wiiu\data\settings.xml`. Volume is the TV volume, 0 to 100 percent.
 
 Titan's clean-room Saturn firmware is still being written. Until it is ready, Titan installs and starts, but it needs a Saturn IPL (BIOS) ROM to boot games.
 
@@ -165,7 +170,7 @@ new way. The shipped `consoles/*.json` files are complete examples; `gamecube.js
 | Field | Meaning |
 |-------|---------|
 | `file` | The emulator's settings file, inside `{data}` |
-| `format` | `toml`, `ini`, `mupen-ini` (Mupen64Plus conventions: `True`/`False`, quoted strings) or `yaml` (nested maps, as Kraken's `config.yml`; a setting's section is its map path joined with ` / `, for example `Video / Vulkan`) |
+| `format` | `toml`, `ini`, `mupen-ini` (Mupen64Plus conventions: `True`/`False`, quoted strings), `yaml` (nested maps, as Kraken's `config.yml`; a setting's section is its map path joined with ` / `, for example `Video / Vulkan`) or `xml` (nested elements, as Espresso's `settings.xml`; a setting's section is its element path joined with `/`, for example `content/Graphic`, and a key starting with `@` is an attribute) |
 | `booleans` | For `ini`: the words the emulator writes for on and off. Default `yes`, `no` |
 | `catalog` | File in `assets\` listing every setting (see below); without it, the list shows what the file holds |
 | `first` | `section.key` selected first in the full list |
@@ -186,7 +191,7 @@ catalogue themselves with `--list-settings`.
 
 ## What an emulator must do
 
-These are the conventions Coppermine, Holly, Titan, Reality, Scarab, Gekko, Broadway, Waternoose, Wyvern and Kraken share. A new emulator needs
+These are the conventions Coppermine, Holly, Titan, Reality, Scarab, Gekko, Broadway, Waternoose, Wyvern, Kraken and Espresso share. A new emulator needs
 all of them before it gets a console file.
 
 **Releases.** Every push to the default branch (`master` or `main`) is a release tagged `v<series>.<n>`
@@ -261,6 +266,6 @@ GPL-2.0-or-later, the same as Holly. See `LICENSE`.
 ## Credits
 
 Coppermine builds on xemu and QEMU, Holly on Flycast and reicast, Titan on Ymir,
-Gekko and Broadway on Dolphin, Waternoose on Xenia Edge, Xenia Canary and Xenia, Wyvern on PCSX2 and OpenPS2BIOS, and Kraken on RPCS3. Reality uses Mupen64Plus, ParaLLEl-RDP and
+Gekko and Broadway on Dolphin, Waternoose on Xenia Edge, Xenia Canary and Xenia, Wyvern on PCSX2 and OpenPS2BIOS, Kraken on RPCS3, and Espresso on Cemu. Reality uses Mupen64Plus, ParaLLEl-RDP and
 cxd4. Scarab uses Beetle PSX HW (Mednafen) and OpenBIOS from PCSX-Redux.
 Optional box art comes from libretro-thumbnails.
