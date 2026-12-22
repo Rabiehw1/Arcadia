@@ -7,6 +7,10 @@
 #include "app.h"
 #include "artwork.h"
 #include <SDL.h>
+#ifdef _WIN32
+#include <windows.h>
+#include <xinput.h>
+#endif
 #include <fstream>
 #include <iomanip>
 #include <locale>
@@ -1183,6 +1187,63 @@ static bool pageRow(const ConsoleSettings& settings, const Editor& editor, const
 
 // The full list as pages, by each catalogue entry's "page", with an About page
 // when the console description names a log.
+static void mosaicPreview(const Editor& editor, const std::string& page) {
+  auto value = [&](const std::string& key) -> std::string {
+    if (auto it = editor.pending.find(key); it != editor.pending.end()) return it->second;
+    for (const auto& field : editor.fields)
+      if (field.name() == key) return editor.current(field);
+    return {};
+  };
+  if (page == "Display") {
+    auto aspect = value("Video.aspect");
+    auto crop = value("Video.crop");
+    int rows = crop == "8 lines" ? 208 : crop == "4 lines" ? 216 : 224;
+    float ratio = aspect == "Square pixels" ? 256.f/rows :
+                  aspect == "Fill window" ? 16.f/9 : 4.f/3;
+    int h = std::min(1080, int(1920/ratio + .01f));
+    if (isOn(value("Video.integer"))) h -= h % rows;
+    int w = int(h * ratio + .5f);
+    ImGui::SeparatorText("Preview on a 1920 x 1080 screen");
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    float scale = std::min(ImGui::GetContentRegionAvail().x,desk::px(220))/1920.f;
+    float x = p.x + (1920-w)*scale/2, y = p.y + (1080-h)*scale/2;
+    auto* draw = ImGui::GetWindowDrawList();
+    draw->AddRectFilled(p, ImVec2(p.x+1920*scale,p.y+1080*scale),IM_COL32(24,30,42,255));
+    draw->AddRectFilled(ImVec2(x,y),ImVec2(x+w*scale,y+h*scale),ImGui::GetColorU32(ImGuiCol_ButtonActive));
+    ImGui::Dummy(ImVec2(1920*scale,1080*scale));
+    ImGui::Text("%d x %d output   /   %d visible lines",w,h,rows);
+  }
+#ifdef _WIN32
+  if (page == "Controllers") {
+    static const std::map<std::string,WORD> buttons{
+      {"Up",1},{"Down",2},{"Left",4},{"Right",8},{"Start",16},{"Back",32},
+      {"LS",64},{"RS",128},{"LB",256},{"RB",512},{"A",4096},{"B",8192},{"X",16384},{"Y",32768}};
+    ImGui::SeparatorText("Live input");
+    for (int i=1;i<=2;++i) {
+      auto section = "Pad"+std::to_string(i);
+      auto device = value(section+".device");
+      XINPUT_STATE state{};
+      std::string label = "Off";
+      if (device.size()==5 && device.substr(0,4)=="Pad ") {
+        label = "Disconnected";
+        if (!XInputGetState(device[4]-'1', &state)) {
+          label.clear();
+          for (const auto& f : editor.fields) {
+            if (f.section != section || f.key == "device") continue;
+            auto it = buttons.find(value(f.name()));
+            if (it != buttons.end() && (state.Gamepad.wButtons & it->second))
+              label += f.title + "  ";
+          }
+          if (label.empty()) label = "Ready";
+        }
+      }
+      ImGui::Text("P%d   %s", i, label.c_str());
+      if (i==1) ImGui::SameLine(desk::px(275));
+    }
+  }
+#endif
+}
+
 static void settingsPages(const Console& console, Editor& e, App* app, size_t index) {
   const auto& settings = console.settings;
   std::vector<std::string> pages = settings.pages;
@@ -1202,17 +1263,33 @@ static void settingsPages(const Console& console, Editor& e, App* app, size_t in
   ImGui::BeginDisabled(e.dirty);
   if (ImGui::Button("Edit configuration file")) { e.raw=true; e.load(console); }
   ImGui::EndDisabled();
+  if (settings.directPages) {
+    ImGui::SameLine();
+    if (ImGui::Button("Reset page")) {
+      for (const auto& f : e.fields) {
+        if (f.page != pages[page]) continue;
+        if (e.current(f) == f.initial) e.pending.erase(f.name());
+        else e.pending[f.name()] = f.initial;
+      }
+      e.dirty = !e.pending.empty();
+      e.notice = "Page defaults restored in the editor. Save changes to apply.";
+    }
+  }
   if(!e.notice.empty()) ImGui::TextWrapped("%s",e.notice.c_str());
   float height=std::clamp(ImGui::GetContentRegionAvail().y-desk::px(90),desk::px(220),desk::px(620));
-  ImGui::BeginChild("Settings pages",ImVec2(desk::px(116),height),ImGuiChildFlags_Borders);
+  ImGui::BeginChild("Settings pages",ImVec2(desk::px(settings.directPages ? 152 : 116),height),ImGuiChildFlags_Borders);
   for(int i=0;i<int(pages.size());++i)
-    if(ImGui::Selectable(pages[i].c_str(),page==i,0,ImVec2(0,desk::px(26))))page=i;
+    if(ImGui::Selectable(pages[i].c_str(),page==i,0,ImVec2(0,desk::px(26)))) {
+      page=i;
+      if(settings.directPages) e.filter.Clear();
+    }
   ImGui::EndChild();ImGui::SameLine();
   const auto& name=pages[page];
   ImGui::PushID(name.c_str());
   ImGui::BeginChild("Settings page",ImVec2(0,height),ImGuiChildFlags_Borders);
   if(about)aboutPage(console,e);
   else {
+    if (console.id == "snes" && name == "Controllers") mosaicPreview(e,name);
     e.filter.Draw("Filter this page");
     auto visible = [&](const Field& f) {
       return f.page == name && e.filter.PassFilter((f.title + " " + f.name() + " " + f.group).c_str());
@@ -1241,6 +1318,7 @@ static void settingsPages(const Console& console, Editor& e, App* app, size_t in
         ImGui::EndTable();
       }
     }
+    if (console.id == "snes" && name == "Display") mosaicPreview(e,name);
     const auto action=settings.pageActions.find(name);
     if(app && action!=settings.pageActions.end()) {
       std::string label=action->second;
@@ -1289,6 +1367,11 @@ void emulatorSettings(const Console &c, App* app, size_t index) {
   if (!e.error.empty())
     ImGui::TextWrapped("%s", e.error.c_str());
   if (e.loaded && !e.raw) {
+    if (c.settings.directPages) {
+      ImGui::TextDisabled("Changes apply on the next launch. Use a build that supports this profile.");
+      settingsPages(c, e, app, index);
+      return;
+    }
     commonSettings(c, e);
     if (!ImGui::CollapsingHeader("Advanced configuration"))
       return;

@@ -111,7 +111,7 @@ if(WIN32)
     target_sources(arcadia PRIVATE design/arcadia.rc src/power-on.cpp src/streaming-windows.cpp src/streaming-session.cpp)
     target_link_libraries(arcadia PRIVATE mfuuid dwmapi gdi32 advapi32 iphlpapi ws2_32 crypt32 version)
     target_include_directories(arcadia PRIVATE design)
-    target_link_libraries(arcadia PRIVATE winhttp opengl32 shell32 windowscodecs ole32 uuid comdlg32)
+    target_link_libraries(arcadia PRIVATE xinput9_1_0 winhttp opengl32 shell32 windowscodecs ole32 uuid comdlg32)
     target_compile_definitions(arcadia PRIVATE _WIN32_WINNT=0x0A00 UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
     if(MSVC)
         target_compile_options(arcadia PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
@@ -155,6 +155,10 @@ if(BUILD_TESTING)
             COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:arcadia-mosaic-tests>/consoles
             COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/local-profiles/snes.json
                 $<TARGET_FILE_DIR:arcadia-mosaic-tests>/consoles/snes.json)
+        add_custom_command(TARGET arcadia-mosaic-tests POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:arcadia-mosaic-tests>/assets
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/assets/snes-settings.json
+                $<TARGET_FILE_DIR:arcadia-mosaic-tests>/assets/snes-settings.json)
         add_test(NAME mosaic-launch-contract COMMAND arcadia-mosaic-tests)
     endif()
     add_executable(arcadia-streaming-tests tests/streaming.cpp src/streaming-tiles.cpp src/sha256.cpp)

@@ -119,6 +119,7 @@ void remap(const json &j, ConsoleSettings &s) {
 
 void pages(const json &j, ConsoleSettings &s) {
   s.pages = strings(j, "list");
+  s.directPages = j.value("direct", false) && !s.pages.empty();
   if (j.contains("group_order"))
     for (const auto &[page, groups] : j.at("group_order").items())
       s.groupOrder[page] = groups.get<std::vector<std::string>>();

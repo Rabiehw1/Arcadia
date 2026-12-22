@@ -58,6 +58,7 @@ struct ConsoleSettings
 	// All settings can be changed in Arcadia or the emulator's game menu, so
 	// Arcadia offers no "Open <emulator> settings" or "Start without a game".
 	bool inArcadia = false;
+	bool directPages = false;
 
 	// Full list shown as pages (by each catalogue entry's "page") instead of one list.
 	std::vector<std::string> pages;

@@ -229,7 +229,7 @@ static void settings(App& app, bool showStreaming)
 	if (ImGui::BeginTabBar("Systems")) {
 		for (size_t i = 0; i < app.consoles().size(); ++i) {
 			auto& v = app.consoles()[i];
-			if (!ImGui::BeginTabItem(consoleName(v.console)))
+			if (!ImGui::BeginTabItem(v.console.id == "snes" ? "SNES" : consoleName(v.console)))
 				continue;
 			ImGui::PushID(v.console.id.c_str());
 			emulatorPanel(app, i);

@@ -272,7 +272,7 @@ Optional box art comes from libretro-thumbnails.
 
 ## Mosaic on Windows
 
-Open Settings, choose Super Nintendo, then select **Install from folder**.
+Open Settings, choose **SNES**, then select **Install from folder**.
 Choose a trusted build folder containing mosaic.exe and its required runtime DLLs.
 Add the cartridge folder to the Super Nintendo library and choose Play.
 **Update from folder** installs another local build. **Go back** switches
@@ -309,3 +309,14 @@ and an authorized cartridge path to arcadia-mosaic-tests.exe. This runs
 120 frames and checks the session PID and exit status. Fullscreen arguments
 are separate from desktop launches. Helios controller and menu certification
 remain open.
+
+### SNES settings
+
+A compatible Mosaic desktop build reads consoles/snes/data/mosaic.ini
+on launch. Settings → SNES exposes Recovery, State slots, Controllers,
+Pause menu, Speed, Display, Rewind and Audio. Save changes applies edits
+across pages. Reset page stages default values for only the current page.
+Earlier executable versions can ignore the profile. The direct option in
+settings.pages opens the page editor without a second Advanced section.
+The display preview illustrates a 1920 × 1080 screen. Live input uses
+Windows XInput port numbers and reflects unsaved mapping choices.

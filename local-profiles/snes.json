@@ -14,5 +14,41 @@
   "args": ["-config_path", "{data}", "-logs_path", "{logs}"],
   "game_args": ["{game}"],
   "tv_fullscreen_args": ["--fullscreen"],
-  "initial_files": {}
+  "initial_files": {},
+  "settings": {
+    "file": "mosaic.ini",
+    "format": "ini",
+    "booleans": [
+      "true",
+      "false"
+    ],
+    "in_arcadia": true,
+    "catalog": "snes-settings.json",
+    "pages": {
+      "list": [
+        "Recovery",
+        "State slots",
+        "Controllers",
+        "Pause menu",
+        "Speed",
+        "Display",
+        "Rewind",
+        "Audio"
+      ],
+      "direct": true
+    },
+    "fullscreen": {
+      "section": "Video",
+      "key": "fullscreen",
+      "kind": "bool",
+      "default": true
+    },
+    "volume": {
+      "section": "Audio",
+      "key": "volume",
+      "kind": "integer",
+      "default": 100,
+      "scale": 100
+    }
+  }
 }

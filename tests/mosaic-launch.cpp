@@ -51,6 +51,19 @@ int main(int argc, char** argv) try {
     if (!c.localOnly || !c.requiresGame || c.exe != "mosaic.exe" || c.emulator != "Mosaic" ||
         c.extensions != std::vector<std::string>{".sfc", ".smc"} ||
         c.tvFullscreenArgs != std::vector<std::string>{"--fullscreen"}) return 2;
+    if (!c.settings.directPages || c.settings.pages.size() != 8 ||
+        c.settings.file != "mosaic.ini" || c.settings.catalog != "snes-settings.json") return 11;
+    std::ifstream catalog(paths::exeDir() / "assets" / c.settings.catalog);
+    auto fields = nlohmann::json::parse(catalog);
+    std::map<std::string,int> counts;
+    for (const auto& field : fields) {
+        ++counts[field.at("page").get<std::string>()];
+        const auto& choices = field.at("choices");
+        if (!choices.empty() && std::find(choices.begin(), choices.end(), field.at("default")) == choices.end())
+            return 12;
+    }
+    for (const auto& page : c.settings.pages)
+        if (!counts[page]) return 13;
     if (!exerciseInstall(c, fs::absolute(argv[0]))) return 10;
     auto root = paths::exeDir() / "test session";
     auto data = paths::toUtf8(root / "user data"), logs = paths::toUtf8(root / "session logs");
