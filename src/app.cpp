@@ -69,6 +69,8 @@ void App::init()
 #endif
 		for (size_t i = 0; i < consoles_.size() && !cancel_; i++)
 		{
+			if (consoles_[i].console.localOnly)
+				continue;
 			post([this, i] { consoles_[i].checking = true; });
 			Release r;
 			std::string error;
@@ -285,6 +287,8 @@ void App::addFolder(size_t index, const std::string& folder)
 
 void App::checkForUpdates(size_t index)
 {
+	if (consoles_[index].console.localOnly)
+		return;
 	runJob([this, index] {
 		post([this, index] { consoles_[index].checking = true; });
 		Release r;
@@ -310,7 +314,7 @@ void App::checkForUpdates(size_t index)
 
 void App::install(size_t index)
 {
-	if (!consoles_[index].latest)
+	if (consoles_[index].console.localOnly || !consoles_[index].latest)
 		return;
 	Console c = consoles_[index].console;
 	Release r = *consoles_[index].latest;
@@ -365,6 +369,8 @@ std::string App::runningName() const
 
 void App::play(size_t index, const Game *game, bool settings)
 {
+	if (!game && consoles_[index].console.requiresGame)
+		return;
 	if (running_ >= 0 || busy_ || pending_)
 		return;
 	ConsoleView& v = consoles_[index];

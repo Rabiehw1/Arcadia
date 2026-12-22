@@ -25,7 +25,9 @@ static void emulatorPanel(App& app, size_t i)
 	else
 		ImGui::Text("%s isn't installed", v.console.emulator.c_str());
 	ImGui::SameLine();
-	if (v.checking)
+	if (v.console.localOnly)
+		ImGui::TextDisabled("  local build");
+	else if (v.checking)
 		ImGui::TextDisabled("  checking for updates...");
 	else if (!v.checkError.empty())
 		ImGui::TextColored(ImVec4(.62f, .24f, .09f, 1), "  couldn't check for updates");
@@ -37,7 +39,7 @@ static void emulatorPanel(App& app, size_t i)
 		ImGui::SetTooltip("%s", v.checkError.c_str());
 
 	ImGui::BeginDisabled(app.busy() || app.emulatorRunning());
-	if (v.latest && !upToDate)
+	if (!v.console.localOnly && v.latest && !upToDate)
 	{
 		std::string label = (installed ? "Update to " : "Install ") + v.latest->tag;
 		if (!v.console.packageAvx2.empty() && v.latest->package == v.console.packageAvx2)
@@ -46,7 +48,7 @@ static void emulatorPanel(App& app, size_t i)
 			app.install(i);
 		ImGui::SameLine();
 	}
-	if (ImGui::Button("Check for updates"))
+	if (!v.console.localOnly && ImGui::Button("Check for updates"))
 		app.checkForUpdates(i);
 	if (v.installed.previous)
 	{
@@ -233,7 +235,7 @@ static void settings(App& app, bool showStreaming)
 			// no settings window of their own and nothing to show without a game.
 			const bool settingsInArcadia = v.console.settings.inArcadia;
 #ifdef _WIN32
-			if (!settingsInArcadia) {
+			if (!settingsInArcadia && !v.console.requiresGame) {
 				ImGui::SeparatorText("Controllers and emulator-specific settings");
 				ImGui::BeginDisabled(!canPlay(app, v));
 				if (ImGui::Button(("Open " + v.console.emulator + " settings").c_str()))
@@ -242,7 +244,7 @@ static void settings(App& app, bool showStreaming)
 			}
 #endif
 			foldersPanel(app, i);
-			if (!settingsInArcadia) {
+			if (!settingsInArcadia && !v.console.requiresGame) {
 				ImGui::BeginDisabled(!canPlay(app, v));
 				if (ImGui::Button("Start without a game"))
 					app.play(i, nullptr);

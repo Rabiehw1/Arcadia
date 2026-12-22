@@ -264,3 +264,30 @@ Coppermine builds on xemu and QEMU, Holly on Flycast and reicast, Titan on Ymir,
 Gekko and Broadway on Dolphin, Waternoose on Xenia Edge, Xenia Canary and Xenia, Wyvern on PCSX2 and OpenPS2BIOS, and Kraken on RPCS3. Reality uses Mupen64Plus, ParaLLEl-RDP and
 cxd4. Scarab uses Beetle PSX HW (Mednafen) and OpenBIOS from PCSX-Redux.
 Optional box art comes from libretro-thumbnails.
+
+## Mosaic local preview
+
+The Super Nintendo descriptor discovers .sfc and .smc cartridges. Mosaic is
+a standalone external executable. Its SDK, sources, runtime files and games
+are excluded from the launcher repository and launcher releases.
+
+Two optional console fields default to false. Set `local_only` to exclude a
+development console from release checks and package downloads. Set
+`requires_game` to hide settings-only and empty launches. Local builds
+retain the normal data, logs, process monitoring and previous-install slots.
+
+To stage a locally owned Windows build, configure the launcher with
+`ARCADIA_ISOLATED_PREVIEW=ON` in a dedicated single-configuration build
+folder. Run tools/stage-mosaic.ps1 with -Build pointing at that folder,
+-Executable pointing at the local mosaic.exe and -Tag naming its revision.
+-Games seeds the SNES library only for a fresh preview. -RuntimeDirectory
+optionally supplies the build machine's MinGW DLLs for local testing.
+Never redistribute the resulting preview folder. No public Mosaic release
+or automated update endpoint is configured.
+
+The mosaic-launch-contract CTest validates the descriptor without the
+emulator. To exercise the child process locally, pass the install directory
+and an authorized cartridge path to arcadia-mosaic-tests.exe. This runs
+120 frames and checks the session PID and exit status. Fullscreen arguments
+are separate from desktop launches. Helios controller and menu certification
+remain open.

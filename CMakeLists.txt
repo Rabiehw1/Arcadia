@@ -126,6 +126,11 @@ add_custom_command(TARGET arcadia POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:arcadia>/assets
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${CMAKE_SOURCE_DIR}/consoles $<TARGET_FILE_DIR:arcadia>/consoles)
+if(WIN32 AND ARCADIA_ISOLATED_PREVIEW)
+    add_custom_command(TARGET arcadia POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/preview/snes.json
+            $<TARGET_FILE_DIR:arcadia>/consoles/snes.json)
+endif()
 install(TARGETS arcadia RUNTIME DESTINATION .)
 install(DIRECTORY consoles assets DESTINATION .)
 install(FILES LICENSE DESTINATION . RENAME LICENSE.txt)
@@ -133,6 +138,18 @@ install(FILES ${yamlcpp_SOURCE_DIR}/LICENSE DESTINATION assets RENAME yaml-cpp-L
 
 include(CTest)
 if(BUILD_TESTING)
+    if(WIN32 AND ARCADIA_ISOLATED_PREVIEW)
+        add_executable(arcadia-mosaic-tests tests/mosaic-launch.cpp src/console.cpp
+            src/console-settings.cpp src/paths.cpp src/process.cpp)
+        target_compile_definitions(arcadia-mosaic-tests PRIVATE ARCADIA_ISOLATED_PREVIEW
+            _WIN32_WINNT=0x0A00 UNICODE _UNICODE NOMINMAX)
+        target_link_libraries(arcadia-mosaic-tests PRIVATE nlohmann_json::nlohmann_json shell32 ole32 uuid)
+        add_custom_command(TARGET arcadia-mosaic-tests POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:arcadia-mosaic-tests>/consoles
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/preview/snes.json
+                $<TARGET_FILE_DIR:arcadia-mosaic-tests>/consoles/snes.json)
+        add_test(NAME mosaic-launch-contract COMMAND arcadia-mosaic-tests)
+    endif()
     add_executable(arcadia-streaming-tests tests/streaming.cpp src/streaming-tiles.cpp src/sha256.cpp)
     target_include_directories(arcadia-streaming-tests PRIVATE src)
     add_test(NAME arcadia-streaming COMMAND arcadia-streaming-tests)
