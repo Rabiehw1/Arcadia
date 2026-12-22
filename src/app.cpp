@@ -69,6 +69,8 @@ void App::init()
 #endif
 		for (size_t i = 0; i < consoles_.size() && !cancel_; i++)
 		{
+			if (consoles_[i].console.localOnly)
+				continue;
 			post([this, i] { consoles_[i].checking = true; });
 			Release r;
 			std::string error;
@@ -285,6 +287,8 @@ void App::addFolder(size_t index, const std::string& folder)
 
 void App::checkForUpdates(size_t index)
 {
+	if (consoles_[index].console.localOnly)
+		return;
 	runJob([this, index] {
 		post([this, index] { consoles_[index].checking = true; });
 		Release r;
@@ -310,7 +314,7 @@ void App::checkForUpdates(size_t index)
 
 void App::install(size_t index)
 {
-	if (!consoles_[index].latest)
+	if (consoles_[index].console.localOnly || !consoles_[index].latest)
 		return;
 	Console c = consoles_[index].console;
 	Release r = *consoles_[index].latest;
@@ -365,6 +369,8 @@ std::string App::runningName() const
 
 void App::play(size_t index, const Game *game, bool settings)
 {
+	if (!game && consoles_[index].console.requiresGame)
+		return;
 	if (running_ >= 0 || busy_ || pending_)
 		return;
 	ConsoleView& v = consoles_[index];
@@ -505,7 +511,23 @@ SessionResult App::readSession(size_t index, unsigned long expectedPid)
 	return s;
 }
 
-std::string App::pickFolder()
+void App::importBuild(size_t index)
+{
+	auto& v = consoles_.at(index);
+	if (busy() || emulatorRunning() || !v.console.localOnly)
+		return;
+	auto folder = pickFolder(L"Choose a trusted folder containing the emulator and its runtime files");
+	if (folder.empty())
+		return;
+	std::string error;
+	if (installLocal(v.console, paths::fromUtf8(folder), error)) {
+		refreshInstall(index);
+		setMessage("Installed " + v.console.emulator + " " + v.installed.current->tag);
+	} else
+		setMessage(v.console.emulator + " installation failed. " + error);
+}
+
+std::string App::pickFolder(const wchar_t *title)
 {
 #ifdef _WIN32
 	std::string result;
@@ -517,7 +539,7 @@ std::string App::pickFolder()
 		DWORD opts = 0;
 		dialog->GetOptions(&opts);
 		dialog->SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM);
-		dialog->SetTitle(L"Choose a game folder");
+		dialog->SetTitle(title);
 		if (SUCCEEDED(dialog->Show(nullptr)))
 		{
 			IShellItem *item = nullptr;

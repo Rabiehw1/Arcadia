@@ -88,7 +88,8 @@ public:
 	std::string runningName() const;
 
 	// Native folder chooser; empty if cancelled or unavailable.
-	static std::string pickFolder();
+	static std::string pickFolder(const wchar_t *title = L"Choose a game folder");
+	void importBuild(size_t index);
 
 private:
 	struct PendingGame { size_t index; Game game; Opening opening; };

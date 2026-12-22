@@ -11,7 +11,9 @@ struct Console
 {
 	std::string id;          // "xbox"
 	std::string name;        // "Xbox"
-	std::string emulator;    // "Coppermine"
+	bool localOnly = false;
+	bool requiresGame = false;
+	std::string emulator;	// "Coppermine"
 	std::string repo;        // "Rabiehw1/Original-Xbox"
 	std::string package;     // manifest asset key, "windows-x86_64"
 	// Manifest asset key of a faster build for processors with AVX2

@@ -104,6 +104,7 @@ jobs:
       shell: bash
       run: |
         test -f artifact/arcadia.exe
+        test -f artifact/consoles/snes.json
         test -f artifact/consoles/xbox.json
         test -f artifact/consoles/dreamcast.json
         test -f artifact/consoles/saturn.json

@@ -38,6 +38,8 @@ std::vector<Console> loadConsoles(std::vector<std::string>& errors)
 			c.id = j.at("id").get<std::string>();
 			c.name = j.at("name").get<std::string>();
 			c.emulator = j.at("emulator").get<std::string>();
+			c.localOnly = j.value("local_only", false);
+			c.requiresGame = j.value("requires_game", false);
 			c.repo = j.at("repo").get<std::string>();
 			c.package = j.value("package", std::string("windows-x86_64"));
 			c.packageAvx2 = j.value("package_avx2", std::string());

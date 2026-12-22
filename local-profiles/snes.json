@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "local_only": true,
+  "requires_game": true,
+  "id": "snes",
+  "name": "Super Nintendo",
+  "emulator": "Mosaic",
+  "description": "Super Nintendo and Super Famicom cartridges. Experimental local builds.",
+  "thumbnails": "Nintendo - Super Nintendo Entertainment System",
+  "repo": "Rabiehw1/Mosaic",
+  "package": "windows-x86_64",
+  "exe": "mosaic.exe",
+  "extensions": [".sfc", ".smc"],
+  "args": ["-config_path", "{data}", "-logs_path", "{logs}"],
+  "game_args": ["{game}"],
+  "tv_fullscreen_args": ["--fullscreen"],
+  "initial_files": {}
+}

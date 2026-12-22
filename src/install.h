@@ -68,6 +68,8 @@ using InstallProgress = std::function<void(const std::string& step, float fracti
 bool installRelease(const Console& c, const Release& r, const InstallProgress& progress,
 		const std::atomic<bool>& cancel, std::string& error);
 
+bool installLocal(const Console& c, const fs::path& folder, std::string& error);
+
 // Swaps current and previous.
 bool rollBack(const Console& c, std::string& error);
 
