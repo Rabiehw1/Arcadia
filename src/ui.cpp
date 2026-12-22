@@ -39,6 +39,12 @@ static void emulatorPanel(App& app, size_t i)
 		ImGui::SetTooltip("%s", v.checkError.c_str());
 
 	ImGui::BeginDisabled(app.busy() || app.emulatorRunning());
+	if (v.console.localOnly) {
+		if (ImGui::Button(installed ? "Update from folder" : "Install from folder"))
+			app.importBuild(i);
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("Choose a trusted folder containing %s and any required runtime DLLs.", v.console.exe.c_str());
+	}
 	if (!v.console.localOnly && v.latest && !upToDate)
 	{
 		std::string label = (installed ? "Update to " : "Install ") + v.latest->tag;

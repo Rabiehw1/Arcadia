@@ -126,10 +126,13 @@ add_custom_command(TARGET arcadia POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:arcadia>/assets
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${CMAKE_SOURCE_DIR}/consoles $<TARGET_FILE_DIR:arcadia>/consoles)
-if(WIN32 AND ARCADIA_ISOLATED_PREVIEW)
+if(WIN32)
     add_custom_command(TARGET arcadia POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/preview/snes.json
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/local-profiles/snes.json
             $<TARGET_FILE_DIR:arcadia>/consoles/snes.json)
+endif()
+if(WIN32)
+    install(FILES local-profiles/snes.json DESTINATION consoles)
 endif()
 install(TARGETS arcadia RUNTIME DESTINATION .)
 install(DIRECTORY consoles assets DESTINATION .)
@@ -138,15 +141,18 @@ install(FILES ${yamlcpp_SOURCE_DIR}/LICENSE DESTINATION assets RENAME yaml-cpp-L
 
 include(CTest)
 if(BUILD_TESTING)
-    if(WIN32 AND ARCADIA_ISOLATED_PREVIEW)
+    if(WIN32)
         add_executable(arcadia-mosaic-tests tests/mosaic-launch.cpp src/console.cpp
-            src/console-settings.cpp src/paths.cpp src/process.cpp)
+            src/console-settings.cpp src/paths.cpp src/process.cpp src/install.cpp src/archive.cpp
+            src/launcher-update.cpp src/cpu.cpp src/sha256.cpp src/http.cpp src/download-limits.cpp)
         target_compile_definitions(arcadia-mosaic-tests PRIVATE ARCADIA_ISOLATED_PREVIEW
+            WIN32_LEAN_AND_MEAN ARCADIA_VERSION="${ARCADIA_VERSION}"
             _WIN32_WINNT=0x0A00 UNICODE _UNICODE NOMINMAX)
-        target_link_libraries(arcadia-mosaic-tests PRIVATE nlohmann_json::nlohmann_json shell32 ole32 uuid)
+        target_link_libraries(arcadia-mosaic-tests PRIVATE nlohmann_json::nlohmann_json miniz
+            winhttp shell32 windowscodecs ole32 uuid advapi32 iphlpapi ws2_32 crypt32 version)
         add_custom_command(TARGET arcadia-mosaic-tests POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:arcadia-mosaic-tests>/consoles
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/preview/snes.json
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/local-profiles/snes.json
                 $<TARGET_FILE_DIR:arcadia-mosaic-tests>/consoles/snes.json)
         add_test(NAME mosaic-launch-contract COMMAND arcadia-mosaic-tests)
     endif()

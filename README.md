@@ -265,7 +265,20 @@ Gekko and Broadway on Dolphin, Waternoose on Xenia Edge, Xenia Canary and Xenia,
 cxd4. Scarab uses Beetle PSX HW (Mednafen) and OpenBIOS from PCSX-Redux.
 Optional box art comes from libretro-thumbnails.
 
-## Mosaic local preview
+## Mosaic on Windows
+
+Open Settings, choose Super Nintendo, then select **Install from folder**.
+Choose a trusted build folder containing mosaic.exe and its required runtime DLLs.
+Add the cartridge folder to the Super Nintendo library and choose Play.
+**Update from folder** installs another local build. **Go back** switches
+to the previous build. Arcadia verifies the copy and preserves the data
+and logs across updates. Copy verification does not authenticate the publisher.
+
+The local profile ships separately from catalog-backed systems and uses
+filenames when offline metadata is unavailable. Windows builds include
+the profile without enabling network downloads for Mosaic.
+
+### Developer preview
 
 The Super Nintendo descriptor discovers .sfc and .smc cartridges. Mosaic is
 a standalone external executable. Its SDK, sources, runtime files and games

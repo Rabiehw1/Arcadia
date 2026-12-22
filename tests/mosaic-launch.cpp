@@ -1,11 +1,45 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "../src/console.h"
 #include "../src/process.h"
+#include "../src/install.h"
+#include <fstream>
 #include <algorithm>
 #include <chrono>
 #include <iostream>
 #include <nlohmann/json.hpp>
 #include <thread>
+
+// Use an isolated console ID, never the real installation or its save data.
+static bool exerciseInstall(Console fixture, const fs::path& binary) {
+    fixture.id = "test-import-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+    const auto root = paths::exeDir() / "consoles" / fixture.id;
+    if (!fs::create_directory(root)) return false;
+    struct Cleanup {
+        fs::path path;
+        ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); }
+    } cleanup{root};
+    const auto source = root / "test source";
+    fs::create_directory(source);
+    fs::copy_file(binary, source / fixture.exe);
+    std::ofstream(source / "unrelated.txt") << "skip me";
+    std::string error;
+    fixture.localOnly = false;
+    if (installLocal(fixture, source, error)) return false;
+    fixture.localOnly = true;
+    if (!installLocal(fixture, source, error)) return false;
+    const auto first = loadState(fixture).current;
+    if (!first || fs::exists(installDir(fixture, *first) / "unrelated.txt")) return false;
+    if (!installLocal(fixture, source, error)) return false;
+    const auto second = loadState(fixture);
+    if (!second.current || !second.previous || second.previous->id != first->id ||
+        second.current->id == first->id) return false;
+    std::ofstream(source / fixture.exe, std::ios::trunc) << "invalid";
+    if (installLocal(fixture, source, error)) return false;
+    auto saved = loadState(fixture).current;
+    if (!saved || saved->id != second.current->id || !rollBack(fixture, error)) return false;
+    auto restored = loadState(fixture).current;
+    return restored && restored->id == first->id;
+}
 
 int main(int argc, char** argv) try {
     std::vector<std::string> errors;
@@ -17,6 +51,7 @@ int main(int argc, char** argv) try {
     if (!c.localOnly || !c.requiresGame || c.exe != "mosaic.exe" || c.emulator != "Mosaic" ||
         c.extensions != std::vector<std::string>{".sfc", ".smc"} ||
         c.tvFullscreenArgs != std::vector<std::string>{"--fullscreen"}) return 2;
+    if (!exerciseInstall(c, fs::absolute(argv[0]))) return 10;
     auto root = paths::exeDir() / "test session";
     auto data = paths::toUtf8(root / "user data"), logs = paths::toUtf8(root / "session logs");
     std::string game = argc == 3 ? argv[2] : "D:/Example folder/test (U).smc";

@@ -238,6 +238,55 @@ bool installRelease(const Console& c, const Release& r, const InstallProgress& p
 	return true;
 }
 
+bool installLocal(const Console& c, const fs::path& folder, std::string& error)
+{
+	const auto exe = paths::fromUtf8(c.exe);
+	if (!c.localOnly || exe.empty() || exe != exe.filename() || exe.extension() != ".exe") {
+		error = "This profile does not support local installation.";
+		return false;
+	}
+	auto state = loadState(c);
+	Installed fresh{ "local", newId(), c.package };
+	const auto dir = installDir(c, fresh);
+	std::error_code ec;
+	fs::create_directories(dir.parent_path(), ec);
+	if (ec || !fs::create_directory(dir, ec)) {
+		error = "Cannot create a new installation folder.";
+		return false;
+	}
+	auto fail = [&](const std::string& message) {
+		error = message;
+		fs::remove_all(dir, ec);
+		return false;
+	};
+	// Copy only the requested executable and supported local runtime files.
+	for (auto name : { c.exe, std::string("libgcc_s_seh-1.dll"), std::string("libstdc++-6.dll"),
+			std::string("libwinpthread-1.dll") }) {
+		auto file = paths::fromUtf8(name);
+		auto source = folder / file;
+		if (file != exe && !fs::exists(source, ec) && !ec)
+			continue;
+		std::string before, after;
+		if (!fs::is_regular_file(source, ec) || fs::is_symlink(source, ec) || ec ||
+				!Sha256::file(source, before) || !fs::copy_file(source, dir / file, ec) ||
+				!Sha256::file(dir / file, after) || before != after)
+			return fail("Cannot copy and verify " + name);
+		if (file == exe) {
+#ifdef _WIN32
+			DWORD type{};
+			if (!GetBinaryTypeW((dir / file).c_str(), &type) || type != SCS_64BIT_BINARY)
+				return fail("Expected a Windows x64 executable.");
+#endif
+			fresh.tag += "-" + after.substr(0, 12);
+		}
+	}
+	state.previous = state.current;
+	state.current = fresh;
+	if (!saveState(c, state))
+		return fail("Could not save the installation state.");
+	return true;
+}
+
 bool rollBack(const Console& c, std::string& error)
 {
 	InstallState state = loadState(c);

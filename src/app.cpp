@@ -511,7 +511,23 @@ SessionResult App::readSession(size_t index, unsigned long expectedPid)
 	return s;
 }
 
-std::string App::pickFolder()
+void App::importBuild(size_t index)
+{
+	auto& v = consoles_.at(index);
+	if (busy() || emulatorRunning() || !v.console.localOnly)
+		return;
+	auto folder = pickFolder(L"Choose a trusted folder containing the emulator and its runtime files");
+	if (folder.empty())
+		return;
+	std::string error;
+	if (installLocal(v.console, paths::fromUtf8(folder), error)) {
+		refreshInstall(index);
+		setMessage("Installed " + v.console.emulator + " " + v.installed.current->tag);
+	} else
+		setMessage(v.console.emulator + " installation failed. " + error);
+}
+
+std::string App::pickFolder(const wchar_t *title)
 {
 #ifdef _WIN32
 	std::string result;
@@ -523,7 +539,7 @@ std::string App::pickFolder()
 		DWORD opts = 0;
 		dialog->GetOptions(&opts);
 		dialog->SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM);
-		dialog->SetTitle(L"Choose a game folder");
+		dialog->SetTitle(title);
 		if (SUCCEEDED(dialog->Show(nullptr)))
 		{
 			IShellItem *item = nullptr;
